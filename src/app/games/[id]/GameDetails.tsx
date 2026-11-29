@@ -23,7 +23,11 @@ export default function GameDetails({ id }: { id: string }) {
           <p>{g.description}</p>
           <Badges game={g} devices />
           <div className="row" style={{ marginTop: 8 }}>
-            <Link className="btn pri" href={`/play/${g.id}`}><Icon name="play" /> O&apos;ynash</Link>
+            {g.soon ? (
+              <button className="btn pri" disabled>Tez orada</button>
+            ) : (
+              <Link className="btn pri" href={`/play/${g.id}`}><Icon name="play" /> O&apos;ynash</Link>
+            )}
             <FavButton id={g.id} className="ic-btn" />
             {g.modes.some((m) => m === "LAN" || m === "Online") && (
               <button className="btn" onClick={() => openModal({ type: "room", gameId: g.id })}><Icon name="wifi" /> Xona yaratish</button>
@@ -64,9 +68,15 @@ export default function GameDetails({ id }: { id: string }) {
             <h3>Manba</h3>
             <div style={{ marginBottom: 12 }}><LicPill l={g.license} /></div>
             <dl className="kv">
-              <dt>Muallif</dt><dd>INFINITY GAMES</dd>
+              <dt>Muallif</dt><dd>{g.source?.author ?? "INFINITY GAMES"}</dd>
+              <dt>Litsenziya</dt><dd>{g.source?.license ?? "—"}</dd>
               <dt>Kod</dt><dd>{g.entry ? "Ulangan" : "Hali ulanmagan"}</dd>
             </dl>
+            {g.source && (
+              <a className="link" href={g.source.url} target="_blank" rel="noopener noreferrer" style={{ marginTop: 14 }}>
+                Asl manba <Icon name="right" />
+              </a>
+            )}
           </div>
         </aside>
       </div>

@@ -359,3 +359,9 @@ body.still *{animation:none!important;transition:none!important}
   .slot p{font-size:13px}
   .stage-tl{display:none}
 }
+.cover-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.card:hover .cover-img img{transform:scale(1.06)}
+.ht.cover-img{display:block}
+.soon{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:6px 10px;border-radius:999px;background:rgba(10,14,24,.7);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.2)}
+.card.is-soon .cover-img img,.card.is-soon .art svg{filter:saturate(.55) brightness(.75)}
+.hti{width:100%;height:100%}.hti svg{width:100%;height:100%;display:block}

@@ -12,9 +12,24 @@ export default function Player({ id }: { id: string }) {
   const g = getGame(id) as Game;
   const { pushRecent, openModal, toast } = useStore();
   const stage = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
   const [phase, setPhase] = useState<Phase>(g.entry ? "loading" : "ready");
   const [reload, setReload] = useState(0);
-  const next = GAMES.filter((x) => x.id !== id).slice(0, 5);
+  const next = GAMES.filter((x) => x.id !== id && x.entry).slice(0, 5);
+
+  // iframe React ulanishidan oldin yuklanib bo'lishi mumkin: holatni qo'lda tekshiramiz.
+  useEffect(() => {
+    const f = frame.current;
+    if (!f) return;
+    try {
+      if (f.contentDocument?.readyState === "complete" && f.contentDocument.URL !== "about:blank") {
+        setPhase("ready");
+        f.contentWindow?.focus();
+      }
+    } catch {
+      /* boshqa origin: onLoad kutiladi */
+    }
+  }, [reload]);
 
   useEffect(() => {
     pushRecent(id);
@@ -51,12 +66,17 @@ export default function Player({ id }: { id: string }) {
               // O'yin o'z papkasidan iframe ichida ishlaydi. allow-same-origin: o'yin localStorage'dan foydalana olishi uchun.
               <iframe
                 key={reload}
+                ref={frame}
                 className="game-frame"
                 src={g.entry}
                 title={g.title}
                 sandbox="allow-scripts allow-same-origin allow-pointer-lock"
                 allow="fullscreen; gamepad; autoplay"
-                onLoad={() => setPhase("ready")}
+                onLoad={(e) => {
+                  setPhase("ready");
+                  // klaviatura darhol o'yinga borsin
+                  e.currentTarget.contentWindow?.focus();
+                }}
                 onError={() => setPhase("error")}
                 style={{ visibility: phase === "ready" ? "visible" : "hidden" }}
               />
@@ -79,13 +99,13 @@ export default function Player({ id }: { id: string }) {
                   <>
                     <div className="ring"><div><Icon name="code" /></div></div>
                     <h2>{g.title}</h2>
-                    <p>O&apos;yin kodi hali ulanmagan. Kod <code>public/games/{g.id}/</code> papkasiga qo&apos;yilgach, o&apos;yin shu oynada ochiladi.</p>
+                    <p>Bu o&apos;yin tez orada qo&apos;shiladi. Hozircha katalogdagi boshqa o&apos;yinlarni o&apos;ynab turing.</p>
                     <div style={{ width: "100%", maxWidth: 520, textAlign: "left" }}><Controls game={g} /></div>
                   </>
                 )}
               </div>
             )}
-            {!g.entry && <span className="tag stage-tl" style={{ background: "rgba(5,7,13,.6)" }}>O&apos;yin kodi kutilmoqda</span>}
+            {!g.entry && <span className="tag stage-tl" style={{ background: "rgba(5,7,13,.6)" }}>Tez orada</span>}
             <div className="stage-br">
               <button className="ic-btn" onClick={fullscreen} aria-label="To'liq ekran"><Icon name="expand" /></button>
             </div>

@@ -72,7 +72,7 @@ export default function HeroCarousel() {
       <div className="hero-thumbs">
         {games.map((g, k) => (
           <button key={g.id} className={`ht ${k === i ? "on" : ""}`} onClick={() => go(k)} aria-label={g.title}>
-            <Cover game={g} wide className="" />
+            <Cover game={g} wide className="hti" />
           </button>
         ))}
       </div>

@@ -28,7 +28,7 @@ export default function Discover() {
         (!mode || g.modes.includes(mode as never)) &&
         (!dev || g.devices.includes(dev as never)) &&
         (!off || g.offline),
-    ).sort((a, b) => (sort === "new" ? b.added.localeCompare(a.added) : sort === "az" ? a.title.localeCompare(b.title) : b.plays - a.plays));
+    ).sort((a, b) => Number(!!b.entry) - Number(!!a.entry) || (sort === "new" ? b.added.localeCompare(a.added) : sort === "az" ? a.title.localeCompare(b.title) : b.plays - a.plays));
   }, [q, cat, mode, dev, off, sort]);
 
   const chip = (cur: string, set: (v: string) => void, v: string, label = v) => (

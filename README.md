@@ -36,6 +36,11 @@ Node.js 20+ kerak.
 
 > Admin hozircha himoyalanmagan. Auth Phase 7 da qo'shiladi; ungacha public deploy qilmang.
 
+## O'yinlar
+
+Hozir ishlaydigan 6 ta o'yin: HexGL, 2048, Hextris, Clumsy Bird, Tower Builder, Tetris Classic.
+Litsenziyalar: [`public/games/THIRD_PARTY.md`](public/games/THIRD_PARTY.md). 2 kishilik o'yinlar "Tez orada" holatida.
+
 ## O'yin qo'shish
 
 1. O'yin kodini `public/games/<id>/` ga joylang (kirish fayli `index.html`).
@@ -61,8 +66,8 @@ public/games/     o'yin kodlari
 ## Bosqichlar
 
 0. Foundation ✅
-1. Frontend prototip ✅ (shu repo)
-2. Birinchi o'yinlarni ulash (source kod)
+1. Frontend prototip ✅
+2. Birinchi o'yinlarni ulash ✅ (6 ta ochiq litsenziyali o'yin)
 3. Bitta qurilmada 2P
 4. Offline (PWA, Service Worker)
 5. LAN / Hotspot

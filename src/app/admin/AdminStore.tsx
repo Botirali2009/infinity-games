@@ -29,7 +29,8 @@ const none = { host: false, mod: false, off: false, mon: false };
 const initialGames: AdminGame[] = [
   ...GAMES.map((g) => ({
     id: g.id, title: g.title, genre: g.genre, modes: [...g.modes], devices: [...g.devices], offline: g.offline,
-    author: "INFINITY GAMES", source: "Source kod", licType: "O'zimizniki", lic: g.license, perms: all,
+    author: g.source?.author ?? "INFINITY GAMES", source: g.source ? "GitHub" : "Kod kutilmoqda", licType: g.source?.license ?? "O'zimizniki", lic: g.license,
+    perms: g.source ? { host: true, mod: true, off: true, mon: g.source.license === "MIT" } : all,
     reviewed: "2026-11-30", reviewer: "Botirali", hidden: false, hasCode: !!g.entry,
   })),
   { id: "ext-sky-hopper", title: "Sky Hopper", genre: "Platformer", modes: ["1P"], devices: ["Desktop", "Mobile"], offline: false, author: "Noma'lum indie", source: "itch.io", licType: "Shartlar noaniq", lic: "y", perms: none, reviewed: "—", reviewer: "—", hidden: false, hasCode: false },

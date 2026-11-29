@@ -45,12 +45,12 @@ const write = (k: string, v: unknown) => {
 };
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [favs, setFavs] = useState<string[]>(["pong-duel", "orbit-drift"]);
-  const [recent, setRecent] = useState<string[]>(["orbit-drift", "block-stack", "pong-duel", "tank-arena"]);
+  const [favs, setFavs] = useState<string[]>(["2048", "hexgl"]);
+  const [recent, setRecent] = useState<string[]>(["hexgl", "2048", "hextris", "clumsy-bird"]);
   // Demo: offline yuklash hali ulanmagan, holatlar soxta.
   const [downloads, setDownloads] = useState<Record<string, DlState>>({
-    "orbit-drift": { s: "done", p: 100 },
-    "pong-duel": { s: "done", p: 100 },
+    "2048": { s: "done", p: 100 },
+    tetris: { s: "done", p: 100 },
   });
   const [settings, setSettings] = useState({ sound: true, big: false, still: false });
   const [toastMsg, setToastMsg] = useState<string | null>(null);

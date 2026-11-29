@@ -10,6 +10,13 @@ export function Icon({ name }: { name: string }) {
 }
 
 export function Cover({ game, wide = false, className = "art" }: { game: Game; wide?: boolean; className?: string }) {
+  if (game.cover)
+    return (
+      <div className={`${className} cover-img`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={game.cover} alt={game.title} loading="lazy" />
+      </div>
+    );
   return <div className={className} dangerouslySetInnerHTML={{ __html: artSvg({ id: game.id, title: game.title, art: game.art, colors: game.colors }, wide) }} />;
 }
 
@@ -73,7 +80,7 @@ export function FavButton({ id, className = "fav" }: { id: string; className?: s
 export function GameCard({ game }: { game: Game }) {
   const two = !game.modes.includes("1P");
   return (
-    <Link href={`/games/${game.id}`} className="card card-link" style={{ ["--glow" as string]: game.colors[1] }} aria-label={game.title}>
+    <Link href={`/games/${game.id}`} className={`card card-link ${game.soon ? "is-soon" : ""}`} style={{ ["--glow" as string]: game.colors[1] }} aria-label={game.title}>
       <Cover game={game} />
       <div className="shade" />
       <div className="top-r">
@@ -82,14 +89,14 @@ export function GameCard({ game }: { game: Game }) {
         ) : (
           <span className="pc"><i>1P</i></span>
         )}
-        <FavButton id={game.id} />
+        {game.soon ? <span className="soon">Tez orada</span> : <FavButton id={game.id} />}
       </div>
       <div className="ct">
         <p>{game.genre.toUpperCase()}</p>
         <h3>{game.title}</h3>
         <Badges game={game} />
       </div>
-      <span className="go" aria-hidden="true"><Icon name="play" /></span>
+      {!game.soon && <span className="go" aria-hidden="true"><Icon name="play" /></span>}
     </Link>
   );
 }

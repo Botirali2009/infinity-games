@@ -8,8 +8,8 @@ import { useStore } from "@/lib/store";
 
 // Demo: saqlangan o'yinlar backend bosqichida haqiqiy bo'ladi.
 const SAVES: [string, string][] = [
-  ["orbit-drift", "Daraja 4 · 12 400 ball"],
-  ["block-stack", "Daraja 7 · 3 qator qoldi"],
+  ["2048", "Eng yaxshi natija · 1024 katak"],
+  ["tetris", "14 qator · 3 200 ball"],
 ];
 
 export default function MyGames() {
