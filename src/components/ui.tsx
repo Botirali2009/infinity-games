@@ -1,0 +1,140 @@
+"use client";
+
+import Link from "next/link";
+import { ICONS, artSvg } from "@/lib/cover";
+import type { Game } from "@/lib/games";
+import { useStore } from "@/lib/store";
+
+export function Icon({ name }: { name: string }) {
+  return <svg className="i" viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS[name] ?? "" }} />;
+}
+
+export function Cover({ game, wide = false, className = "art" }: { game: Game; wide?: boolean; className?: string }) {
+  return <div className={className} dangerouslySetInnerHTML={{ __html: artSvg({ id: game.id, title: game.title, art: game.art, colors: game.colors }, wide) }} />;
+}
+
+export function Badges({ game, devices = false }: { game: Game; devices?: boolean }) {
+  return (
+    <div className="bds">
+      {game.modes.map((m) => (
+        <span key={m} className={`bd ${m === "Online" ? "mo" : m === "2P Local" ? "m2" : m === "LAN" ? "ml" : ""}`}>
+          {m}
+        </span>
+      ))}
+      {game.offline && <span className="bd of">Offline</span>}
+      {devices && game.devices.map((d) => <span key={d} className="bd">{d}</span>)}
+    </div>
+  );
+}
+
+export function Keys({ keys }: { keys: string[] }) {
+  return (
+    <div className="keys">
+      {keys.map((k) => (
+        <kbd key={k}>{k}</kbd>
+      ))}
+    </div>
+  );
+}
+
+export function Controls({ game }: { game: Game }) {
+  const many = game.controls.length > 1;
+  return (
+    <div className="ctrl">
+      {game.controls.map((c, i) => (
+        <div key={c.who} className={many ? (i ? "p2" : "p1") : ""}>
+          <small>{c.who}</small>
+          <Keys keys={c.keys} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function FavButton({ id, className = "fav" }: { id: string; className?: string }) {
+  const { favs, toggleFav } = useStore();
+  const on = favs.includes(id);
+  return (
+    <button
+      className={`${className} ${on ? "on" : ""}`}
+      aria-label="Sevimlilarga qo'shish"
+      aria-pressed={on}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleFav(id);
+      }}
+    >
+      <Icon name="heart" />
+    </button>
+  );
+}
+
+export function GameCard({ game }: { game: Game }) {
+  const two = !game.modes.includes("1P");
+  return (
+    <Link href={`/games/${game.id}`} className="card card-link" style={{ ["--glow" as string]: game.colors[1] }} aria-label={game.title}>
+      <Cover game={game} />
+      <div className="shade" />
+      <div className="top-r">
+        {two ? (
+          <span className="pc"><i>P1</i><span style={{ opacity: 0.5 }}>·</span><i>P2</i></span>
+        ) : (
+          <span className="pc"><i>1P</i></span>
+        )}
+        <FavButton id={game.id} />
+      </div>
+      <div className="ct">
+        <p>{game.genre.toUpperCase()}</p>
+        <h3>{game.title}</h3>
+        <Badges game={game} />
+      </div>
+      <span className="go" aria-hidden="true"><Icon name="play" /></span>
+    </Link>
+  );
+}
+
+export function Thumb({ game }: { game: Game }) {
+  return <Cover game={game} wide className="th" />;
+}
+
+export function SectionHeader({ title, sub, link, href }: { title: string; sub?: string; link?: string; href?: string }) {
+  return (
+    <div className="sec-h">
+      <h2>
+        {title}
+        {sub && <small>{sub}</small>}
+      </h2>
+      {link && href && (
+        <Link className="link" href={href}>
+          {link} <Icon name="right" />
+        </Link>
+      )}
+    </div>
+  );
+}
+
+export function PageHeader({ eyebrow, title, desc, children }: { eyebrow?: string; title: string; desc?: string; children?: React.ReactNode }) {
+  return (
+    <div className="pg-h">
+      <div>
+        {eyebrow && <div className="eyebrow">{eyebrow}</div>}
+        <h1>{title}</h1>
+        {desc && <p>{desc}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
+  return (
+    <div className="empty">
+      <b>{title}</b>
+      {children}
+    </div>
+  );
+}
+
+export const LicPill = ({ l }: { l: "g" | "y" | "r" }) =>
+  l === "g" ? <span className="pill g">Green</span> : l === "y" ? <span className="pill y">Yellow</span> : <span className="pill r">Red</span>;

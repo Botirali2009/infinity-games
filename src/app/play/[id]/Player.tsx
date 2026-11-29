@@ -1,0 +1,112 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { Controls, Cover, FavButton, Icon, Thumb } from "@/components/ui";
+import { GAMES, getGame, type Game } from "@/lib/games";
+import { useStore } from "@/lib/store";
+
+type Phase = "ready" | "loading" | "error";
+
+export default function Player({ id }: { id: string }) {
+  const g = getGame(id) as Game;
+  const { pushRecent, openModal, toast } = useStore();
+  const stage = useRef<HTMLDivElement>(null);
+  const [phase, setPhase] = useState<Phase>(g.entry ? "loading" : "ready");
+  const [reload, setReload] = useState(0);
+  const next = GAMES.filter((x) => x.id !== id).slice(0, 5);
+
+  useEffect(() => {
+    pushRecent(id);
+    // pushRecent har renderda yangi; faqat o'yin almashganda ishlasin
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  const fullscreen = () => {
+    const el = stage.current;
+    if (!el?.requestFullscreen) return toast("To'liq ekran bu brauzerda ishlamaydi");
+    el.requestFullscreen().catch(() => toast("To'liq ekran ruxsat etilmadi"));
+  };
+
+  return (
+    <>
+      <div className="pbar">
+        <div className="row">
+          <Link className="ic-btn" href={`/games/${id}`} aria-label="Chiqish"><Icon name="exit" /></Link>
+          <div>
+            <div className="ttl">{g.title}</div>
+            <div className="muted" style={{ fontSize: 13, fontWeight: 600 }}>{g.modes.join(" · ")}</div>
+          </div>
+        </div>
+        <div className="row">
+          <FavButton id={id} className="ic-btn" />
+          <button className="ic-btn" onClick={() => openModal({ type: "report", gameId: id })} aria-label="Shikoyat"><Icon name="flag" /></button>
+        </div>
+      </div>
+      <div className="pl">
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div className="stage-w" ref={stage}>
+            <Cover game={g} wide />
+            {g.entry && phase !== "error" && (
+              // O'yin o'z papkasidan iframe ichida ishlaydi. allow-same-origin: o'yin localStorage'dan foydalana olishi uchun.
+              <iframe
+                key={reload}
+                className="game-frame"
+                src={g.entry}
+                title={g.title}
+                sandbox="allow-scripts allow-same-origin allow-pointer-lock"
+                allow="fullscreen; gamepad; autoplay"
+                onLoad={() => setPhase("ready")}
+                onError={() => setPhase("error")}
+                style={{ visibility: phase === "ready" ? "visible" : "hidden" }}
+              />
+            )}
+            {(!g.entry || phase !== "ready") && (
+              <div className="slot">
+                {phase === "loading" ? (
+                  <>
+                    <div className="spin" />
+                    <h2>Yuklanmoqda</h2>
+                    <p>O&apos;yin fayllari tayyorlanmoqda…</p>
+                  </>
+                ) : phase === "error" ? (
+                  <>
+                    <h2 style={{ color: "var(--bad)" }}>Ishga tushmadi</h2>
+                    <p>O&apos;yin fayllarini ochib bo&apos;lmadi. Qayta urinib ko&apos;ring.</p>
+                    <button className="btn sm" onClick={() => { setPhase("loading"); setReload((r) => r + 1); }}>Qayta urinish</button>
+                  </>
+                ) : (
+                  <>
+                    <div className="ring"><div><Icon name="code" /></div></div>
+                    <h2>{g.title}</h2>
+                    <p>O&apos;yin kodi hali ulanmagan. Kod <code>public/games/{g.id}/</code> papkasiga qo&apos;yilgach, o&apos;yin shu oynada ochiladi.</p>
+                    <div style={{ width: "100%", maxWidth: 520, textAlign: "left" }}><Controls game={g} /></div>
+                  </>
+                )}
+              </div>
+            )}
+            {!g.entry && <span className="tag stage-tl" style={{ background: "rgba(5,7,13,.6)" }}>O&apos;yin kodi kutilmoqda</span>}
+            <div className="stage-br">
+              <button className="ic-btn" onClick={fullscreen} aria-label="To'liq ekran"><Icon name="expand" /></button>
+            </div>
+          </div>
+          <div className="ad" style={{ minHeight: 90 }}>Reklama o&apos;rni · o&apos;yin maydonidan tashqarida</div>
+        </div>
+        <aside className="box">
+          <h3>Keyingi o&apos;yin</h3>
+          <div className="list">
+            {next.map((x) => (
+              <Link key={x.id} className="mini" href={`/games/${x.id}`} style={{ textDecoration: "none" }}>
+                <Thumb game={x} />
+                <div>
+                  <b>{x.title}</b>
+                  <span className="muted" style={{ fontSize: 12.5, fontWeight: 600 }}>{x.modes.slice(0, 2).join(" · ")}</span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </aside>
+      </div>
+    </>
+  );
+}
