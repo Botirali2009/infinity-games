@@ -43,10 +43,13 @@ export const CATEGORIES: { name: string; color: string; icon: string }[] = [
   { name: "Platformer", color: "#4fd1ff", icon: "jump" },
   { name: "Jumboq", color: "#c36bff", icon: "puzzle" },
   { name: "So'z o'yini", color: "#ff8a4c", icon: "font" },
+  { name: "Biznes", color: "#f5b83d", icon: "trophy" },
 ];
 
 
 export const GAMES: Game[] = [
+  { id: "package-tycoon", title: "Package Tycoon", genre: "Biznes", modes: ["1P", "Online", "Versus"], devices: ["Desktop"], offline: true, art: "blocks", colors: ["#3b2a10", "#e0a63a"], size: "1.2 MB", added: "2026-11-30", plays: 3000, description: "Shinam 3D posilka saralash biznesi. Posilkalarni saralang, xodim yollang, texnologiyalarni o'rganing va o'zi ishlaydigan yetkazib berish imperiyasini quring.", controls: [{ who: "O'yinchi", keys: ["Sichqoncha", "R"] }], entry: "/games/package-tycoon/index.html", cover: "/covers/package-tycoon.jpg", source: { author: "Lewiscoded", license: "Ko'rsatilmagan", url: "https://github.com/Lewiscoded/package-tycoon" }, license: "y" },
+  { id: "crossy-road", title: "Crossy Road", genre: "Arkada", modes: ["1P"], devices: ["Desktop", "Mobile"], offline: true, art: "relay", colors: ["#0b3a14", "#3ad64a"], size: "0.7 MB", added: "2026-11-30", plays: 2950, description: "Tovuqni yo'l va daryolardan o'tkazing. Mashinalarga urilmang, iloji boricha uzoqqa boring.", controls: [{ who: "O'yinchi", keys: ["↑", "←", "↓", "→"] }, { who: "Telefon", keys: ["Ekrandagi tugmalar"] }], entry: "/games/crossy-road/index.html", cover: "/covers/crossy-road.jpg", source: { author: "GeekBoySupreme", license: "MIT", url: "https://github.com/GeekBoySupreme/crossy-road" }, license: "g" },
   { id: "hexgl", title: "HexGL", genre: "Sport", modes: ["1P"], devices: ["Desktop"], offline: true, art: "orbit", colors: ["#2a1306", "#e0671a"], size: "17 MB", added: "2026-11-30", plays: 2600, description: "Futuristik 3D poyga. Kemangizni boshqaring, burilishlarda tezlikni yo'qotmang va eng yaxshi vaqtni o'rnating.", controls: [{ who: "O'yinchi", keys: ["←", "→", "↑", "A", "D"] }], entry: "/games/hexgl/index.html", cover: "/covers/hexgl.jpg", source: { author: "Thibaut Despoulain (BKcore)", license: "MIT", url: "https://github.com/BKcore/HexGL" }, license: "g" },
   { id: "2048", title: "2048", genre: "Jumboq", modes: ["1P"], devices: ["Desktop", "Mobile"], offline: true, art: "blocks", colors: ["#3b2a10", "#e0a63a"], size: "0.5 MB", added: "2026-11-30", plays: 2450, description: "Bir xil sonlarni birlashtiring va 2048 katagiga yeting. Oddiy qoidalar, cheksiz taktika.", controls: [{ who: "O'yinchi", keys: ["↑", "←", "↓", "→"] }, { who: "Telefon", keys: ["Surish"] }], entry: "/games/2048/index.html", cover: "/covers/2048.jpg", source: { author: "Gabriele Cirulli", license: "MIT", url: "https://github.com/gabrielecirulli/2048" }, license: "g" },
   { id: "hextris", title: "Hextris", genre: "Jumboq", modes: ["1P"], devices: ["Desktop", "Mobile"], offline: true, art: "c4", colors: ["#1b2233", "#5a6b8f"], size: "1.7 MB", added: "2026-11-30", plays: 1990, description: "Tetris'dan ilhomlangan olti burchakli jumboq. Olti burchakni aylantirib, bir xil rangdagi bloklarni yig'ing.", controls: [{ who: "O'yinchi", keys: ["←", "→", "Space"] }, { who: "Telefon", keys: ["Chap/o'ng teginish"] }], entry: "/games/hextris/index.html", cover: "/covers/hextris.jpg", source: { author: "Hextris jamoasi", license: "GPL-3.0", url: "https://github.com/Hextris/hextris" }, license: "g" },
@@ -67,7 +70,7 @@ export const GAMES: Game[] = [
   { id: "hill-climb", title: "Hill Climb Racing", genre: "Sport", modes: ["1P"], devices: ["Desktop"], offline: false, art: "pong", colors: ["#0b2340", "#3a8ad6"], size: "Onlayn", added: "2026-11-30", plays: 2900, description: "griffpatch'ning mashhur Hill Climb Racing remeyki. Gaz va tormoz bilan muvozanatni saqlang.", controls: [{ who: "O'yinchi", keys: ["→", "←", "V"] }], entry: "https://turbowarp.org/56667360/embed?autoplay", aspect: "4/3", cover: "https://cdn2.scratch.mit.edu/get_image/project/56667360_480x360.png", source: { author: "griffpatch", license: "CC BY-SA 2.0 (Scratch)", url: "https://scratch.mit.edu/projects/56667360/" }, license: "y" },
 ];
 
-export const FEATURED = ["hill-climb-russian", "tank-trouble", "hexgl"];
+export const FEATURED = ["hill-climb-russian", "package-tycoon", "tank-trouble"];
 
 export const getGame = (id: string) => GAMES.find((g) => g.id === id);
 export const isTwoPlayer = (g: Game) => g.modes.includes("2P Local");
