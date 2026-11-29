@@ -20,7 +20,7 @@ export default function Home() {
       <HeroCarousel />
       <div className="stats">
         <div><b>{playable.length}</b><span>o&apos;yin hozir ishlaydi</span></div>
-        <div><b>{GAMES.filter(isTwoPlayer).length}</b><span>ikki kishilik tez orada</span></div>
+        <div><b>{GAMES.filter(isTwoPlayer).length}</b><span>ikki kishilik o&apos;yin</span></div>
         <div><b>{GAMES.filter((g) => g.offline).length}</b><span>offline uchun mo&apos;ljallangan</span></div>
         <div><b>2</b><span>platforma: desktop va telefon</span></div>
       </div>
@@ -32,7 +32,7 @@ export default function Home() {
       )}
       <VersusBanner />
       <section>
-        <SectionHeader title="Ikki kishilik" sub="Tez orada · bitta qurilmada, bir klaviaturada" link="Hammasi" href="/multiplayer" />
+        <SectionHeader title="Ikki kishilik" sub="Bitta qurilmada, bir klaviaturada" link="Hammasi" href="/multiplayer" />
         <div className="scroller">{two.map((g) => <GameCard key={g.id} game={g} />)}</div>
       </section>
       <section>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { ICONS, artSvg } from "@/lib/cover";
 import type { Game } from "@/lib/games";
 import { useStore } from "@/lib/store";
@@ -10,11 +11,12 @@ export function Icon({ name }: { name: string }) {
 }
 
 export function Cover({ game, wide = false, className = "art" }: { game: Game; wide?: boolean; className?: string }) {
-  if (game.cover)
+  const [broken, setBroken] = useState(false);
+  if (game.cover && !broken)
     return (
       <div className={`${className} cover-img`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={game.cover} alt={game.title} loading="lazy" />
+        <img src={game.cover} alt={game.title} loading="lazy" onError={() => setBroken(true)} />
       </div>
     );
   return <div className={className} dangerouslySetInnerHTML={{ __html: artSvg({ id: game.id, title: game.title, art: game.art, colors: game.colors }, wide) }} />;
@@ -78,7 +80,7 @@ export function FavButton({ id, className = "fav" }: { id: string; className?: s
 }
 
 export function GameCard({ game }: { game: Game }) {
-  const two = !game.modes.includes("1P");
+  const two = game.modes.includes("2P Local");
   return (
     <Link href={`/games/${game.id}`} className={`card card-link ${game.soon ? "is-soon" : ""}`} style={{ ["--glow" as string]: game.colors[1] }} aria-label={game.title}>
       <Cover game={game} />

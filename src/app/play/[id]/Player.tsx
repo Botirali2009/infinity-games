@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Controls, Cover, FavButton, Icon, Thumb } from "@/components/ui";
 import { GAMES, getGame, type Game } from "@/lib/games";
@@ -15,6 +16,22 @@ export default function Player({ id }: { id: string }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [phase, setPhase] = useState<Phase>(g.entry ? "loading" : "ready");
   const [reload, setReload] = useState(0);
+  // iframe faqat brauzerda yaratiladi: load hodisasi React ulangandan keyin keladi.
+  const [mounted, setMounted] = useState(false);
+  const router = useRouter();
+  useEffect(() => setMounted(true), []);
+  const external = !!g.entry?.startsWith("http");
+  const [isFs, setIsFs] = useState(false);
+  useEffect(() => {
+    const on = () => setIsFs(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", on);
+    return () => document.removeEventListener("fullscreenchange", on);
+  }, []);
+  const goBack = () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (window.history.length > 1) router.back();
+    else router.push(`/games/${id}`);
+  };
   const next = GAMES.filter((x) => x.id !== id && x.entry).slice(0, 5);
 
   // iframe React ulanishidan oldin yuklanib bo'lishi mumkin: holatni qo'lda tekshiramiz.
@@ -40,14 +57,15 @@ export default function Player({ id }: { id: string }) {
   const fullscreen = () => {
     const el = stage.current;
     if (!el?.requestFullscreen) return toast("To'liq ekran bu brauzerda ishlamaydi");
-    el.requestFullscreen().catch(() => toast("To'liq ekran ruxsat etilmadi"));
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else el.requestFullscreen().catch(() => toast("To'liq ekran ruxsat etilmadi"));
   };
 
   return (
     <>
       <div className="pbar">
         <div className="row">
-          <Link className="ic-btn" href={`/games/${id}`} aria-label="Chiqish"><Icon name="exit" /></Link>
+          <button className="btn" onClick={goBack}><Icon name="back" /> Orqaga</button>
           <div>
             <div className="ttl">{g.title}</div>
             <div className="muted" style={{ fontSize: 13, fontWeight: 600 }}>{g.modes.join(" · ")}</div>
@@ -60,9 +78,9 @@ export default function Player({ id }: { id: string }) {
       </div>
       <div className="pl">
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <div className="stage-w" ref={stage}>
+          <div className={`stage-w ${g.aspect === "4/3" ? "r43" : ""}`} ref={stage}>
             <Cover game={g} wide />
-            {g.entry && phase !== "error" && (
+            {mounted && g.entry && phase !== "error" && (
               // O'yin o'z papkasidan iframe ichida ishlaydi. allow-same-origin: o'yin localStorage'dan foydalana olishi uchun.
               <iframe
                 key={reload}
@@ -70,7 +88,7 @@ export default function Player({ id }: { id: string }) {
                 className="game-frame"
                 src={g.entry}
                 title={g.title}
-                sandbox="allow-scripts allow-same-origin allow-pointer-lock"
+                sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups"
                 allow="fullscreen; gamepad; autoplay"
                 onLoad={(e) => {
                   setPhase("ready");
@@ -106,10 +124,18 @@ export default function Player({ id }: { id: string }) {
               </div>
             )}
             {!g.entry && <span className="tag stage-tl" style={{ background: "rgba(5,7,13,.6)" }}>Tez orada</span>}
-            <div className="stage-br">
-              <button className="ic-btn" onClick={fullscreen} aria-label="To'liq ekran"><Icon name="expand" /></button>
+            {/* O'yin ustida doim ko'rinadigan boshqaruv: chiqish va to'liq ekran */}
+            <div className="stage-ctl">
+              <button className="sbtn" onClick={goBack} aria-label="O'yindan chiqish"><Icon name="x" /> <span>Chiqish</span></button>
+              <button className="sbtn" onClick={fullscreen} aria-label={isFs ? "To'liq ekrandan chiqish" : "To'liq ekran"}><Icon name="expand" /> <span>{isFs ? "Kichraytirish" : "To'liq ekran"}</span></button>
             </div>
           </div>
+          {external && (
+            <p className="muted" style={{ fontSize: 13 }}>
+              Bu Scratch o&apos;yini TurboWarp orqali ochiladi va internet talab qiladi. Muallif: {g.source?.author}.{" "}
+              <a href={g.source?.url} target="_blank" rel="noopener noreferrer" style={{ color: "var(--p1)" }}>Scratch sahifasi</a>
+            </p>
+          )}
           <div className="ad" style={{ minHeight: 90 }}>Reklama o&apos;rni · o&apos;yin maydonidan tashqarida</div>
         </div>
         <aside className="box">

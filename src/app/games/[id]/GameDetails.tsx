@@ -13,7 +13,7 @@ export default function GameDetails({ id }: { id: string }) {
 
   return (
     <>
-      <Link className="back" href="/discover"><Icon name="back" /> Katalog</Link>
+      <Link className="btn sm" href="/discover" style={{ alignSelf: "flex-start" }}><Icon name="back" /> Katalogga qaytish</Link>
       <section className="det-hero">
         <Cover game={g} wide />
         <div className="shade" />
@@ -49,7 +49,7 @@ export default function GameDetails({ id }: { id: string }) {
           <div className="box">
             <h3>Ma&apos;lumot</h3>
             <dl className="kv">
-              <dt>O&apos;yinchilar</dt><dd>{g.modes.includes("1P") ? "1" : "2"}</dd>
+              <dt>O&apos;yinchilar</dt><dd>{g.modes.includes("2P Local") ? (g.modes.includes("1P") ? "1–2" : "2") : "1"}</dd>
               <dt>Rejimlar</dt><dd>{g.modes.join(", ")}</dd>
               <dt>Qurilmalar</dt><dd>{g.devices.join(", ")}</dd>
               <dt>Hajmi</dt><dd>{g.size}</dd>

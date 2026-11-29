@@ -16,13 +16,13 @@ const TABS = [
 
 export default function Multiplayer() {
   const [tab, setTab] = useState<string>("all");
-  const list = GAMES.filter((g) => (tab === "all" ? !g.modes.includes("1P") : g.modes.includes(tab as never)));
+  const list = GAMES.filter((g) => (tab === "all" ? g.modes.includes("2P Local") : g.modes.includes(tab as never)));
   return (
     <>
       <VersusBanner compact />
       <div className="alert">
         <Icon name="shield" />
-        <div><b>Tartib:</b> avval bitta qurilmadagi 2P, keyin LAN va hotspot, undan keyin online. Xona tugmalari hozircha namuna.</div>
+        <div><b>Bitta klaviaturada ikki kishi.</b> 1-o&apos;yinchi odatda WASD, 2-o&apos;yinchi strelkalar bilan o&apos;ynaydi. LAN va online keyingi bosqichda.</div>
       </div>
       <div className="tabs" role="tablist">
         {TABS.map(([v, l]) => (

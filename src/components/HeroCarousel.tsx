@@ -49,7 +49,7 @@ export default function HeroCarousel() {
               <Cover game={g} wide />
               <div className="shade" />
               <div className="ct">
-                <div className="eyebrow">Tanlangan · {g.modes.includes("1P") ? "1 o'yinchi" : "2 o'yinchi"}</div>
+                <div className="eyebrow">Tanlangan · {g.modes.includes("2P Local") ? "2 o'yinchi" : "1 o'yinchi"}</div>
                 <h1>
                   {first}
                   {rest.length > 0 && <span>{rest.join(" ")}</span>}
