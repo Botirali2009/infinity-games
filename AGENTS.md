@@ -20,5 +20,5 @@ Loyiha: INFINITY GAMES. Next.js 15 (App Router) va TypeScript.
 
 ## O'yinlar
 
-- Kod: `public/games/<id>/`. Metadata: `src/lib/games.ts`.
+- Kod: `public/arcade/<id>/`. Metadata: `src/lib/games.ts`.
 - O'yin iframe sandbox'da ishlaydi; platforma koddan o'yin ichiga kirmaydi.

@@ -38,16 +38,16 @@ Node.js 20+ kerak.
 
 ## O'yinlar
 
-Hozir ishlaydigan 6 ta o'yin: HexGL, 2048, Hextris, Clumsy Bird, Tower Builder, Tetris Classic.
-Litsenziyalar: [`public/games/THIRD_PARTY.md`](public/games/THIRD_PARTY.md). 2 kishilik o'yinlar "Tez orada" holatida.
+O'yinlar ro'yxati: `src/lib/games.ts`.
+Litsenziyalar: [`public/arcade/THIRD_PARTY.md`](public/arcade/THIRD_PARTY.md). 2 kishilik o'yinlar "Tez orada" holatida.
 
 ## O'yin qo'shish
 
-1. O'yin kodini `public/games/<id>/` ga joylang (kirish fayli `index.html`).
-2. `src/lib/games.ts` da o'sha o'yin yozuviga `entry: "/games/<id>/index.html"` qo'shing.
+1. O'yin kodini `public/arcade/<id>/` ga joylang (kirish fayli `index.html`).
+2. `src/lib/games.ts` da o'sha o'yin yozuviga `entry: "/arcade/<id>/index.html"` qo'shing.
 3. `/play/<id>` da o'yin iframe ichida ochiladi.
 
-Batafsil: [`public/games/README.md`](public/games/README.md).
+Batafsil: [`public/arcade/README.md`](public/arcade/README.md).
 
 ## Tuzilma
 
@@ -60,7 +60,7 @@ src/
     games.ts      katalog va turlar
     cover.ts      muqova SVG va ikonkalar
     store.tsx     sevimlilar, so'nggi o'yinlar, sozlamalar (localStorage)
-public/games/     o'yin kodlari
+public/arcade/     o'yin kodlari
 ```
 
 ## Bosqichlar

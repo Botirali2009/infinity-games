@@ -74,6 +74,7 @@ export default function Player({ id }: { id: string }) {
         <div className="row">
           <FavButton id={id} className="ic-btn" />
           <button className="ic-btn" onClick={() => openModal({ type: "report", gameId: id })} aria-label="Shikoyat"><Icon name="flag" /></button>
+          <button className="btn pri" onClick={fullscreen}><Icon name="expand" /> To&apos;liq ekran</button>
         </div>
       </div>
       <div className="pl">
@@ -90,6 +91,7 @@ export default function Player({ id }: { id: string }) {
                 title={g.title}
                 sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups"
                 allow="fullscreen; gamepad; autoplay"
+                allowFullScreen
                 onLoad={(e) => {
                   setPhase("ready");
                   // klaviatura darhol o'yinga borsin
@@ -124,8 +126,8 @@ export default function Player({ id }: { id: string }) {
               </div>
             )}
             {!g.entry && <span className="tag stage-tl" style={{ background: "rgba(5,7,13,.6)" }}>Tez orada</span>}
-            {/* O'yin ustida doim ko'rinadigan boshqaruv: chiqish va to'liq ekran */}
-            <div className="stage-ctl">
+            {/* To'liq ekranda: pastki burchakda chiqish tugmalari (o'yinning o'z menyusi tepada bo'ladi) */}
+            <div className={`stage-ctl ${isFs ? "on" : ""}`}>
               <button className="sbtn" onClick={goBack} aria-label="O'yindan chiqish"><Icon name="x" /> <span>Chiqish</span></button>
               <button className="sbtn" onClick={fullscreen} aria-label={isFs ? "To'liq ekrandan chiqish" : "To'liq ekran"}><Icon name="expand" /> <span>{isFs ? "Kichraytirish" : "To'liq ekran"}</span></button>
             </div>

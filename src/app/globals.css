@@ -377,3 +377,8 @@ body.still *{animation:none!important;transition:none!important}
 .stage-w:fullscreen .sbtn{opacity:.8}
 @media (hover:none){.sbtn{opacity:.9}}
 @media (max-width:600px){.sbtn span{display:none}.sbtn{width:40px;justify-content:center;padding:0}}
+
+/* toolbar endi o'yin tepasida; overlay faqat to'liq ekranda, pastda */
+.stage-ctl{top:auto;bottom:12px;display:none}
+.stage-ctl.on{display:flex}
+.stage-w .stage-tl{top:14px}

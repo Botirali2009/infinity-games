@@ -81,7 +81,7 @@ export default function GameEditor() {
             <label className="drop" htmlFor="fz">
               <Icon name="code" /><br />
               <b style={{ color: "#fff" }}>{fileName ?? (d.hasCode ? "Kod ulangan" : "index.html yoki .zip tanlang")}</b><br />
-              <span style={{ fontSize: 12 }}>Hozircha fayl serverga yuklanmaydi (backend Phase 7). Kodni public/games/&lt;id&gt;/ ga qo&apos;ying.</span>
+              <span style={{ fontSize: 12 }}>Hozircha fayl serverga yuklanmaydi (backend Phase 7). Kodni public/arcade/&lt;id&gt;/ ga qo&apos;ying.</span>
               <input id="fz" type="file" accept=".html,.zip" onChange={(e) => setFileName(e.target.files?.[0]?.name ?? null)} />
             </label>
           </div>

@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
     return [
       {
         // O'yinlar iframe ichida ishlaydi; o'z papkasidan tashqariga chiqmasin.
-        source: "/games/:path*",
+        source: "/arcade/:path*",
         headers: [{ key: "X-Content-Type-Options", value: "nosniff" }],
       },
     ];

@@ -7,5 +7,5 @@ const compat = new FlatCompat({ baseDirectory: __dirname });
 
 export default [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
-  { ignores: ["public/games/**", ".next/**", "node_modules/**"] },
+  { ignores: ["public/arcade/**", ".next/**", "node_modules/**"] },
 ];
