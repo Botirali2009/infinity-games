@@ -103,5 +103,16 @@ export function showResults(scene: Phaser.Scene, rows: ResultRow[], mode: MatchC
   });
   ov.add(button(scene, 500, 520, "QAYTA", onRetry, { w: 230, hint: "Enter" }));
   ov.add(button(scene, 780, 520, "MENYU", onMenu, { w: 230, color: 0x5a33a8, hint: "Esc" }));
+  pinToScreen(ov);
   scene.input.keyboard?.once("keydown-ENTER", onRetry);
+}
+
+/**
+ * Kamera surilgan sahnada (Crazy Run) bosiladigan UI ham ekranga qotishi kerak:
+ * Phaser ichki konteyner bolalarining scrollFactor'ini hit-test uchun alohida hisoblaydi.
+ */
+export function pinToScreen(obj: Phaser.GameObjects.GameObject) {
+  const o = obj as Phaser.GameObjects.GameObject & { setScrollFactor?: (x: number, y?: number) => unknown; list?: Phaser.GameObjects.GameObject[] };
+  o.setScrollFactor?.(0, 0);
+  o.list?.forEach(pinToScreen);
 }

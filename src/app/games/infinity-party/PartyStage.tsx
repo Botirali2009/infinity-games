@@ -7,6 +7,9 @@ import { useStore } from "@/lib/store";
 
 type Phase = "loading" | "ready" | "error";
 
+type LockableOrientation = ScreenOrientation & { lock?: (o: "landscape") => Promise<void>; unlock?: () => void };
+const orientation = () => (typeof screen !== "undefined" ? (screen.orientation as LockableOrientation | undefined) : undefined);
+
 const PREVIEWS = [
   { src: "/party/preview/poster.jpg", alt: "Infinity Party posteri" },
   { src: "/party/preview/crazy-run.jpg", alt: "Crazy Run konsepti" },
@@ -25,6 +28,7 @@ export default function PartyStage() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [attempt, setAttempt] = useState(0);
   const [isFs, setIsFs] = useState(false);
+  const [portrait, setPortrait] = useState(false);
   const { toast, pushRecent } = useStore();
   const router = useRouter();
 
@@ -52,16 +56,33 @@ export default function PartyStage() {
   }, [attempt]);
 
   useEffect(() => {
-    const on = () => setIsFs(!!document.fullscreenElement);
+    const on = () => {
+      setIsFs(!!document.fullscreenElement);
+      if (!document.fullscreenElement) orientation()?.unlock?.();
+    };
     document.addEventListener("fullscreenchange", on);
     return () => document.removeEventListener("fullscreenchange", on);
+  }, []);
+
+  // Telefonda o'yin faqat gorizontal holatda: tik holatda burish so'raladi.
+  useEffect(() => {
+    const touch = window.matchMedia("(pointer: coarse)").matches;
+    const check = () => setPortrait(touch && window.innerHeight > window.innerWidth);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
   }, []);
 
   const fullscreen = () => {
     const el = stage.current;
     if (!el?.requestFullscreen) return toast("To'liq ekran bu brauzerda ishlamaydi");
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    else el.requestFullscreen().catch(() => toast("To'liq ekran ruxsat etilmadi"));
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+      return;
+    }
+    el.requestFullscreen()
+      .then(() => orientation()?.lock?.("landscape"))
+      .catch(() => toast("To'liq ekran ruxsat etilmadi"));
   };
 
   const goBack = () => {
@@ -77,7 +98,7 @@ export default function PartyStage() {
           <button className="btn" onClick={goBack}><Icon name="back" /> Orqaga</button>
           <div>
             <div className="ttl">Infinity Party</div>
-            <div className="muted" style={{ fontSize: 13, fontWeight: 600 }}>Crazy Run · 1–2 o‘yinchi</div>
+            <div className="muted" style={{ fontSize: 13, fontWeight: 600 }}>Crazy Run · Bounce Arena · 1–2 o‘yinchi</div>
           </div>
         </div>
         <div className="row">
@@ -100,6 +121,14 @@ export default function PartyStage() {
                 <button className="btn sm" onClick={() => setAttempt((a) => a + 1)}>Qayta urinish</button>
               </>
             )}
+          </div>
+        )}
+        {portrait && (
+          <div className="party-rotate">
+            <div className="party-phone" aria-hidden="true" />
+            <b>Telefonni yotqizing</b>
+            <span>O&apos;yin gorizontal holatda o&apos;ynaladi</span>
+            {!isFs && <button className="btn pri" onClick={fullscreen}><Icon name="expand" /> To&apos;liq ekranda o&apos;ynash</button>}
           </div>
         )}
         <div className={`stage-ctl ${isFs ? "on" : ""}`}>

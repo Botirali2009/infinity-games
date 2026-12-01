@@ -95,39 +95,27 @@ export class BounceArenaScene extends Phaser.Scene {
 
   // ---------- arena ----------
   private drawArena() {
-    const g = this.add.graphics().setDepth(-10);
-    g.fillGradientStyle(0x3fa9ff, 0x3fa9ff, 0xbfe9ff, 0xbfe9ff, 1).fillRect(0, 0, W, 720);
-    // tribunalar
-    g.fillStyle(0x3d2280).fillRect(0, 300, W, 340);
-    g.fillStyle(0x7b4bd6).fillRect(0, 300, W, 18);
-    const crowd = [0xf04452, 0xffcc00, 0x22cc4d, 0x1769ff, 0xffffff, 0xff7ac1];
-    for (let row = 0; row < 7; row++) {
-      for (let x = 14 + (row % 2) * 16; x < W; x += 32) {
-        g.fillStyle(crowd[(x * 7 + row * 13) % crowd.length], 0.35).fillCircle(x, 336 + row * 42, 9);
+    const bg = this.add.image(640, 360, "bg").setDepth(-20);
+    bg.setScale(Math.max(W / bg.width, 720 / bg.height));
+    this.add.rectangle(0, 0, W, 720, 0x0b1a3a, 0.18).setOrigin(0).setDepth(-19);
+    // pol
+    this.add.tileSprite(0, FLOOR + 72, W, 80, "a-dirt").setOrigin(0).setDepth(1);
+    this.add.tileSprite(0, FLOOR - 6, W, 89, "a-ground_m").setOrigin(0).setDepth(2);
+    // platformalar
+    PLATFORMS.forEach((p, i) => {
+      this.add.image(p.x + p.w / 2, p.y - 4, i % 2 ? "a-metal" : "a-plank").setOrigin(0.5, 0).setDisplaySize(p.w + 10, 38).setDepth(2);
+    });
+    // batutlar (prujinalar)
+    for (const t of TRAMPOLINES) {
+      for (let k = 0; k < 2; k++) {
+        this.add.image(t.x + t.w * (0.25 + k * 0.5), FLOOR + 4, "a-spring").setOrigin(0.5, 1).setDisplaySize(t.w / 2 + 6, 48).setDepth(3);
       }
     }
-    // bayroqlar
-    for (let x = 60; x < W; x += 240) {
-      g.fillStyle(0x3d2280).fillRect(x, 220, 5, 80);
-      g.fillStyle([0xff4fa3, 0x9b5cff, 0x1769ff][(x / 240) % 3 | 0]).fillTriangle(x + 5, 222, x + 55, 238, x + 5, 254);
-    }
-    // pol
-    g.fillStyle(0x3d2280).fillRect(0, FLOOR, W, 80);
-    g.fillStyle(0xe0a020).fillRect(0, FLOOR, W, 22);
-    g.fillStyle(0xffc93c).fillRect(0, FLOOR, W, 16);
-    // platformalar
-    for (const p of PLATFORMS) {
-      g.fillStyle(0x5a33a8).fillRoundedRect(p.x, p.y + 6, p.w, 26, 10);
-      g.fillStyle(0xffc93c).fillRoundedRect(p.x, p.y, p.w, 18, 8);
-      g.fillStyle(0xffffff, 0.35).fillRoundedRect(p.x + 8, p.y + 3, p.w - 16, 4, 2);
-    }
-    // batutlar
-    for (const t of TRAMPOLINES) {
-      g.fillStyle(0x3d2280).fillRect(t.x + 8, FLOOR - 26, 8, 26).fillRect(t.x + t.w - 16, FLOOR - 26, 8, 26);
-      g.fillStyle(0xff4fa3).fillRoundedRect(t.x, FLOOR - 34, t.w, 16, 8);
-      g.fillStyle(0xffffff, 0.8);
-      for (let x = t.x + 14; x < t.x + t.w - 10; x += 22) g.fillTriangle(x, FLOOR - 22, x + 7, FLOOR - 31, x + 14, FLOOR - 22);
-    }
+    // bezak
+    this.add.image(40, FLOOR + 4, "a-plant").setOrigin(0.5, 1).setScale(0.7).setDepth(3);
+    this.add.image(W - 40, FLOOR + 4, "a-plant").setOrigin(0.5, 1).setScale(0.7).setFlipX(true).setDepth(3);
+    this.add.image(560, FLOOR + 4, "a-bush").setOrigin(0.5, 1).setScale(0.45).setDepth(3);
+    this.add.image(760, FLOOR + 4, "a-mushroom").setOrigin(0.5, 1).setScale(0.55).setDepth(3);
   }
 
   private buildSolids() {
@@ -189,17 +177,9 @@ export class BounceArenaScene extends Phaser.Scene {
     const spot = at ?? Phaser.Utils.Array.GetRandom(free.length ? free : SPOTS);
     const star = !at && Math.random() < 0.12 && !this.coins.some((c) => c.value > 1);
     const value = star ? 3 : 1;
-    const g = this.add.graphics();
-    if (star) {
-      g.fillStyle(0xff4fa3).fillPoints(starPoints(0, 0, 22, 10), true);
-      g.lineStyle(3, 0xffffff).strokePoints(starPoints(0, 0, 22, 10), true);
-    } else {
-      g.fillStyle(0xe09a10).fillCircle(0, 2, 16);
-      g.fillStyle(0xffc93c).fillCircle(0, 0, 16);
-      g.lineStyle(3, 0xfff1b8).strokeCircle(0, 0, 11);
-    }
-    const label = this.add.text(0, 0, star ? "3" : "∞", { fontFamily: FONT, fontSize: star ? "16px" : "14px", fontStyle: "900", color: star ? "#ffffff" : "#8a5a00" }).setOrigin(0.5);
-    const sprite = this.add.container(spot.x, spot.y, [g, label]).setDepth(8).setScale(0);
+    const img = this.add.image(0, 0, star ? "a-star" : "a-coin");
+    img.setScale((star ? 44 : 34) / img.height);
+    const sprite = this.add.container(spot.x, spot.y, [img]).setDepth(8).setScale(0);
     this.tweens.add({ targets: sprite, scale: 1, duration: 220, ease: "Back.out" });
     this.tweens.add({ targets: sprite, y: spot.y - 8, duration: 700, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     this.coins.push({ x: spot.x, y: spot.y, value, sprite });
@@ -209,6 +189,8 @@ export class BounceArenaScene extends Phaser.Scene {
     this.coins = this.coins.filter((x) => x !== c);
     c.sprite.destroy();
     p.score += c.value;
+    const sp = this.add.image(c.x, c.y, "a-sparkle").setDepth(20).setScale(0.4);
+    this.tweens.add({ targets: sp, scale: 0.9, alpha: 0, duration: 350, onComplete: () => sp.destroy() });
     this.floatText(c.x, c.y, `+${c.value}`, p.runner.def.color);
     this.time.delayedCall(500, () => !this.ended && this.spawnCoin());
   }
@@ -290,16 +272,6 @@ export class BounceArenaScene extends Phaser.Scene {
   private toMenu() {
     this.scene.start("Menu", this.cfg);
   }
-}
-
-function starPoints(cx: number, cy: number, outer: number, inner: number) {
-  const pts: Phaser.Math.Vector2[] = [];
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 ? inner : outer;
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    pts.push(new Phaser.Math.Vector2(cx + Math.cos(a) * r, cy + Math.sin(a) * r));
-  }
-  return pts;
 }
 
 /** Arena boti: eng yaqin tangaga boradi, baland joyga batut orqali chiqadi, imkon bo'lsa boshga sakraydi. */

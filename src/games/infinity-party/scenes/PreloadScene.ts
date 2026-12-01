@@ -1,6 +1,9 @@
 import * as Phaser from "phaser";
 import { CHARACTERS, partsFor } from "../config/characters";
 
+/** scripts/party_assets.py kesib chiqargan elementlar */
+const ASSETS = ["ground_l", "ground_m", "ground_r", "dirt", "island", "plank", "metal", "spikes", "coin", "star", "speed", "spring", "flag", "finish", "bush", "plant", "mushroom", "rock", "dust", "hit", "sparkle", "crate"];
+
 /** Assetlarni yuklaydi va haqiqiy yuklanish foizini ko'rsatadi. */
 export class PreloadScene extends Phaser.Scene {
   constructor() {
@@ -33,6 +36,8 @@ export class PreloadScene extends Phaser.Scene {
       this.load.image(`${c.id}-shoe`, p.shoe);
     }
     this.load.image("poster", "/party/preview/poster.jpg");
+    this.load.image("bg", "/party/assets/bg.jpg");
+    for (const k of ASSETS) this.load.image(`a-${k}`, `/party/assets/${k}.png`);
   }
 
   create() {

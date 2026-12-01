@@ -59,3 +59,10 @@ PHASE 2: Bolt rig'ini Phaser'ga o'tkazish (8 animatsiya), fizika bilan yugurish/
 - `minigames/bounce-arena/`: bitta ekranli arena, 6 ta bir tomonlama platforma, 2 batut, tangalar (+1) va yulduz (+3), raqibning boshiga sakrash (u 1 ball yo'qotadi), 60 soniya.
 - Umumiy qismlar `core/match.ts` ga chiqarildi: kirish (klaviatura + sensor), 3-2-1, natijalar oynasi.
 - Menyuda mini-o'yin tanlash: bosish yoki W / S.
+
+## Yangilanish: assetlar va telefon
+- Asset varag'i va fon: `scripts/party_src/` → `scripts/party_assets.py` → `public/party/assets/`.
+- Crazy Run: fon panoramasi, o'tli yer, metall/yog'och platformalar, qizil tikanlar, tezlik yo'laklari, bayroqlar, marra arkasi, bezaklar, zarba va checkpoint effektlari.
+- Bounce Arena: fon, tanga/yulduz, prujinali batutlar, yog'och/metall platformalar.
+- Tuzatildi: kamera surilgan Crazy Run'da natijalar tugmalari bosilmasdi (`pinToScreen`).
+- Telefon: to'liq ekranda gorizontal holatga qulflanadi; tik holatda "Telefonni yotqizing" oynasi.

@@ -14,7 +14,6 @@ interface Entrant {
 }
 
 const TIME_LIMIT = 120_000;
-const TOP = 0xffc93c, TOP_DARK = 0xe0a020, BASE = 0x7b4bd6, BASE_DARK = 0x5a33a8;
 
 export class CrazyRunScene extends Phaser.Scene {
   private cfg!: MatchConfig;
@@ -61,98 +60,70 @@ export class CrazyRunScene extends Phaser.Scene {
     });
   }
 
-  // ---------- grafika ----------
+  // ---------- grafika (public/party/assets, scripts/party_assets.py) ----------
   private makeTextures() {
-    if (this.textures.exists("cr-sky")) return;
-    const sky = this.textures.createCanvas("cr-sky", 4, 256);
-    const ctx = sky?.getContext();
-    if (ctx && sky) {
-      const g = ctx.createLinearGradient(0, 0, 0, 256);
-      g.addColorStop(0, "#3fa9ff");
-      g.addColorStop(0.7, "#9fdcff");
-      g.addColorStop(1, "#d8f3ff");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 4, 256);
-      sky.refresh();
-    }
+    if (this.textures.exists("cr-water")) return;
     const gw = this.add.graphics();
     gw.fillStyle(0x2f8fe0).fillRect(0, 0, 128, 64);
-    gw.fillStyle(0x52b0ff, 0.9);
+    gw.fillStyle(0x7cc8ff, 0.9);
     for (let i = 0; i < 4; i++) gw.fillRoundedRect(i * 32 + 4, 6 + (i % 2) * 8, 22, 5, 2);
     gw.generateTexture("cr-water", 128, 64);
-    gw.clear();
-    gw.fillStyle(0xff4fa3).fillTriangle(0, 30, 10, 0, 20, 30);
-    gw.lineStyle(2, 0x9c1f5f).strokeTriangle(0, 30, 10, 0, 20, 30);
-    gw.generateTexture("cr-spike", 20, 30);
     gw.destroy();
   }
 
   private buildBackground() {
-    this.add.image(0, 0, "cr-sky").setOrigin(0).setDisplaySize(1280, WORLD_HEIGHT).setScrollFactor(0).setDepth(-20);
-    const far = this.add.graphics().setScrollFactor(0.2).setDepth(-15);
-    far.fillStyle(0x8c7fd0, 0.55);
-    for (let i = 0; i < 12; i++) {
-      const x = i * 420;
-      far.fillRoundedRect(x, 260 + (i % 3) * 40, 300, 600, 30);
-      far.fillStyle(0x6fbf5a, 0.6).fillRoundedRect(x - 10, 250 + (i % 3) * 40, 320, 30, 14).fillStyle(0x8c7fd0, 0.55);
+    const bg = this.add.image(0, 0, "bg").setOrigin(0).setScrollFactor(0.15).setDepth(-20);
+    bg.setScale(WORLD_HEIGHT / bg.height);
+    // uzoqdagi uchar orollar
+    for (let i = 0; i < 9; i++) {
+      this.add
+        .image(500 + i * 640, 150 + (i % 3) * 60, "a-island")
+        .setScrollFactor(0.45)
+        .setDepth(-12)
+        .setScale(0.6 + (i % 2) * 0.25)
+        .setAlpha(0.9);
     }
-    const mid = this.add.graphics().setScrollFactor(0.45).setDepth(-12);
-    for (let i = 0; i < 14; i++) {
-      const x = i * 560 + 200;
-      mid.fillStyle(0x6b5fa8, 0.7).fillRoundedRect(x, 340 + (i % 2) * 50, 220, 500, 22);
-      mid.fillStyle(0x7cd3ff, 0.75).fillRect(x + 90, 360 + (i % 2) * 50, 40, 400); // sharshara
-      mid.fillStyle(0xffffff, 0.35).fillRect(x + 100, 360 + (i % 2) * 50, 8, 400);
-    }
-    const clouds = this.add.graphics().setScrollFactor(0.1).setDepth(-14);
-    clouds.fillStyle(0xffffff, 0.9);
-    for (let i = 0; i < 10; i++) {
-      const x = i * 380 + 60, y = 70 + (i % 3) * 45;
-      clouds.fillCircle(x, y, 28).fillCircle(x + 34, y - 12, 34).fillCircle(x + 70, y, 26).fillRoundedRect(x - 20, y, 110, 26, 13);
-    }
-    this.water = this.add.tileSprite(0, WATER_Y, LEVEL.width, WORLD_HEIGHT - WATER_Y + 40, "cr-water").setOrigin(0).setDepth(5).setAlpha(0.92);
+    this.water = this.add.tileSprite(0, WATER_Y, LEVEL.width, WORLD_HEIGHT - WATER_Y + 40, "cr-water").setOrigin(0).setDepth(5).setAlpha(0.9);
   }
 
-  private drawBlock(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number) {
-    g.fillStyle(BASE_DARK).fillRoundedRect(x, y + 8, w, h, 10);
-    g.fillStyle(BASE).fillRoundedRect(x + 4, y + 14, w - 8, h - 18, 8);
-    g.fillStyle(TOP_DARK).fillRoundedRect(x - 4, y + 4, w + 8, 20, 8);
-    g.fillStyle(TOP).fillRoundedRect(x - 4, y, w + 8, 18, 8);
-    g.fillStyle(0xffffff, 0.35).fillRoundedRect(x + 4, y + 3, w - 8, 4, 2);
-    g.fillStyle(0x3d2280);
-    for (let rx = x + 22; rx < x + w - 10; rx += 90) g.fillCircle(rx, y + 34, 4);
+  /** Yer bo'lagi: o't qoplamali tepa (chap/o'rta/o'ng) va pastga cho'zilgan tuproq. */
+  private drawGround(x: number, y: number, w: number) {
+    const top = y - 6;
+    const depth = WORLD_HEIGHT + 40 - (top + 80);
+    this.add.tileSprite(x, top + 78, w, depth, "a-dirt").setOrigin(0).setDepth(1);
+    this.add.rectangle(x, top + 78 + depth * 0.35, w, depth * 0.65, 0x2a1408, 0.35).setOrigin(0).setDepth(1);
+    this.add.rectangle(x, top + 78, 4, depth, 0x3a1d0c, 0.6).setOrigin(0).setDepth(1);
+    this.add.rectangle(x + w - 4, top + 78, 4, depth, 0x3a1d0c, 0.6).setOrigin(0).setDepth(1);
+    const cap = 38;
+    this.add.tileSprite(x + cap, top, Math.max(1, w - cap * 2), 89, "a-ground_m").setOrigin(0).setDepth(2);
+    this.add.image(x - 6, top, "a-ground_l").setOrigin(0).setDepth(2);
+    this.add.image(x + w + 6, top, "a-ground_r").setOrigin(1, 0).setDepth(2);
   }
 
   private buildLevel() {
-    const g = this.add.graphics().setDepth(2);
     this.groundGroup = this.physics.add.staticGroup();
     for (const s of LEVEL.ground) {
-      this.drawBlock(g, s.x, s.y, s.w, WORLD_HEIGHT + 60 - s.y);
+      this.drawGround(s.x, s.y, s.w);
       const r = this.add.rectangle(s.x + s.w / 2, s.y + (WORLD_HEIGHT + 200 - s.y) / 2, s.w, WORLD_HEIGHT + 200 - s.y);
       r.setVisible(false);
       this.groundGroup.add(r);
     }
+    this.decorate();
     for (const b of LEVEL.boosters) {
-      g.fillStyle(0x9b5cff).fillRoundedRect(b.x, b.y - 2, b.w, 14, 6);
-      g.fillStyle(0xffffff, 0.85);
-      for (let x = b.x + 18; x < b.x + b.w - 14; x += 34) g.fillTriangle(x, b.y + 1, x + 12, b.y + 5, x, b.y + 9);
+      for (let x = b.x; x < b.x + b.w - 20; x += 72) {
+        this.add.image(x, b.y + 10, "a-speed").setOrigin(0, 1).setDisplaySize(Math.min(72, b.x + b.w - x), 30).setDepth(3);
+      }
     }
     for (const sp of LEVEL.spikes) {
-      for (let x = sp.x; x < sp.x + sp.w; x += 18) this.add.image(x, sp.y, "cr-spike").setOrigin(0, 1).setDepth(3);
+      this.add.image(sp.x, sp.y + 4, "a-spikes").setOrigin(0, 1).setDisplaySize(sp.w, 40).setDepth(3);
     }
-    // checkpoint bayroqchalari
     LEVEL.checkpoints.slice(1).forEach((cx) => {
       const top = this.groundTop(cx + 20) ?? 560;
-      g.fillStyle(0x3d2280).fillRect(cx + 10, top - 70, 5, 70);
-      g.fillStyle(0x22cc4d).fillTriangle(cx + 15, top - 70, cx + 45, top - 60, cx + 15, top - 50);
+      this.add.image(cx + 6, top + 4, "a-flag").setOrigin(0.15, 1).setScale(0.78).setDepth(3);
     });
-    // marra
     const fx = LEVEL.finishX;
     const ft = this.groundTop(fx) ?? 560;
-    for (let i = 0; i < 10; i++) for (let j = 0; j < 2; j++) {
-      g.fillStyle((i + j) % 2 ? 0x1a1033 : 0xffffff).fillRect(fx - 10 + j * 10, ft - 220 + i * 22, 10, 22);
-    }
-    g.fillStyle(0x9b5cff).fillRoundedRect(fx - 14, ft - 240, 28, 24, 6);
-    this.add.text(fx, ft - 262, "MARRA", { fontFamily: FONT, fontSize: "22px", fontStyle: "900", color: "#ffffff", stroke: "#5a33a8", strokeThickness: 6 }).setOrigin(0.5).setDepth(3);
+    this.add.image(fx, ft + 6, "a-finish").setOrigin(0.5, 1).setScale(2.1).setDepth(3);
 
     for (const m of LEVEL.movers) {
       const rect = this.add.rectangle(m.x + m.w / 2, m.y + 14, m.w, 28).setVisible(false);
@@ -162,27 +133,58 @@ export class CrazyRunScene extends Phaser.Scene {
       body.pushable = false;
       if (m.axis === "x") body.setVelocityX(m.speed);
       else body.setVelocityY(-m.speed);
-      const pg = this.add.graphics();
-      pg.fillStyle(0xd0367f).fillRoundedRect(-m.w / 2, 4, m.w, 26, 8);
-      pg.fillStyle(0xff5fae).fillRoundedRect(-m.w / 2, 0, m.w, 20, 8);
-      pg.fillStyle(0xffffff, 0.8);
-      for (let x = -m.w / 2 + 16; x < m.w / 2 - 10; x += 26) pg.fillRect(x, 6, 12, 6);
-      const gfx = this.add.container(rect.x, m.y, [pg]).setDepth(3);
+      const img = this.add.image(0, -4, m.axis === "x" ? "a-metal" : "a-plank").setOrigin(0.5, 0).setDisplaySize(m.w + 8, 38);
+      const gfx = this.add.container(rect.x, m.y, [img]).setDepth(3);
       this.movers.push({ rect, body, def: m, gfx });
     }
 
     for (const h of LEVEL.hammers) {
       const pg = this.add.graphics();
-      pg.fillStyle(0xf2a71b).fillRect(-6, 0, 12, h.length - 28);
-      pg.fillStyle(0xff4fa3).fillRoundedRect(-44, h.length - 34, 88, 64, 14);
-      pg.fillStyle(0xd0367f).fillRoundedRect(-44, h.length + 14, 88, 16, { tl: 0, tr: 0, bl: 14, br: 14 });
-      pg.lineStyle(3, 0x9c1f5f).strokeRoundedRect(-44, h.length - 34, 88, 64, 14);
-      const inf = this.add.text(0, h.length - 2, "∞", { fontFamily: FONT, fontSize: "40px", fontStyle: "900", color: "#ffe1f0" }).setOrigin(0.5);
+      pg.fillStyle(0xb8bcc8).fillRect(-5, 0, 10, h.length - 28);
+      pg.fillStyle(0x7d8190).fillRect(-5, 0, 3, h.length - 28);
+      pg.fillStyle(0xe8323c).fillRoundedRect(-44, h.length - 34, 88, 64, 16);
+      pg.fillStyle(0xb21f2a).fillRoundedRect(-44, h.length + 12, 88, 18, { tl: 0, tr: 0, bl: 16, br: 16 });
+      pg.fillStyle(0xffffff, 0.3).fillRoundedRect(-36, h.length - 28, 72, 8, 4);
+      pg.lineStyle(3, 0x6e0f16).strokeRoundedRect(-44, h.length - 34, 88, 64, 16);
+      pg.fillStyle(0xffffff).fillCircle(0, h.length - 2, 22);
+      const inf = this.add.text(0, h.length - 3, "∞", { fontFamily: FONT, fontSize: "34px", fontStyle: "900", color: "#e8323c" }).setOrigin(0.5);
       const arm = this.add.container(h.x, h.y, [pg, inf]).setDepth(9);
       const pivot = this.add.graphics().setDepth(9);
-      pivot.fillStyle(0x3d2280).fillCircle(h.x, h.y, 12).fillStyle(0xffc93c).fillCircle(h.x, h.y, 6);
+      pivot.fillStyle(0x4a4e5c).fillCircle(h.x, h.y, 13).fillStyle(0xc9ccd6).fillCircle(h.x, h.y, 6);
       this.hammers.push({ def: h, arm, head: { x: h.x, y: h.y + h.length, vx: 0 } });
     }
+  }
+
+  /** Butalar, o'simliklar, qo'ziqorin va toshlar: to'siqlar va checkpointlardan uzoqda. */
+  private decorate() {
+    const kinds = [
+      { k: "a-bush", h: 46 },
+      { k: "a-plant", h: 58 },
+      { k: "a-mushroom", h: 44 },
+      { k: "a-rock", h: 48 },
+    ];
+    const busy = [
+      ...LEVEL.spikes.map((s) => [s.x - 60, s.x + s.w + 60]),
+      ...LEVEL.boosters.map((b) => [b.x - 30, b.x + b.w + 30]),
+      ...LEVEL.checkpoints.map((c) => [c - 20, c + 90]),
+      [LEVEL.finishX - 200, LEVEL.finishX + 200],
+    ];
+    let n = 0;
+    for (const s of LEVEL.ground) {
+      for (let x = s.x + 80; x < s.x + s.w - 60; x += 230) {
+        if (busy.some(([a, b]) => x > a && x < b)) continue;
+        const d = kinds[n++ % kinds.length];
+        const img = this.add.image(x, s.y + 6, d.k).setOrigin(0.5, 1).setDepth(4);
+        img.setScale(d.h / img.height);
+        if (n % 2) img.setFlipX(true);
+      }
+    }
+  }
+
+  private fx(key: string, x: number, y: number, size = 90) {
+    const img = this.add.image(x, y, key).setDepth(20);
+    img.setScale((size / img.height) * 0.6);
+    this.tweens.add({ targets: img, scale: size / img.height, alpha: 0, duration: 380, ease: "Quad.out", onComplete: () => img.destroy() });
   }
 
   private groundTop(x: number) {
@@ -301,7 +303,10 @@ export class CrazyRunScene extends Phaser.Scene {
     for (const cp of LEVEL.checkpoints) {
       if (b.center.x > cp + 20 && cp + 40 > r.checkpoint.x && r.grounded) {
         const top = this.groundTop(cp + 40);
-        if (top !== undefined) r.checkpoint = { x: cp + 40, y: top };
+        if (top !== undefined) {
+          r.checkpoint = { x: cp + 40, y: top };
+          if (e.human && cp > LEVEL.start.x) this.fx("a-sparkle", cp + 20, top - 90, 70);
+        }
       }
     }
     // suv
@@ -309,6 +314,7 @@ export class CrazyRunScene extends Phaser.Scene {
     // tikan
     for (const sp of LEVEL.spikes) {
       if (time >= r.stunUntil && b.right > sp.x + 4 && b.left < sp.x + sp.w - 4 && b.bottom > sp.y - 24 && b.bottom <= sp.y + 4) {
+        this.fx("a-hit", b.center.x, b.bottom - 20, 80);
         r.hit(time, b.center.x + 10);
         this.time.delayedCall(350, () => !r.finished && r.respawn());
       }
@@ -316,7 +322,10 @@ export class CrazyRunScene extends Phaser.Scene {
     // bolg'a
     for (const h of this.hammers) {
       const dx = b.center.x - h.head.x, dy = b.center.y - h.head.y;
-      if (dx * dx + dy * dy < 56 * 56) r.hit(time, h.head.x - Math.sign(h.head.vx || 1) * 200);
+      if (dx * dx + dy * dy < 56 * 56 && time >= r.stunUntil) {
+        this.fx("a-hit", (b.center.x + h.head.x) / 2, (b.center.y + h.head.y) / 2, 110);
+        r.hit(time, h.head.x - Math.sign(h.head.vx || 1) * 200);
+      }
     }
     // tezlatkich
     for (const bo of LEVEL.boosters) {
