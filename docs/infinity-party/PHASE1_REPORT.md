@@ -54,3 +54,8 @@ PHASE 2: Bolt rig'ini Phaser'ga o'tkazish (8 animatsiya), fizika bilan yugurish/
 - Rejimlar: yakka (3 bot), 2 kishi bitta klaviaturada (+2 bot). Telefon uchun sensor tugmalar.
 - Konsept rasmlar: `public/party/preview/` (sahifadagi galereya, katalog muqovasi, menyu foni).
 - Qolgani: 5 mini-o'yin, online xonalar (VPS + domen + TLS kerak).
+
+## Yangilanish: Bounce Arena
+- `minigames/bounce-arena/`: bitta ekranli arena, 6 ta bir tomonlama platforma, 2 batut, tangalar (+1) va yulduz (+3), raqibning boshiga sakrash (u 1 ball yo'qotadi), 60 soniya.
+- Umumiy qismlar `core/match.ts` ga chiqarildi: kirish (klaviatura + sensor), 3-2-1, natijalar oynasi.
+- Menyuda mini-o'yin tanlash: bosish yoki W / S.

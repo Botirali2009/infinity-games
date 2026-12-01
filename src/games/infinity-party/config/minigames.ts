@@ -20,5 +20,5 @@ export const MINI_GAMES: readonly MiniGameDef[] = [
   { id: "micro-rally", order: 3, title: "MICRO RALLY", view: "top-down", players: { min: 1, max: 4 }, summary: "Tepadan ko'rinishdagi poyga: trassalar, aylanalar, marra.", status: "planned" },
   { id: "color-rush", order: 4, title: "COLOR RUSH", view: "top-down", players: { min: 2, max: 4 }, summary: "Hudud egallash: eng katta maydonni bo'yagan yutadi.", status: "planned" },
   { id: "chicken-catch", order: 5, title: "CHICKEN CATCH", view: "top-down", players: { min: 1, max: 4 }, summary: "Arenada tovuqlarni tutish, vaqtli raundlar.", status: "planned" },
-  { id: "bounce-arena", order: 6, title: "BOUNCE ARENA", view: "side", players: { min: 1, max: 4 }, summary: "Platformalarda sakrab ball yig'ish, fizikaga asoslangan.", status: "planned" },
+  { id: "bounce-arena", order: 6, title: "BOUNCE ARENA", view: "side", players: { min: 1, max: 4 }, summary: "Bitta ekranli arena: batutlar, tangalar, raqibning boshiga sakrash. 60 soniyada eng ko'p ball.", status: "ready" },
 ] as const;

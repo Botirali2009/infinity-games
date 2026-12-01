@@ -1,16 +1,10 @@
 import * as Phaser from "phaser";
 import { CHARACTERS, getCharacter, type CharacterId } from "../../config/characters";
-import { CONTROLS } from "../../config/controls";
-import { Runner, type InputState } from "../../core/Runner";
-import { button, FONT } from "../../ui/button";
+import { countdown, HumanInput, showResults, type MatchConfig } from "../../core/match";
+import { Runner } from "../../core/Runner";
+import { FONT } from "../../ui/button";
 import { Bot, type BotWorld, type Surface } from "./bot";
 import { LEVEL, WATER_Y, WORLD_HEIGHT, type Hammer, type Mover } from "./level";
-
-export interface RaceConfig {
-  mode: "solo" | "duo";
-  p1: CharacterId;
-  p2: CharacterId;
-}
 
 interface Entrant {
   runner: Runner;
@@ -23,13 +17,12 @@ const TIME_LIMIT = 120_000;
 const TOP = 0xffc93c, TOP_DARK = 0xe0a020, BASE = 0x7b4bd6, BASE_DARK = 0x5a33a8;
 
 export class CrazyRunScene extends Phaser.Scene {
-  private cfg!: RaceConfig;
+  private cfg!: MatchConfig;
   private entrants: Entrant[] = [];
   private groundGroup!: Phaser.Physics.Arcade.StaticGroup;
   private movers: { rect: Phaser.GameObjects.Rectangle; body: Phaser.Physics.Arcade.Body; def: Mover; gfx: Phaser.GameObjects.Container }[] = [];
   private hammers: { def: Hammer; arm: Phaser.GameObjects.Container; head: { x: number; y: number; vx: number } }[] = [];
-  private keys!: Record<string, Phaser.Input.Keyboard.Key>;
-  private touch: InputState = { left: false, right: false, jump: false };
+  private input2!: HumanInput;
   private camTarget!: Phaser.GameObjects.Zone;
   private startAt = 0;
   private running = false;
@@ -42,7 +35,7 @@ export class CrazyRunScene extends Phaser.Scene {
     super("CrazyRun");
   }
 
-  init(data: RaceConfig) {
+  init(data: MatchConfig) {
     this.cfg = data;
     this.entrants = [];
     this.movers = [];
@@ -50,7 +43,6 @@ export class CrazyRunScene extends Phaser.Scene {
     this.running = false;
     this.ended = false;
     this.nextPlace = 1;
-    this.touch = { left: false, right: false, jump: false };
   }
 
   create() {
@@ -61,8 +53,12 @@ export class CrazyRunScene extends Phaser.Scene {
     this.buildLevel();
     this.buildRunners();
     this.buildHud();
-    this.bindInput();
-    this.countdown();
+    this.input2 = new HumanInput(this, this.cfg.mode, () => this.toMenu());
+    countdown(this, () => {
+      this.running = true;
+      this.startAt = this.time.now;
+      this.entrants.forEach((e) => (e.runner.frozen = false));
+    });
   }
 
   // ---------- grafika ----------
@@ -249,68 +245,9 @@ export class CrazyRunScene extends Phaser.Scene {
     );
     this.hud = { timer, ranks, dots, barX, barW };
 
-    if (this.sys.game.device.input.touch) this.buildTouch();
-  }
-
-  private buildTouch() {
-    this.input.addPointer(3);
-    const mk = (x: number, y: number, label: string, key: keyof InputState) => {
-      const c = this.add.circle(x, y, 58, 0xffffff, 0.22).setStrokeStyle(4, 0xffffff, 0.8).setScrollFactor(0).setDepth(120).setInteractive();
-      this.add.text(x, y, label, { fontFamily: FONT, fontSize: "44px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5).setScrollFactor(0).setDepth(121);
-      c.on("pointerdown", () => (this.touch[key] = true));
-      c.on("pointerup", () => (this.touch[key] = false));
-      c.on("pointerout", () => (this.touch[key] = false));
-    };
-    mk(110, 630, "◀", "left");
-    mk(250, 630, "▶", "right");
-    mk(1170, 630, "▲", "jump");
-  }
-
-  private bindInput() {
-    const kb = this.input.keyboard!;
-    const names = [...new Set([...Object.values(CONTROLS.p1).flat(), ...Object.values(CONTROLS.p2).flat(), "ESC"])];
-    this.keys = kb.addKeys(names.join(",")) as Record<string, Phaser.Input.Keyboard.Key>;
-    kb.on("keydown-ESC", () => this.toMenu());
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
-  }
-
-  private read(slot: 1 | 2): InputState {
-    const down = (list: string[]) => list.some((k) => this.keys[k]?.isDown);
-    const p1 = CONTROLS.p1, p2 = CONTROLS.p2;
-    if (slot === 1) {
-      // yakka rejimda o'qlar ham ishlaydi
-      const extra = this.cfg.mode === "solo";
-      return {
-        left: down(p1.left) || (extra && down(p2.left)) || this.touch.left,
-        right: down(p1.right) || (extra && down(p2.right)) || this.touch.right,
-        jump: down(p1.jump) || (extra && down(p2.jump)) || this.touch.jump,
-      };
-    }
-    return { left: down(p2.left), right: down(p2.right), jump: down(p2.jump) };
   }
 
   // ---------- oqim ----------
-  private countdown() {
-    const t = this.add
-      .text(640, 300, "3", { fontFamily: FONT, fontSize: "140px", fontStyle: "900", color: "#ffc93c", stroke: "#1a1033", strokeThickness: 14 })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(200);
-    const steps = ["3", "2", "1", "START!"];
-    steps.forEach((s, i) =>
-      this.time.delayedCall(i * 700, () => {
-        t.setText(s).setScale(1.4).setAlpha(1);
-        this.tweens.add({ targets: t, scale: 1, duration: 300, ease: "Back.out" });
-        if (s === "START!") {
-          this.running = true;
-          this.startAt = this.time.now;
-          this.entrants.forEach((e) => (e.runner.frozen = false));
-          this.tweens.add({ targets: t, alpha: 0, delay: 500, duration: 300, onComplete: () => t.destroy() });
-        }
-      }),
-    );
-  }
-
   update(time: number, deltaMs: number) {
     const dt = Math.min(deltaMs, 50) / 1000;
     this.water.tilePositionX += deltaMs * 0.05;
@@ -318,7 +255,7 @@ export class CrazyRunScene extends Phaser.Scene {
     this.updateHammers(time);
 
     for (const e of this.entrants) {
-      const input = e.human ? this.read(e.human) : e.bot!.think(time);
+      const input = e.human ? this.input2.read(e.human) : e.bot!.think(time);
       e.runner.update(time, dt, this.running && !this.ended ? input : { left: false, right: false, jump: false });
       if (!this.ended) this.rules(e, time);
     }
@@ -441,28 +378,16 @@ export class CrazyRunScene extends Phaser.Scene {
     this.ended = true;
     const order = this.standings();
     order.forEach((e, i) => e.runner.celebrate(i === 0));
-
-    const ov = this.add.container(0, 0).setScrollFactor(0).setDepth(300);
-    ov.add(this.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.6).setOrigin(0));
-    ov.add(this.add.rectangle(640, 340, 620, 470, 0x1a1033, 0.96).setStrokeStyle(5, 0xffc93c));
-    const winner = order[0];
-    const title = winner.human ? (this.cfg.mode === "duo" ? `P${winner.human} G'OLIB!` : "G'ALABA!") : `${winner.runner.def.name} YUTDI`;
-    ov.add(this.add.text(640, 150, title, { fontFamily: FONT, fontSize: "48px", fontStyle: "900", color: "#ffc93c", stroke: "#000000", strokeThickness: 6 }).setOrigin(0.5));
-    order.forEach((e, i) => {
-      const y = 230 + i * 56;
-      const t = e.runner.finishTime;
-      const time = t !== null ? `${(t / 1000).toFixed(2)} s` : "marraga yetmadi";
-      ov.add(this.add.text(380, y, `${i + 1}`, { fontFamily: FONT, fontSize: "34px", fontStyle: "900", color: i === 0 ? "#ffc93c" : "#ffffff" }).setOrigin(0, 0.5));
-      ov.add(this.add.circle(440, y, 14, e.runner.def.tint).setStrokeStyle(3, 0xffffff));
-      ov.add(this.add.text(468, y, `${e.runner.def.name}${e.human ? ` · P${e.human}` : " · bot"}`, { fontFamily: FONT, fontSize: "24px", fontStyle: "800", color: "#ffffff" }).setOrigin(0, 0.5));
-      ov.add(this.add.text(900, y, time, { fontFamily: FONT, fontSize: "18px", fontStyle: "700", color: "#b9b3e6" }).setOrigin(1, 0.5));
-    });
-    ov.add(button(this, 500, 520, "QAYTA", () => this.scene.restart(this.cfg), { w: 230, hint: "Enter" }));
-    ov.add(button(this, 780, 520, "MENYU", () => this.toMenu(), { w: 230, color: 0x5a33a8, hint: "Esc" }));
-    this.input.keyboard?.once("keydown-ENTER", () => this.scene.restart(this.cfg));
+    showResults(
+      this,
+      order.map((e) => ({ def: e.runner.def, human: e.human, detail: e.runner.finishTime !== null ? `${(e.runner.finishTime / 1000).toFixed(2)} s` : "marraga yetmadi" })),
+      this.cfg.mode,
+      () => this.scene.restart(this.cfg),
+      () => this.toMenu(),
+    );
   }
 
   private toMenu() {
-    this.scene.start("Menu", { mode: this.cfg.mode, p1: this.cfg.p1, p2: this.cfg.p2 });
+    this.scene.start("Menu", this.cfg);
   }
 }

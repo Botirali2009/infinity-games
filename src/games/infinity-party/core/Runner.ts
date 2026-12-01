@@ -49,6 +49,7 @@ export class Runner {
   frozen = true;
 
   private bodyScale = 1;
+  private launchUntil = 0;
   private phase = 0;
   private stateTime = 0;
   private lastGrounded = 0;
@@ -132,7 +133,7 @@ export class Runner {
       this.lastGrounded = -1000;
     }
     // qisqa bosish = past sakrash
-    if (!input.jump && b.velocity.y < -300 && !stunned) b.setVelocityY(b.velocity.y * 0.86);
+    if (!input.jump && b.velocity.y < -300 && !stunned && time > this.launchUntil) b.setVelocityY(b.velocity.y * 0.86);
 
     this.pickState(time, grounded);
     this.wasGrounded = grounded;
@@ -248,6 +249,13 @@ export class Runner {
     this.stunUntil = time + 550;
     const dir = this.body.center.x < fromX ? -1 : 1;
     this.body.setVelocity(dir * 520, -520);
+  }
+
+  /** Batut yoki boshdan sakrash: past sakrash qoidasi bu zarbni kesmaydi. */
+  launch(time: number, vy: number) {
+    this.body.setVelocityY(vy);
+    this.launchUntil = time + 400;
+    this.lastGrounded = -1000;
   }
 
   respawn() {

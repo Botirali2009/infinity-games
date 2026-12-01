@@ -3,6 +3,7 @@ import { BootScene } from "../scenes/BootScene";
 import { PreloadScene } from "../scenes/PreloadScene";
 import { MenuScene } from "../scenes/MenuScene";
 import { CrazyRunScene } from "../minigames/crazy-run/CrazyRunScene";
+import { BounceArenaScene } from "../minigames/bounce-arena/BounceArenaScene";
 
 /** Mantiqiy o'lcham: barcha sahnalar shu koordinatalarda chiziladi, Scale.FIT ekranga moslaydi. */
 export const GAME_WIDTH = 1280;
@@ -23,7 +24,7 @@ export function mount(parent: HTMLElement): () => void {
     physics: { default: "arcade", arcade: { gravity: { x: 0, y: 1800 }, debug: false } },
     render: { antialias: true, pixelArt: false },
     input: { keyboard: true, gamepad: false, activePointers: 4 },
-    scene: [BootScene, PreloadScene, MenuScene, CrazyRunScene],
+    scene: [BootScene, PreloadScene, MenuScene, CrazyRunScene, BounceArenaScene],
     banner: false,
   });
   return () => game.destroy(true);

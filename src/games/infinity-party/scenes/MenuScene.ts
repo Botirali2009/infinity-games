@@ -2,28 +2,32 @@ import * as Phaser from "phaser";
 import { CHARACTERS, type CharacterId } from "../config/characters";
 import { CONTROLS } from "../config/controls";
 import { RIG_METRICS } from "../config/rig.generated";
-import { MINI_GAMES } from "../config/minigames";
-import type { RaceConfig } from "../minigames/crazy-run/CrazyRunScene";
+import { MINI_GAMES, type MiniGameId } from "../config/minigames";
+import { SCENE_OF, type MatchConfig } from "../core/match";
 import { button, FONT } from "../ui/button";
 
 type Slot = "p1" | "p2";
 
 /** Asosiy menyu: rejim, personaj tanlash, Crazy Run'ni boshlash. Har bir element haqiqatan ishlaydi. */
 export class MenuScene extends Phaser.Scene {
-  private mode: RaceConfig["mode"] = "solo";
+  private mode: MatchConfig["mode"] = "solo";
   private picks: Record<Slot, number> = { p1: 0, p2: 1 };
   private cards: Phaser.GameObjects.Container[] = [];
   private markers!: Record<Slot, Phaser.GameObjects.Text>;
-  private modeBtns!: Record<RaceConfig["mode"], Phaser.GameObjects.Rectangle>;
+  private modeBtns!: Record<MatchConfig["mode"], Phaser.GameObjects.Rectangle>;
   private hint!: Phaser.GameObjects.Text;
+  private selGame: MiniGameId = "crazy-run";
+  private gameTiles: { id: MiniGameId; bg: Phaser.GameObjects.Rectangle; title: Phaser.GameObjects.Text; sub: Phaser.GameObjects.Text }[] = [];
 
   constructor() {
     super("Menu");
   }
 
-  init(data?: Partial<RaceConfig>) {
+  init(data?: Partial<MatchConfig>) {
     this.cards = [];
+    this.gameTiles = [];
     if (data?.mode) this.mode = data.mode;
+    if (data?.game && SCENE_OF[data.game]) this.selGame = data.game;
     const idx = (id?: CharacterId) => CHARACTERS.findIndex((c) => c.id === id);
     if (data?.p1 && idx(data.p1) >= 0) this.picks.p1 = idx(data.p1);
     if (data?.p2 && idx(data.p2) >= 0) this.picks.p2 = idx(data.p2);
@@ -48,16 +52,19 @@ export class MenuScene extends Phaser.Scene {
     on(CONTROLS.p1.right, () => this.move("p1", 1));
     on(CONTROLS.p2.left, () => this.move(this.mode === "duo" ? "p2" : "p1", -1));
     on(CONTROLS.p2.right, () => this.move(this.mode === "duo" ? "p2" : "p1", 1));
+    on(["W", "UP"], () => this.cycleGame(-1));
+    on(["S", "DOWN"], () => this.cycleGame(1));
     on(["ONE"], () => this.setMode("solo"));
     on(["TWO"], () => this.setMode("duo"));
     on(["SPACE", "ENTER"], () => this.start());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
 
     this.setMode(this.mode);
+    this.setGame(this.selGame);
   }
 
   private buildModes() {
-    const mk = (x: number, mode: RaceConfig["mode"], title: string, sub: string) => {
+    const mk = (x: number, mode: MatchConfig["mode"], title: string, sub: string) => {
       const r = this.add.rectangle(x, 160, 300, 64, 0x1a1033, 0.92).setStrokeStyle(4, 0x5a33a8).setInteractive({ useHandCursor: true });
       this.add.text(x, 150, title, { fontFamily: FONT, fontSize: "24px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5);
       this.add.text(x, 176, sub, { fontFamily: FONT, fontSize: "13px", fontStyle: "700", color: "#b9b3e6" }).setOrigin(0.5);
@@ -88,21 +95,41 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private buildGames() {
-    this.add.text(640, 490, "MINI-O'YINLAR", { fontFamily: FONT, fontSize: "16px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5);
+    this.add.text(640, 490, "MINI-O'YIN  (W / S yoki bosib tanlang)", { fontFamily: FONT, fontSize: "16px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5);
     const w = 180, gap = 8;
     const x0 = 640 - (MINI_GAMES.length * w + (MINI_GAMES.length - 1) * gap) / 2 + w / 2;
     MINI_GAMES.forEach((g, i) => {
       const x = x0 + i * (w + gap);
-      const ready = g.status === "ready";
-      this.add.rectangle(x, 540, w, 52, ready ? 0xffc93c : 0x1a1033, ready ? 1 : 0.8).setStrokeStyle(3, ready ? 0xffffff : 0x3d2280);
-      this.add.text(x, 532, g.title, { fontFamily: FONT, fontSize: "15px", fontStyle: "900", color: ready ? "#1a1033" : "#8f88c0" }).setOrigin(0.5);
-      this.add.text(x, 552, ready ? "TAYYOR" : "tez orada", { fontFamily: FONT, fontSize: "11px", fontStyle: "800", color: ready ? "#5a3a00" : "#6d66a0" }).setOrigin(0.5);
+      const ready = g.status === "ready" && !!SCENE_OF[g.id];
+      const bg = this.add.rectangle(x, 540, w, 52, ready ? 0x3d2280 : 0x1a1033, ready ? 1 : 0.8).setStrokeStyle(3, 0x3d2280);
+      const title = this.add.text(x, 532, g.title, { fontFamily: FONT, fontSize: "15px", fontStyle: "900", color: ready ? "#ffffff" : "#8f88c0" }).setOrigin(0.5);
+      const sub = this.add.text(x, 552, ready ? "o'ynash mumkin" : "tez orada", { fontFamily: FONT, fontSize: "11px", fontStyle: "800", color: ready ? "#ffc93c" : "#6d66a0" }).setOrigin(0.5);
+      if (ready) {
+        bg.setInteractive({ useHandCursor: true }).on("pointerup", () => this.setGame(g.id));
+        this.gameTiles.push({ id: g.id, bg, title, sub });
+      }
     });
   }
 
-  private setMode(mode: RaceConfig["mode"]) {
+  private setGame(id: MiniGameId) {
+    this.selGame = id;
+    this.gameTiles.forEach((t) => {
+      const on = t.id === id;
+      t.bg.setFillStyle(on ? 0xffc93c : 0x3d2280, 1).setStrokeStyle(on ? 4 : 3, on ? 0xffffff : 0x3d2280);
+      t.title.setColor(on ? "#1a1033" : "#ffffff");
+      t.sub.setColor(on ? "#5a3a00" : "#ffc93c");
+    });
+  }
+
+  private cycleGame(d: number) {
+    const ids = this.gameTiles.map((t) => t.id);
+    const i = ids.indexOf(this.selGame);
+    this.setGame(ids[(i + d + ids.length) % ids.length]);
+  }
+
+  private setMode(mode: MatchConfig["mode"]) {
     this.mode = mode;
-    (Object.keys(this.modeBtns) as RaceConfig["mode"][]).forEach((k) =>
+    (Object.keys(this.modeBtns) as MatchConfig["mode"][]).forEach((k) =>
       this.modeBtns[k].setStrokeStyle(4, k === mode ? 0xffc93c : 0x5a33a8).setFillStyle(k === mode ? 0x3d2280 : 0x1a1033, 0.92),
     );
     if (mode === "duo" && this.picks.p2 === this.picks.p1) this.picks.p2 = (this.picks.p1 + 1) % CHARACTERS.length;
@@ -145,7 +172,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private start() {
-    const cfg: RaceConfig = { mode: this.mode, p1: CHARACTERS[this.picks.p1].id, p2: CHARACTERS[this.picks.p2].id };
-    this.scene.start("CrazyRun", cfg);
+    const cfg: MatchConfig = { game: this.selGame, mode: this.mode, p1: CHARACTERS[this.picks.p1].id, p2: CHARACTERS[this.picks.p2].id };
+    this.scene.start(SCENE_OF[this.selGame] ?? "CrazyRun", cfg);
   }
 }
