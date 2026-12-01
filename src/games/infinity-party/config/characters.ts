@@ -1,9 +1,8 @@
 /**
  * INFINITY PARTY personajlari.
  *
- * Bitta umumiy model (BOLT) va rang konfiguratsiyasi: to'rt personaj alohida modellanmaydi.
- * Faqat tana rangi va aksessuar farq qiladi. Qo'lqop, krossovka, ko'z va ∞ emblemasi
- * hech qachon qayta bo'yalmaydi (himoyalangan detallar).
+ * Hammasi bitta anatomiya (BOLT): shar tana, 2 qo'lqop, 2 krossovka. Har birining qismlari alohida rasm.
+ * Rig o'lchamlari (shar markazi va radiusi) config/rig.generated.ts da.
  */
 
 export type CharacterId = "bolt" | "ray" | "blaze" | "mint";
@@ -30,18 +29,12 @@ export const CHARACTERS: readonly CharacterDef[] = [
   { id: "mint", name: "MINT", color: "#22CC4D", tint: hex("#22CC4D"), accessory: "star-cap", accessoryNote: "Yulduzli qora/yashil kepka" },
 ] as const;
 
-/** Master model: barcha personajlar BOLT anatomiyasidan foydalanadi */
-export const MASTER_CHARACTER: CharacterId = "bolt";
 
 export const getCharacter = (id: CharacterId) => CHARACTERS.find((c) => c.id === id)!;
 
-/**
- * Master model qismlari (public/party/characters/bolt/).
- * Hozircha BOLT'ning to'liq bo'yalgan tanasi bor. Qayta bo'yash uchun kerak bo'ladigan
- * qatlamlar ro'yxati docs/infinity-party/ASSETS.md da.
- */
-export const MASTER_PARTS = {
-  body: "/party/characters/bolt/body.png",
-  glove: "/party/characters/bolt/glove.png",
-  shoe: "/party/characters/bolt/shoe.png",
-} as const;
+/** Har personajning qismlari (scripts/party_slice.py kesib chiqaradi). */
+export const partsFor = (id: CharacterId) => ({
+  body: `/party/characters/${id}/body.png`,
+  glove: `/party/characters/${id}/glove.png`,
+  shoe: `/party/characters/${id}/shoe.png`,
+});

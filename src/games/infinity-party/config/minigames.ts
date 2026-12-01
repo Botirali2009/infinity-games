@@ -15,7 +15,7 @@ export interface MiniGameDef {
 }
 
 export const MINI_GAMES: readonly MiniGameDef[] = [
-  { id: "crazy-run", order: 1, title: "CRAZY RUN", view: "side", players: { min: 1, max: 4 }, summary: "Platformali poyga: harakatlanuvchi platformalar, aylanuvchi bolg'alar, checkpoint va marra.", status: "planned" },
+  { id: "crazy-run", order: 1, title: "CRAZY RUN", view: "side", players: { min: 1, max: 4 }, summary: "Platformali poyga: harakatlanuvchi platformalar, aylanuvchi bolg'alar, checkpoint va marra.", status: "ready" },
   { id: "mini-football", order: 2, title: "MINI FOOTBALL", view: "top-down", players: { min: 2, max: 4 }, summary: "Tepadan ko'rinishdagi arkada futbol, 1v1 va 2v2.", status: "planned" },
   { id: "micro-rally", order: 3, title: "MICRO RALLY", view: "top-down", players: { min: 1, max: 4 }, summary: "Tepadan ko'rinishdagi poyga: trassalar, aylanalar, marra.", status: "planned" },
   { id: "color-rush", order: 4, title: "COLOR RUSH", view: "top-down", players: { min: 2, max: 4 }, summary: "Hudud egallash: eng katta maydonni bo'yagan yutadi.", status: "planned" },

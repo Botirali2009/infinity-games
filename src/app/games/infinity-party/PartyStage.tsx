@@ -7,6 +7,17 @@ import { useStore } from "@/lib/store";
 
 type Phase = "loading" | "ready" | "error";
 
+const PREVIEWS = [
+  { src: "/party/preview/poster.jpg", alt: "Infinity Party posteri" },
+  { src: "/party/preview/crazy-run.jpg", alt: "Crazy Run konsepti" },
+  { src: "/party/preview/gameplay.jpg", alt: "Crazy Run o'yin ekrani konsepti" },
+  { src: "/party/preview/characters.jpg", alt: "Personajlar varag'i" },
+  { src: "/party/preview/bolt.jpg", alt: "Bolt" },
+  { src: "/party/preview/ray.jpg", alt: "Ray" },
+  { src: "/party/preview/blaze.jpg", alt: "Blaze" },
+  { src: "/party/preview/mint.jpg", alt: "Mint" },
+];
+
 /** Phaser faqat shu sahifada va faqat brauzerda yuklanadi (boshqa sahifalar bundle'iga kirmaydi). */
 export default function PartyStage() {
   const stage = useRef<HTMLDivElement>(null);
@@ -66,7 +77,7 @@ export default function PartyStage() {
           <button className="btn" onClick={goBack}><Icon name="back" /> Orqaga</button>
           <div>
             <div className="ttl">Infinity Party</div>
-            <div className="muted" style={{ fontSize: 13, fontWeight: 600 }}>Ishlab chiqilmoqda · PHASE 1</div>
+            <div className="muted" style={{ fontSize: 13, fontWeight: 600 }}>Crazy Run · 1–2 o‘yinchi</div>
           </div>
         </div>
         <div className="row">
@@ -96,6 +107,25 @@ export default function PartyStage() {
           <button className="sbtn" onClick={fullscreen} aria-label="To'liq ekrandan chiqish"><Icon name="expand" /> <span>Kichraytirish</span></button>
         </div>
       </div>
+      <section className="party-info">
+        <div className="box">
+          <h3>Boshqaruv</h3>
+          <p><b>1-o&apos;yinchi:</b> A / D yurish, W yoki Space sakrash</p>
+          <p><b>2-o&apos;yinchi:</b> ← / → yurish, ↑ yoki Enter sakrash</p>
+          <p><b>Telefon:</b> ekrandagi ◀ ▶ ▲ tugmalari · <b>Esc</b> menyuga qaytish</p>
+        </div>
+        <div>
+          <h3 className="party-h">Konsept rasmlar</h3>
+          <div className="party-gallery">
+            {PREVIEWS.map((p) => (
+              <a key={p.src} href={p.src} target="_blank" rel="noreferrer">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.src} alt={p.alt} loading="lazy" />
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
     </>
   );
 }

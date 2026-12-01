@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 import { BootScene } from "../scenes/BootScene";
 import { PreloadScene } from "../scenes/PreloadScene";
 import { MenuScene } from "../scenes/MenuScene";
+import { CrazyRunScene } from "../minigames/crazy-run/CrazyRunScene";
 
 /** Mantiqiy o'lcham: barcha sahnalar shu koordinatalarda chiziladi, Scale.FIT ekranga moslaydi. */
 export const GAME_WIDTH = 1280;
@@ -21,8 +22,8 @@ export function mount(parent: HTMLElement): () => void {
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     physics: { default: "arcade", arcade: { gravity: { x: 0, y: 1800 }, debug: false } },
     render: { antialias: true, pixelArt: false },
-    input: { keyboard: true, gamepad: false },
-    scene: [BootScene, PreloadScene, MenuScene],
+    input: { keyboard: true, gamepad: false, activePointers: 4 },
+    scene: [BootScene, PreloadScene, MenuScene, CrazyRunScene],
     banner: false,
   });
   return () => game.destroy(true);

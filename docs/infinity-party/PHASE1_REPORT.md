@@ -44,3 +44,13 @@
 
 ## 8. Keyingi bosqich (tasdiqdan keyin)
 PHASE 2: Bolt rig'ini Phaser'ga o'tkazish (8 animatsiya), fizika bilan yugurish/sakrash, local 2P test maydoni.
+
+---
+
+## Yangilanish (2026-12-02): Crazy Run o'ynasa bo'ladi
+- 4 personajning haqiqiy qismlari (`scripts/party_src/*.png` → `scripts/party_slice.py`). Shar markazi/radiusi avtomatik topiladi: `config/rig.generated.ts`.
+- Rig animatsiyasi (`core/Runner.ts`): idle, run, jump, fall, land, hit, win, lose.
+- Crazy Run (`minigames/crazy-run/`): 9 platforma, 2 harakatlanuvchi platforma, 5 bolg'a, tikanlar, tezlatkichlar, 8 checkpoint, marra, 2:00 vaqt, natijalar.
+- Rejimlar: yakka (3 bot), 2 kishi bitta klaviaturada (+2 bot). Telefon uchun sensor tugmalar.
+- Konsept rasmlar: `public/party/preview/` (sahifadagi galereya, katalog muqovasi, menyu foni).
+- Qolgani: 5 mini-o'yin, online xonalar (VPS + domen + TLS kerak).

@@ -1,114 +1,151 @@
 import * as Phaser from "phaser";
 import { CHARACTERS, type CharacterId } from "../config/characters";
 import { CONTROLS } from "../config/controls";
+import { RIG_METRICS } from "../config/rig.generated";
 import { MINI_GAMES } from "../config/minigames";
+import type { RaceConfig } from "../minigames/crazy-run/CrazyRunScene";
+import { button, FONT } from "../ui/button";
 
-const FONT = "system-ui, sans-serif";
+type Slot = "p1" | "p2";
 
-/**
- * PHASE 1 poydevori: personaj tanlash (klaviatura orqali haqiqatan ishlaydi) va mini-o'yinlar holati.
- * Hali o'ynaladigan o'yin yo'q, buni ekranda ochiq yozamiz. Bosiladigan, lekin ishlamaydigan tugma yo'q.
- */
+/** Asosiy menyu: rejim, personaj tanlash, Crazy Run'ni boshlash. Har bir element haqiqatan ishlaydi. */
 export class MenuScene extends Phaser.Scene {
-  private picks: Record<"p1" | "p2", number> = { p1: 0, p2: 1 };
+  private mode: RaceConfig["mode"] = "solo";
+  private picks: Record<Slot, number> = { p1: 0, p2: 1 };
   private cards: Phaser.GameObjects.Container[] = [];
-  private markers: Record<"p1" | "p2", Phaser.GameObjects.Text | null> = { p1: null, p2: null };
+  private markers!: Record<Slot, Phaser.GameObjects.Text>;
+  private modeBtns!: Record<RaceConfig["mode"], Phaser.GameObjects.Rectangle>;
+  private hint!: Phaser.GameObjects.Text;
 
   constructor() {
     super("Menu");
   }
 
+  init(data?: Partial<RaceConfig>) {
+    this.cards = [];
+    if (data?.mode) this.mode = data.mode;
+    const idx = (id?: CharacterId) => CHARACTERS.findIndex((c) => c.id === id);
+    if (data?.p1 && idx(data.p1) >= 0) this.picks.p1 = idx(data.p1);
+    if (data?.p2 && idx(data.p2) >= 0) this.picks.p2 = idx(data.p2);
+  }
+
   create() {
-    const { width } = this.scale;
+    const bg = this.add.image(640, 360, "poster");
+    bg.setScale(Math.max(1280 / bg.width, 720 / bg.height)).setAlpha(0.45);
+    this.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.55).setOrigin(0);
 
-    this.add.text(width / 2, 56, "INFINITY PARTY", { fontFamily: FONT, fontSize: "52px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5);
-    this.add.text(width / 2, 100, "PHASE 1 poydevori: o'yinlar hali ishlab chiqilmoqda", { fontFamily: FONT, fontSize: "18px", color: "#ffcc00" }).setOrigin(0.5);
+    this.add.text(640, 70, "INFINITY PARTY", { fontFamily: FONT, fontSize: "64px", fontStyle: "900", color: "#ffc93c", stroke: "#3d2280", strokeThickness: 12 }).setOrigin(0.5);
 
-    this.buildCharacterRow();
-    this.buildBolt();
-    this.buildMiniGameList();
-    this.bindKeys();
-    this.refresh();
-  }
+    this.buildModes();
+    this.buildCards();
+    this.buildGames();
 
-  private buildCharacterRow() {
-    const startX = 190;
-    const gap = 140;
-    CHARACTERS.forEach((c, i) => {
-      const card = this.add.container(startX + i * gap, 210);
-      const bg = this.add.rectangle(0, 0, 120, 120, 0x141b33).setStrokeStyle(3, 0x2a3459);
-      const orb = this.add.circle(0, -8, 34, c.tint).setStrokeStyle(4, 0xffffff);
-      const name = this.add.text(0, 44, c.name, { fontFamily: FONT, fontSize: "18px", fontStyle: "800", color: "#ffffff" }).setOrigin(0.5);
-      card.add([bg, orb, name]);
-      card.setData("bg", bg);
-      this.cards.push(card);
-    });
+    button(this, 640, 640, "BOSHLASH", () => this.start(), { w: 320, h: 72, hint: "Space / Enter" });
 
-    this.markers.p1 = this.add.text(0, 0, "P1", { fontFamily: FONT, fontSize: "16px", fontStyle: "900", color: "#ffffff", backgroundColor: "#1769ff", padding: { x: 6, y: 2 } }).setOrigin(0.5);
-    this.markers.p2 = this.add.text(0, 0, "P2", { fontFamily: FONT, fontSize: "16px", fontStyle: "900", color: "#ffffff", backgroundColor: "#8b5cf6", padding: { x: 6, y: 2 } }).setOrigin(0.5);
-
-    const keys = (k: string[]) => k.map((s) => s.replace("LEFT", "←").replace("RIGHT", "→")).join("/");
-    this.add.text(190 - 60, 300, `P1: ${keys(CONTROLS.p1.left)} ${keys(CONTROLS.p1.right)} — tanlash    P2: ${keys(CONTROLS.p2.left)} ${keys(CONTROLS.p2.right)} — tanlash`, { fontFamily: FONT, fontSize: "15px", color: "#8f9bbf" });
-  }
-
-  /** Bolt: hozircha faqat uning qismlari bor. Tana nafas oladi, qo'llar tanaga tegib turadi. */
-  private buildBolt() {
-    const cx = 1000;
-    const cy = 250;
-    const s = 0.22;
-    this.add.image(cx - 34, cy + 78, "bolt-shoe").setScale(s);
-    this.add.image(cx + 34, cy + 78, "bolt-shoe").setScale(s).setFlipX(true);
-    const body = this.add.image(cx, cy, "bolt-body").setScale(s);
-    const gloveL = this.add.image(cx - 74, cy + 18, "bolt-glove").setScale(s * 0.9).setFlipX(true);
-    const gloveR = this.add.image(cx + 74, cy + 18, "bolt-glove").setScale(s * 0.9);
-    this.tweens.add({ targets: [body, gloveL, gloveR], y: "-=6", duration: 700, yoyo: true, repeat: -1, ease: "Sine.inOut" });
-    this.add.text(cx, cy + 120, "BOLT — master model", { fontFamily: FONT, fontSize: "15px", color: "#8f9bbf" }).setOrigin(0.5);
-  }
-
-  private buildMiniGameList() {
-    this.add.text(130, 380, "MINI-O'YINLAR", { fontFamily: FONT, fontSize: "20px", fontStyle: "900", color: "#ffffff" });
-    MINI_GAMES.forEach((g, i) => {
-      const col = i % 2;
-      const row = Math.floor(i / 2);
-      const x = 130 + col * 520;
-      const y = 420 + row * 86;
-      this.add.rectangle(x, y, 490, 72, 0x141b33).setOrigin(0).setStrokeStyle(2, 0x2a3459);
-      this.add.text(x + 16, y + 12, `${g.order}. ${g.title}`, { fontFamily: FONT, fontSize: "18px", fontStyle: "800", color: "#ffffff" });
-      this.add.text(x + 16, y + 40, g.view === "side" ? "Yon ko'rinish" : "Tepadan ko'rinish", { fontFamily: FONT, fontSize: "14px", color: "#8f9bbf" });
-      const status = g.status === "ready" ? "TAYYOR" : g.status === "in-progress" ? "ISHLANMOQDA" : "REJADA";
-      this.add.text(x + 474, y + 36, status, { fontFamily: FONT, fontSize: "13px", fontStyle: "800", color: g.status === "ready" ? "#22cc4d" : "#ffcc00" }).setOrigin(1, 0.5);
-    });
-  }
-
-  private bindKeys() {
-    const kb = this.input.keyboard;
-    if (!kb) return;
+    const kb = this.input.keyboard!;
     const on = (names: string[], fn: () => void) => names.forEach((n) => kb.on(`keydown-${n}`, fn));
     on(CONTROLS.p1.left, () => this.move("p1", -1));
     on(CONTROLS.p1.right, () => this.move("p1", 1));
-    on(CONTROLS.p2.left, () => this.move("p2", -1));
-    on(CONTROLS.p2.right, () => this.move("p2", 1));
+    on(CONTROLS.p2.left, () => this.move(this.mode === "duo" ? "p2" : "p1", -1));
+    on(CONTROLS.p2.right, () => this.move(this.mode === "duo" ? "p2" : "p1", 1));
+    on(["ONE"], () => this.setMode("solo"));
+    on(["TWO"], () => this.setMode("duo"));
+    on(["SPACE", "ENTER"], () => this.start());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
+
+    this.setMode(this.mode);
   }
 
-  private move(p: "p1" | "p2", d: number) {
+  private buildModes() {
+    const mk = (x: number, mode: RaceConfig["mode"], title: string, sub: string) => {
+      const r = this.add.rectangle(x, 160, 300, 64, 0x1a1033, 0.92).setStrokeStyle(4, 0x5a33a8).setInteractive({ useHandCursor: true });
+      this.add.text(x, 150, title, { fontFamily: FONT, fontSize: "24px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5);
+      this.add.text(x, 176, sub, { fontFamily: FONT, fontSize: "13px", fontStyle: "700", color: "#b9b3e6" }).setOrigin(0.5);
+      r.on("pointerup", () => this.setMode(mode));
+      return r;
+    };
+    this.modeBtns = { solo: mk(480, "solo", "1 · YAKKA", "3 ta botga qarshi"), duo: mk(800, "duo", "2 · IKKI KISHI", "bitta klaviaturada + 2 bot") };
+  }
+
+  private buildCards() {
+    const startX = 640 - 1.5 * 190;
+    CHARACTERS.forEach((c, i) => {
+      const card = this.add.container(startX + i * 190, 330);
+      const bg = this.add.rectangle(0, 0, 170, 200, 0x1a1033, 0.92).setStrokeStyle(4, 0x3d2280);
+      const glow = this.add.circle(0, -18, 62, c.tint, 0.25);
+      const m = RIG_METRICS[c.id].body;
+      const img = this.add.image(0, -18, `${c.id}-body`).setOrigin(m.cx / m.w, m.cy / m.h).setScale(52 / m.r);
+      const name = this.add.text(0, 76, c.name, { fontFamily: FONT, fontSize: "22px", fontStyle: "900", color: c.color }).setOrigin(0.5);
+      card.add([bg, glow, img, name]);
+      card.setData("bg", bg);
+      bg.setInteractive({ useHandCursor: true }).on("pointerup", () => this.pick("p1", i));
+      this.cards.push(card);
+    });
+    const tag = (label: string, color: string) =>
+      this.add.text(0, 0, label, { fontFamily: FONT, fontSize: "18px", fontStyle: "900", color: "#ffffff", backgroundColor: color, padding: { x: 8, y: 3 } }).setOrigin(0.5).setDepth(5);
+    this.markers = { p1: tag("P1", "#1769ff"), p2: tag("P2", "#9b5cff") };
+    this.hint = this.add.text(640, 452, "", { fontFamily: FONT, fontSize: "15px", fontStyle: "700", color: "#d8d4ff" }).setOrigin(0.5);
+  }
+
+  private buildGames() {
+    this.add.text(640, 490, "MINI-O'YINLAR", { fontFamily: FONT, fontSize: "16px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5);
+    const w = 180, gap = 8;
+    const x0 = 640 - (MINI_GAMES.length * w + (MINI_GAMES.length - 1) * gap) / 2 + w / 2;
+    MINI_GAMES.forEach((g, i) => {
+      const x = x0 + i * (w + gap);
+      const ready = g.status === "ready";
+      this.add.rectangle(x, 540, w, 52, ready ? 0xffc93c : 0x1a1033, ready ? 1 : 0.8).setStrokeStyle(3, ready ? 0xffffff : 0x3d2280);
+      this.add.text(x, 532, g.title, { fontFamily: FONT, fontSize: "15px", fontStyle: "900", color: ready ? "#1a1033" : "#8f88c0" }).setOrigin(0.5);
+      this.add.text(x, 552, ready ? "TAYYOR" : "tez orada", { fontFamily: FONT, fontSize: "11px", fontStyle: "800", color: ready ? "#5a3a00" : "#6d66a0" }).setOrigin(0.5);
+    });
+  }
+
+  private setMode(mode: RaceConfig["mode"]) {
+    this.mode = mode;
+    (Object.keys(this.modeBtns) as RaceConfig["mode"][]).forEach((k) =>
+      this.modeBtns[k].setStrokeStyle(4, k === mode ? 0xffc93c : 0x5a33a8).setFillStyle(k === mode ? 0x3d2280 : 0x1a1033, 0.92),
+    );
+    if (mode === "duo" && this.picks.p2 === this.picks.p1) this.picks.p2 = (this.picks.p1 + 1) % CHARACTERS.length;
+    this.hint.setText(
+      mode === "solo"
+        ? "Tanlash: A / D yoki ← / →   ·   Yugurish: A D yoki ← →   ·   Sakrash: W, Space yoki ↑"
+        : "P1: A / D tanlaydi, W / Space sakraydi   ·   P2: ← / → tanlaydi, ↑ / Enter sakraydi",
+    );
+    this.refresh();
+  }
+
+  private pick(slot: Slot, i: number) {
+    const other: Slot = slot === "p1" ? "p2" : "p1";
+    if (this.mode === "duo" && this.picks[other] === i) return;
+    this.picks[slot] = i;
+    this.refresh();
+  }
+
+  private move(slot: Slot, d: number) {
     const n = CHARACTERS.length;
-    const other = p === "p1" ? "p2" : "p1";
-    let next = (this.picks[p] + d + n) % n;
-    if (next === this.picks[other]) next = (next + d + n) % n; // bitta personajni ikki kishi ololmaydi
-    this.picks[p] = next;
+    const other: Slot = slot === "p1" ? "p2" : "p1";
+    let next = (this.picks[slot] + d + n) % n;
+    if (this.mode === "duo" && next === this.picks[other]) next = (next + d + n) % n;
+    this.picks[slot] = next;
     this.refresh();
   }
 
   private refresh() {
+    const duo = this.mode === "duo";
     this.cards.forEach((card, i) => {
+      const on = i === this.picks.p1 || (duo && i === this.picks.p2);
       const bg = card.getData("bg") as Phaser.GameObjects.Rectangle;
-      const color = i === this.picks.p1 ? 0x1769ff : i === this.picks.p2 ? 0x8b5cf6 : 0x2a3459;
-      bg.setStrokeStyle(3, color);
+      bg.setStrokeStyle(on ? 6 : 4, i === this.picks.p1 ? 0x1769ff : on ? 0x9b5cff : 0x3d2280);
+      card.setScale(on ? 1.04 : 1);
     });
-    (["p1", "p2"] as const).forEach((p) => {
-      const card = this.cards[this.picks[p]];
-      this.markers[p]?.setPosition(card.x, card.y - 72);
-    });
-    this.registry.set("selection", { p1: CHARACTERS[this.picks.p1].id, p2: CHARACTERS[this.picks.p2].id } satisfies Record<"p1" | "p2", CharacterId>);
+    const c1 = this.cards[this.picks.p1];
+    this.markers.p1.setPosition(c1.x, c1.y - 112);
+    const c2 = this.cards[this.picks.p2];
+    this.markers.p2.setVisible(duo).setPosition(c2.x, c2.y - 112);
+  }
+
+  private start() {
+    const cfg: RaceConfig = { mode: this.mode, p1: CHARACTERS[this.picks.p1].id, p2: CHARACTERS[this.picks.p2].id };
+    this.scene.start("CrazyRun", cfg);
   }
 }

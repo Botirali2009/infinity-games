@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { MASTER_PARTS } from "../config/characters";
+import { CHARACTERS, partsFor } from "../config/characters";
 
 /** Assetlarni yuklaydi va haqiqiy yuklanish foizini ko'rsatadi. */
 export class PreloadScene extends Phaser.Scene {
@@ -26,9 +26,13 @@ export class PreloadScene extends Phaser.Scene {
       label.setText(`Yuklanmadi: ${file.key}`).setColor("#ff6b6b");
     });
 
-    this.load.image("bolt-body", MASTER_PARTS.body);
-    this.load.image("bolt-glove", MASTER_PARTS.glove);
-    this.load.image("bolt-shoe", MASTER_PARTS.shoe);
+    for (const c of CHARACTERS) {
+      const p = partsFor(c.id);
+      this.load.image(`${c.id}-body`, p.body);
+      this.load.image(`${c.id}-glove`, p.glove);
+      this.load.image(`${c.id}-shoe`, p.shoe);
+    }
+    this.load.image("poster", "/party/preview/poster.jpg");
   }
 
   create() {
