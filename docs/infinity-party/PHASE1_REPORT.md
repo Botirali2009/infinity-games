@@ -1,0 +1,46 @@
+# INFINITY PARTY: PHASE 1 hisoboti
+
+## 1. Mavjud framework va arxitektura
+- Next.js 15.5 (App Router), React 19, TypeScript. Netlify GitHub `main` dan avtomatik deploy qiladi.
+- O'yinlar `public/arcade/<id>/` da, metadata `src/lib/games.ts` da, `/play/[id]` sahifasida sandbox iframe orqali ishga tushadi.
+- Global holat (sevimlilar, oxirgi o'yinlar, sozlamalar): `src/lib/store.tsx`, localStorage.
+
+## 2. Routing
+- `/` bosh sahifa, `/games/[id]` o'yin tafsiloti, `/play/[id]` o'yinchi, `/discover`, `/multiplayer`, `/offline`, `/my-games`, `/admin` va boshqalar.
+- `/games/infinity-party` statik yo'l: Next'da `[id]` dinamik yo'lidan ustun turadi.
+
+## 3. Modul joylashuvi
+- O'yin kodi: `src/games/infinity-party/` (`config`, `core`, `scenes`, `shared`).
+- Sahifa: `src/app/games/infinity-party/` (Phaser'ni dynamic import bilan faqat shu sahifada yuklaydi).
+- Assetlar: `public/party/`.
+- Server: `server/party-server/` (PHASE 5).
+
+## 4. Qayta ishlatiladigan narsalar
+- Shell, `.pbar`, `.stage-w`, to'liq ekran va chiqish tugmalari, `useStore` (oxirgi o'yinlar, toast).
+- Bolt qismlari (tana, qo'lqop, krossovka) va rig demosi.
+
+## 5. Integratsiya ziddiyatlari va yechimlar
+| Ziddiyat | Yechim |
+|---|---|
+| `/games/infinity-party` va `/games/[id]` | Statik yo'l; `[id]` static params'dan `route` bor o'yinlar chiqarildi |
+| `/play/infinity-party` | `route` ga redirect |
+| Phaser hajmi (~1.2 MB) | Faqat shu sahifada, dynamic import |
+| SSR | Phaser faqat `useEffect` ichida yuklanadi, unmountda `game.destroy(true)` |
+
+## 6. Bajarilgan (PHASE 1)
+- `phaser@3.90.0`.
+- Konfiguratsiya: 4 personaj, 8 animatsiya (38 kadr), 6 mini-o'yin (hammasi `planned`), P1/P2 boshqaruv.
+- Sahnalar: Boot → Preload (haqiqiy yuklanish foizi) → Menu (klaviatura bilan personaj tanlash, mini-o'yinlar holati).
+- Socket.IO protokol turlari (`shared/protocol.ts`).
+- Katalogda "Tez orada" kartochka, `.env.example`.
+
+## 7. Spetsifikatsiyadagi ochiq masalalar
+1. **38 kadrli sprite vs rig.** Rig (qismlardan animatsiya) silliqroq va yengilroq. Taklif: rig ishlatish, kerak bo'lsa undan kadr eksport qilish.
+2. **Qayta bo'yash uchun assetlar.** Hozirgi tana to'liq ko'k bo'yalgan. Kerak: neytral (oq/kulrang) tana qatlami + alohida ko'z/∞ qatlami + 4 aksessuar (ko'zoynak, quloqchin, ko'k kepka, yulduzli kepka).
+3. **Tepadan ko'rinadigan o'yinlar** (futbol, rally, color rush, chicken catch) uchun tepadan yoki 3/4 ko'rinishdagi personaj, mashina va tovuq assetlari kerak.
+4. **Mobil sensor boshqaruv** spetsifikatsiyada yo'q.
+5. **Turnir ballari** (o'rinlar uchun ball) aniqlanmagan.
+6. **VPS server:** domen + TLS (wss) va deploy ruxsati kerak.
+
+## 8. Keyingi bosqich (tasdiqdan keyin)
+PHASE 2: Bolt rig'ini Phaser'ga o'tkazish (8 animatsiya), fizika bilan yugurish/sakrash, local 2P test maydoni.

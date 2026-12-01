@@ -32,6 +32,8 @@ export interface Game {
   source?: { author: string; license: string; url: string };
   /** Kod hali yo'q — "Tez orada" sifatida ko'rsatiladi */
   soon?: boolean;
+  /** O'z sahifasi bor o'yin (iframe emas), masalan "/games/infinity-party" */
+  route?: string;
 }
 
 export const CATEGORIES: { name: string; color: string; icon: string }[] = [
@@ -48,6 +50,7 @@ export const CATEGORIES: { name: string; color: string; icon: string }[] = [
 
 
 export const GAMES: Game[] = [
+  { id: "infinity-party", title: "Infinity Party", genre: "Arkada", modes: ["1P", "2P Local", "Online", "Versus"], devices: ["Desktop"], offline: false, art: "relay", colors: ["#0b1020", "#1769ff"], size: "Ishlab chiqilmoqda", added: "2026-12-02", plays: 0, description: "O'z party o'yinimiz: 4 personaj (Bolt, Ray, Blaze, Mint) va 6 mini-o'yin. Hozir PHASE 1 poydevori: personaj tanlash va dvigatel tayyor, o'yinlar keyingi bosqichlarda.", controls: [{ who: "1-o'yinchi", keys: ["A", "D", "W", "Space"] }, { who: "2-o'yinchi", keys: ["←", "→", "↑", "Enter"] }], route: "/games/infinity-party", soon: true, license: "g" },
   { id: "stickman-climb-2", title: "Stickman Climb 2", genre: "Platformer", modes: ["1P", "2P Local", "Versus"], devices: ["Desktop", "Mobile"], offline: false, art: "relay", colors: ["#0b1d40", "#2a8ad6"], size: "Onlayn", added: "2026-12-01", plays: 3700, description: "Fizikaga asoslangan stickman platformeri: tirmashing, sakrang va arqonda uchib marraga yeting. Bitta klaviaturada do'st bilan poyga qilsa ham bo'ladi.", controls: [{ who: "Boshqaruv", keys: ["O'yin ichida ko'rsatiladi"] }], entry: "https://23azostore.github.io/s6/stickman-climb-2/", cover: "/covers/stickman-climb-2.jpg", source: { author: "Noma'lum (23azostore orqali)", license: "Ko'rsatilmagan", url: "https://github.com/stickmanclimb2/stickmanclimb2.github.io" }, license: "r" },
   { id: "mortal-kombat", title: "Mortal Kombat JS", genre: "Jang", modes: ["2P Local", "Versus"], devices: ["Desktop"], offline: true, art: "react", colors: ["#2a0a0a", "#c0301f"], size: "4.8 MB", added: "2026-11-30", plays: 3300, description: "Sub-Zero va Kano'ning klassik dueli. Bitta klaviaturada ikki kishi jang qiladi.", controls: [{ who: "1-o'yinchi", keys: ["G", "J", "Y", "H", "A", "S", "D", "F"] }, { who: "2-o'yinchi", keys: ["←", "→", "↑", "↓", "P", "[", "]"] }, { who: "Qayta", keys: ["Space"] }], entry: "/arcade/mortal-kombat/index.html", cover: "/covers/mortal-kombat.jpg", source: { author: "Minko Gechev", license: "MIT", url: "https://github.com/mgechev/mk.js" }, license: "g" },
   { id: "bombergirl", title: "Bombergirl", genre: "Arkada", modes: ["1P", "2P Local", "Versus"], devices: ["Desktop"], offline: true, art: "maze", colors: ["#2a1a0a", "#c07a2a"], size: "3.8 MB", added: "2026-11-30", plays: 3200, description: "Bomberman uslubidagi o'yin: bomba qo'ying, devorlarni portlating va raqibni yo'q qiling. Kompyuterga qarshi yoki do'st bilan.", controls: [{ who: "1-o'yinchi", keys: ["↑", "←", "↓", "→", "Space"] }, { who: "2-o'yinchi", keys: ["W", "A", "S", "D", "Shift"] }], entry: "/arcade/bombergirl/index.html", cover: "/covers/bombergirl.jpg", source: { author: "Matouš Skála", license: "MIT (rasmlar CC BY-NC-SA)", url: "https://github.com/MattSkala/html5-bombergirl" }, license: "g" },

@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { GAMES, getGame } from "@/lib/games";
 import Player from "./Player";
 
@@ -13,6 +13,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!getGame(id)) notFound();
+  const g = getGame(id);
+  if (!g) notFound();
+  if (g.route) redirect(g.route);
   return <Player id={id} />;
 }

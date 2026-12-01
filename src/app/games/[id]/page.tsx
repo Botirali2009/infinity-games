@@ -3,7 +3,7 @@ import { GAMES, getGame } from "@/lib/games";
 import GameDetails from "./GameDetails";
 
 export function generateStaticParams() {
-  return GAMES.map((g) => ({ id: g.id }));
+  return GAMES.filter((g) => !g.route).map((g) => ({ id: g.id }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
