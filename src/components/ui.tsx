@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ICONS, artSvg } from "@/lib/cover";
 import type { Game } from "@/lib/games";
 import { useStore } from "@/lib/store";
@@ -12,11 +12,17 @@ export function Icon({ name }: { name: string }) {
 
 export function Cover({ game, wide = false, className = "art" }: { game: Game; wide?: boolean; className?: string }) {
   const [broken, setBroken] = useState(false);
+  const img = useRef<HTMLImageElement>(null);
+  // Rasm React ulanishidan oldin xato bergan bo'lsa ham zaxira muqovaga o'tamiz
+  useEffect(() => {
+    const el = img.current;
+    if (el && el.complete && el.naturalWidth === 0) setBroken(true);
+  }, []);
   if (game.cover && !broken)
     return (
       <div className={`${className} cover-img`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={game.cover} alt={game.title} loading="lazy" onError={() => setBroken(true)} />
+        <img ref={img} src={game.cover} alt={game.title} loading="lazy" onError={() => setBroken(true)} />
       </div>
     );
   return <div className={className} dangerouslySetInnerHTML={{ __html: artSvg({ id: game.id, title: game.title, art: game.art, colors: game.colors }, wide) }} />;
@@ -148,15 +154,24 @@ export function Empty({ title, children }: { title: string; children?: React.Rea
 export const LicPill = ({ l }: { l: "g" | "y" | "r" }) =>
   l === "g" ? <span className="pill g">Green</span> : l === "y" ? <span className="pill y">Yellow</span> : <span className="pill r">Red</span>;
 
-/** Poki uslubidagi kvadrat plitka: rasm, ustiga borganda nomi */
+/** Poki uslubidagi kvadrat plitka: rasm, belgilar, ustiga borganda nomi va play */
 export function Tile({ game, big = false }: { game: Game; big?: boolean }) {
+  const isNew = game.added >= NEW_SINCE;
+  const isTop = game.plays >= TOP_PLAYS;
   return (
-    <Link href={`/games/${game.id}`} className={`tile ${big ? "big" : ""}`} style={{ ["--glow" as string]: game.colors[1] }} aria-label={game.title}>
+    <Link href={`/games/${game.id}`} className={`tile ${big ? "big" : ""} ${game.cover?.startsWith("/covers/") ? "titled" : ""}`} style={{ ["--glow" as string]: game.colors[1] }} aria-label={game.title}>
       <Cover game={game} wide={big} />
-      {game.modes.includes("2P Local") && (
-        <span className="t2p"><i>P1</i> <i>P2</i></span>
-      )}
+      <span className="badges">
+        {isTop && <span className="tbadge top">Top</span>}
+        {isNew && !isTop && <span className="tbadge new">Yangi</span>}
+        {game.modes.includes("2P Local") && <span className="tbadge p2">2P</span>}
+      </span>
       <span className="tname">{game.title}</span>
+      <span className="playi" aria-hidden="true"><Icon name="play" /></span>
     </Link>
   );
 }
+
+// Belgilar chegarasi: oxirgi kunlarda qo'shilganlar "Yangi", eng ko'p o'ynalganlar "Top"
+const NEW_SINCE = "2026-12-01";
+const TOP_PLAYS = 3200;
