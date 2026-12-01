@@ -1,57 +1,84 @@
 "use client";
 
 import Link from "next/link";
-import HeroCarousel from "@/components/HeroCarousel";
-import VersusBanner from "@/components/VersusBanner";
-import { GameCard, Icon, SectionHeader } from "@/components/ui";
-import { CATEGORIES, GAMES, getGame, isPlayable, isTwoPlayer, type Game } from "@/lib/games";
+import { Icon, Tile } from "@/components/ui";
+import { CATEGORIES, FEATURED, GAMES, getGame, isPlayable, type Game } from "@/lib/games";
 import { useStore } from "@/lib/store";
 
+const playable = GAMES.filter(isPlayable);
+
+/** Mozaika tartibi: tanlanganlar katta plitka, qolganlari ommaboplik bo'yicha. */
+function mosaicOrder(): { game: Game; big: boolean }[] {
+  const featured = FEATURED.map(getGame).filter((g): g is Game => !!g && isPlayable(g));
+  const rest = playable.filter((g) => !FEATURED.includes(g.id)).sort((a, b) => b.plays - a.plays);
+  const out: { game: Game; big: boolean }[] = [];
+  // har 7 ta kichik plitkadan keyin bitta katta: Poki'dagidek ritm
+  let f = 0;
+  if (featured[f]) out.push({ game: featured[f++], big: true });
+  rest.forEach((g, i) => {
+    out.push({ game: g, big: false });
+    if ((i + 1) % 7 === 0 && f < featured.length) out.push({ game: featured[f++], big: true });
+  });
+  while (f < featured.length) out.push({ game: featured[f++], big: true });
+  return out;
+}
+
+function Row({ title, href, games }: { title: string; href?: string; games: Game[] }) {
+  if (!games.length) return null;
+  return (
+    <section>
+      <div className="home-h">
+        <h2>{title}</h2>
+        {href && (
+          <Link className="link" href={href}>
+            Hammasi <Icon name="right" />
+          </Link>
+        )}
+      </div>
+      <div className="trow">
+        {games.map((g) => (
+          <Tile key={g.id} game={g} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function Home() {
-  const { recent } = useStore();
-  const rec = (recent.map(getGame).filter(Boolean) as Game[]).filter(isPlayable).slice(0, 4);
-  const playable = GAMES.filter(isPlayable);
-  const two = GAMES.filter((g) => g.modes.includes("2P Local"));
-  const trend = [...playable].sort((a, b) => b.plays - a.plays).slice(0, 8);
-  const fresh = [...playable].sort((a, b) => b.added.localeCompare(a.added)).slice(0, 4);
+  const { recent, favs } = useStore();
+  const rec = (recent.map(getGame).filter(Boolean) as Game[]).filter(isPlayable).slice(0, 10);
+  const fav = (favs.map(getGame).filter(Boolean) as Game[]).filter(isPlayable);
+  const twoP = playable.filter((g) => g.modes.includes("2P Local")).sort((a, b) => b.plays - a.plays);
+  const fresh = [...playable].sort((a, b) => b.added.localeCompare(a.added)).slice(0, 12);
+  const counts: Record<string, number> = {};
+  playable.forEach((g) => (counts[g.genre] = (counts[g.genre] ?? 0) + 1));
 
   return (
     <>
-      <HeroCarousel />
-      <div className="stats">
-        <div><b>{playable.length}</b><span>o&apos;yin hozir ishlaydi</span></div>
-        <div><b>{GAMES.filter(isTwoPlayer).length}</b><span>ikki kishilik o&apos;yin</span></div>
-        <div><b>{GAMES.filter((g) => g.offline).length}</b><span>offline uchun mo&apos;ljallangan</span></div>
-        <div><b>2</b><span>platforma: desktop va telefon</span></div>
+      <h1 className="sr-only">INFINITY GAMES: brauzerda o&apos;yinlar</h1>
+      <div className="mosaic">
+        {mosaicOrder().map(({ game, big }) => (
+          <Tile key={game.id} game={game} big={big} />
+        ))}
       </div>
-      {rec.length > 0 && (
-        <section>
-          <SectionHeader title="Davom ettirish" sub="So'nggi o'ynaganlaringiz" />
-          <div className="grid">{rec.map((g) => <GameCard key={g.id} game={g} />)}</div>
-        </section>
-      )}
-      <VersusBanner />
+      <Row title="Davom ettirish" games={rec} />
+      <Row title="Ikki kishilik" href="/multiplayer" games={twoP} />
+      <Row title="Sevimlilar" href="/my-games" games={fav} />
+      <Row title="Yangi qo'shilgan" href="/discover?sort=new" games={fresh} />
       <section>
-        <SectionHeader title="Ikki kishilik" sub="Bitta qurilmada, bir klaviaturada" link="Hammasi" href="/multiplayer" />
-        <div className="scroller">{two.map((g) => <GameCard key={g.id} game={g} />)}</div>
-      </section>
-      <section>
-        <SectionHeader title="Hozir o'ynang" sub="Ishlaydigan o'yinlar" link="Katalog" href="/discover" />
-        <div className="grid">{trend.map((g) => <GameCard key={g.id} game={g} />)}</div>
-      </section>
-      <div className="ad" style={{ minHeight: 100 }}>Reklama o&apos;rni · mockup, tarmoq ulanmagan</div>
-      <section>
-        <SectionHeader title="Yangi qo'shilgan" />
-        <div className="grid">{fresh.map((g) => <GameCard key={g.id} game={g} />)}</div>
-      </section>
-      <section>
-        <SectionHeader title="Janrlar" />
-        <div className="cats">
-          {CATEGORIES.map((c) => (
-            <Link key={c.name} className="cat" href={`/discover?cat=${encodeURIComponent(c.name)}`} style={{ ["--c" as string]: c.color, textDecoration: "none" }}>
-              <span className="ci" style={{ color: c.color }}><Icon name={c.icon} /></span>
-              <b>{c.name}</b>
-              <span>{GAMES.filter((g) => g.genre === c.name && isPlayable(g)).length} ta o&apos;yin</span>
+        <div className="home-h">
+          <h2>Janrlar</h2>
+        </div>
+        <div className="catgrid">
+          {CATEGORIES.filter((c) => counts[c.name]).map((c) => (
+            <Link key={c.name} className="catcard" href={`/discover?cat=${encodeURIComponent(c.name)}`}>
+              <span className="cdot" style={{ background: c.color }}>
+                <Icon name={c.icon} />
+              </span>
+              <span>
+                {c.name}
+                <small>{counts[c.name]} ta o&apos;yin</small>
+              </span>
             </Link>
           ))}
         </div>

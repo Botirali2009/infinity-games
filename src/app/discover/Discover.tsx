@@ -12,11 +12,12 @@ export default function Discover() {
   const [mode, setMode] = useState("");
   const [dev, setDev] = useState("");
   const [off, setOff] = useState(false);
-  const [sort, setSort] = useState("pop");
+  const [sort, setSort] = useState(params.get("sort") ?? "pop");
 
   useEffect(() => {
     setQ(params.get("q") ?? "");
     setCat(params.get("cat") ?? "");
+    setSort(params.get("sort") ?? "pop");
   }, [params]);
 
   const list = useMemo(() => {
@@ -39,7 +40,7 @@ export default function Discover() {
 
   return (
     <>
-      <PageHeader eyebrow="Katalog" title="Kashf etish" desc="Janr, rejim va qurilma bo'yicha saralang." />
+      <PageHeader eyebrow="Katalog" title={cat || (sort === "new" ? "Yangi o'yinlar" : params.get("sort") === "pop" ? "Ommabop" : "Barcha o'yinlar")} desc="Janr, rejim va qurilma bo'yicha saralang." />
       <div className="filters">
         <div className="big-search">
           <Icon name="search" />

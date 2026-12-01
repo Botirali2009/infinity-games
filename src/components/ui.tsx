@@ -147,3 +147,16 @@ export function Empty({ title, children }: { title: string; children?: React.Rea
 
 export const LicPill = ({ l }: { l: "g" | "y" | "r" }) =>
   l === "g" ? <span className="pill g">Green</span> : l === "y" ? <span className="pill y">Yellow</span> : <span className="pill r">Red</span>;
+
+/** Poki uslubidagi kvadrat plitka: rasm, ustiga borganda nomi */
+export function Tile({ game, big = false }: { game: Game; big?: boolean }) {
+  return (
+    <Link href={`/games/${game.id}`} className={`tile ${big ? "big" : ""}`} style={{ ["--glow" as string]: game.colors[1] }} aria-label={game.title}>
+      <Cover game={game} wide={big} />
+      {game.modes.includes("2P Local") && (
+        <span className="t2p"><i>P1</i> <i>P2</i></span>
+      )}
+      <span className="tname">{game.title}</span>
+    </Link>
+  );
+}

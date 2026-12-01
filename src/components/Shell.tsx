@@ -1,24 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { INFINITY_LOGO } from "@/lib/cover";
-import { Icon } from "./ui";
+import { CATEGORIES, GAMES, isPlayable } from "@/lib/games";
+import { Icon, Thumb } from "./ui";
 import Modals from "./Modals";
 
-const NAV = [
+const SITE_NAV = [
   ["/", "Bosh sahifa", "home"],
-  ["/discover", "Kashf etish", "search"],
+  ["/discover?sort=new", "Yangi o'yinlar", "bolt"],
+  ["/discover?sort=pop", "Ommabop", "trophy"],
   ["/multiplayer", "2 kishilik", "users"],
-  ["/offline", "Offline", "download"],
-  ["/my-games", "Mening o'yinlarim", "heart"],
+  ["/my-games", "Sevimlilar", "heart"],
 ] as const;
-const ACCOUNT = [
-  ["/profile", "Profil", "user"],
-  ["/settings", "Sozlamalar", "gear"],
-] as const;
-const ADMIN = [
+const ADMIN_NAV = [
   ["/admin", "Panel", "dash"],
   ["/admin/games", "O'yinlar", "grid"],
   ["/admin/licenses", "Litsenziya", "lic"],
@@ -27,22 +24,15 @@ const ADMIN = [
 ] as const;
 const BOTTOM = [
   ["/", "Bosh", "home"],
-  ["/discover", "Kashf", "search"],
+  ["/discover", "Qidirish", "search"],
   ["/multiplayer", "2P", "users"],
-  ["/my-games", "O'yinlarim", "heart"],
+  ["/my-games", "Sevimli", "heart"],
   ["/profile", "Profil", "user"],
 ] as const;
 
-function active(path: string, href: string) {
-  if (href === "/") return path === "/";
-  if (href === "/admin") return path === "/admin";
-  if (href === "/discover") return path.startsWith("/discover") || path.startsWith("/games") || path.startsWith("/play");
-  return path.startsWith(href);
-}
-
-const Logo = ({ text = true }: { text?: boolean }) => (
+const Logo = ({ text = true, id = "lgI" }: { text?: boolean; id?: string }) => (
   <Link className="logo" href="/" aria-label="INFINITY GAMES">
-    <span dangerouslySetInnerHTML={{ __html: text ? INFINITY_LOGO : INFINITY_LOGO.replaceAll("lgI", "lgM") }} style={{ display: "contents" }} />
+    <span dangerouslySetInnerHTML={{ __html: INFINITY_LOGO.replaceAll("lgI", id) }} style={{ display: "contents" }} />
     {text && (
       <div>
         <b>
@@ -56,70 +46,185 @@ const Logo = ({ text = true }: { text?: boolean }) => (
   </Link>
 );
 
-export default function Shell({ children }: { children: React.ReactNode }) {
+/** Joriy manzil (path + query) bilan havolani solishtiradi */
+function useActive() {
   const path = usePathname();
-  const router = useRouter();
-  const search = useRef<HTMLInputElement>(null);
+  const params = useSearchParams();
+  return (href: string) => {
+    const [p, q] = href.split("?");
+    if (p === "/") return path === "/";
+    if (p === "/admin") return path === "/admin";
+    if (!path.startsWith(p)) return false;
+    if (!q) return p !== "/discover" || (!params.get("sort") && !params.get("cat"));
+    return q.split("&").every((kv) => {
+      const [k, v] = kv.split("=");
+      return params.get(k) === decodeURIComponent(v);
+    });
+  };
+}
+
+function SideNav() {
+  const path = usePathname();
+  const isActive = useActive();
   const isAdmin = path.startsWith("/admin");
+  const counts = useMemo(() => {
+    const c: Record<string, number> = {};
+    GAMES.filter(isPlayable).forEach((g) => (c[g.genre] = (c[g.genre] ?? 0) + 1));
+    return c;
+  }, []);
+  const link = (href: string, label: string, icon: string) => (
+    <Link key={href} href={href} className={`nl ${isActive(href) ? "on" : ""}`}>
+      <Icon name={icon} />
+      <span>{label}</span>
+    </Link>
+  );
+
+  if (isAdmin)
+    return (
+      <>
+        <Logo />
+        <div className="nav-h">Admin panel</div>
+        {ADMIN_NAV.map(([h, l, i]) => link(h, l, i))}
+        <div className="grow" />
+        {link("/", "Saytga qaytish", "back")}
+      </>
+    );
+
+  return (
+    <>
+      <Logo />
+      {SITE_NAV.map(([h, l, i]) => link(h, l, i))}
+      <div className="nav-h">Janrlar</div>
+      {CATEGORIES.filter((c) => counts[c.name]).map((c) => {
+        const href = `/discover?cat=${encodeURIComponent(c.name)}`;
+        return (
+          <Link key={c.name} href={href} className={`nl cat-l ${isActive(href) ? "on" : ""}`}>
+            <span className="cdot" style={{ background: c.color }}>
+              <Icon name={c.icon} />
+            </span>
+            <span>{c.name}</span>
+            <span className="cnt">{counts[c.name]}</span>
+          </Link>
+        );
+      })}
+      <div className="grow" />
+      <div className="side-foot">
+        <Link href="/profile">Profil</Link>
+        <Link href="/settings">Sozlamalar</Link>
+        <Link href="/offline">Offline</Link>
+      </div>
+    </>
+  );
+}
+
+function SearchBox() {
+  const router = useRouter();
+  const ref = useRef<HTMLInputElement>(null);
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+  const results = useMemo(() => {
+    const ql = q.trim().toLowerCase();
+    if (!ql) return [];
+    return GAMES.filter((g) => isPlayable(g) && `${g.title} ${g.genre}`.toLowerCase().includes(ql)).slice(0, 6);
+  }, [q]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (document.activeElement?.tagName ?? "").toUpperCase();
       if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(tag)) {
         e.preventDefault();
-        search.current?.focus();
+        ref.current?.focus();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const link = ([href, label, icon]: readonly [string, string, string]) => (
-    <Link key={href} href={href} className={`nl ${active(path, href) ? "on" : ""}`}>
-      <Icon name={icon} />
-      <span>{label}</span>
-      {href === "/offline" && <span className="tag">Demo</span>}
-    </Link>
-  );
+  const go = (href: string) => {
+    setOpen(false);
+    setQ("");
+    ref.current?.blur();
+    router.push(href);
+  };
 
+  return (
+    <form
+      className="sbox"
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (results.length === 1) return go(`/games/${results[0].id}`);
+        go(q.trim() ? `/discover?q=${encodeURIComponent(q.trim())}` : "/discover");
+      }}
+    >
+      <Icon name="search" />
+      <input
+        ref={ref}
+        type="search"
+        placeholder="O'yin qidirish"
+        aria-label="O'yin qidirish"
+        value={q}
+        onChange={(e) => {
+          setQ(e.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+      />
+      <kbd>/</kbd>
+      {open && q.trim() && (
+        <div className="sdrop" role="listbox">
+          {results.length ? (
+            results.map((g) => (
+              <button type="button" key={g.id} className="sres" onMouseDown={(e) => e.preventDefault()} onClick={() => go(`/games/${g.id}`)}>
+                <Thumb game={g} />
+                <span>
+                  <b>{g.title}</b>
+                  <small>
+                    {g.genre}
+                    {g.modes.includes("2P Local") ? " · 2 kishilik" : ""}
+                  </small>
+                </span>
+              </button>
+            ))
+          ) : (
+            <div className="snone">&quot;{q}&quot; bo&apos;yicha o&apos;yin topilmadi</div>
+          )}
+        </div>
+      )}
+    </form>
+  );
+}
+
+function BottomNav() {
+  const isActive = useActive();
+  return (
+    <nav className="bnav" aria-label="Pastki menyu">
+      {BOTTOM.map(([href, label, icon]) => (
+        <Link key={href} href={href} className={isActive(href) ? "on" : ""}>
+          <Icon name={icon} />
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export default function Shell({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
+  const isAdmin = path.startsWith("/admin");
   return (
     <>
       <div className="app">
         <aside className="side" aria-label="Asosiy menyu">
-          <Logo />
-          <div className="nav-h">O&apos;ynash</div>
-          {NAV.map(link)}
-          <div className="nav-h">Hisob</div>
-          {ACCOUNT.map(link)}
-          <div className="nav-h">Admin</div>
-          {ADMIN.map(link)}
-          <div className="grow" />
-          <div className="rail-card">
-            <b>Do&apos;stni chaqir</b>
-            Bitta klaviaturada ikki kishi o&apos;ynaydi.
-            <div style={{ marginTop: 12 }}>
-              <Link className="btn sm lt" href="/multiplayer">
-                <Icon name="users" /> 2P o&apos;yinlar
-              </Link>
-            </div>
-          </div>
+          <Suspense>
+            <SideNav />
+          </Suspense>
         </aside>
         <div className="main">
           <header className="top">
-            <Logo text={false} />
-            <form
-              className="sbox"
-              role="search"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const q = search.current?.value.trim() ?? "";
-                router.push(q ? `/discover?q=${encodeURIComponent(q)}` : "/discover");
-              }}
-            >
-              <Icon name="search" />
-              <input ref={search} type="search" placeholder="O'yin qidirish" aria-label="O'yin qidirish" />
-              <kbd>/</kbd>
-            </form>
+            <Logo text={false} id="lgM" />
+            <SearchBox />
             <Link className="chip-user" href="/profile">
               <span className="av">∞</span>
               <span className="t">
@@ -129,24 +234,22 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           </header>
           {isAdmin && (
             <div className="atabs">
-              {ADMIN.map(([href, label]) => (
-                <Link key={href} href={href} className={`chp ${active(path, href) ? "on" : ""}`} style={{ textDecoration: "none" }}>
+              {ADMIN_NAV.map(([href, label]) => (
+                <Link key={href} href={href} className={`chp ${path === href ? "on" : ""}`} style={{ textDecoration: "none" }}>
                   {label}
                 </Link>
               ))}
+              <Link href="/" className="chp" style={{ textDecoration: "none" }}>
+                Saytga qaytish
+              </Link>
             </div>
           )}
-          <main className="view">{children}</main>
+          <main className={`view ${path === "/" ? "home" : ""}`}>{children}</main>
         </div>
       </div>
-      <nav className="bnav" aria-label="Pastki menyu">
-        {BOTTOM.map(([href, label, icon]) => (
-          <Link key={href} href={href} className={active(path, href) ? "on" : ""}>
-            <Icon name={icon} />
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <Suspense>
+        <BottomNav />
+      </Suspense>
       <Modals />
     </>
   );
