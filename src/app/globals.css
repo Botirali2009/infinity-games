@@ -382,3 +382,7 @@ body.still *{animation:none!important;transition:none!important}
 .stage-ctl{top:auto;bottom:12px;display:none}
 .stage-ctl.on{display:flex}
 .stage-w .stage-tl{top:14px}
+
+/* tashqi pleyerning tepa boshqaruv paneli ko'rinmasin: iframe yuqoriga suriladi */
+.game-frame.tw{top:-44px;height:calc(100% + 44px)}
+.stage-w.r43{background:#000}

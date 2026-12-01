@@ -64,6 +64,7 @@ export default function GameDetails({ id }: { id: string }) {
               <Icon name="download" /> Yuklab olish <span className="tag">Demo</span>
             </button>
           </div>
+          {!g.entry?.startsWith("http") && (
           <div className="box">
             <h3>Manba</h3>
             <div style={{ marginBottom: 12 }}><LicPill l={g.license} /></div>
@@ -78,6 +79,7 @@ export default function GameDetails({ id }: { id: string }) {
               </a>
             )}
           </div>
+          )}
         </aside>
       </div>
     </>

@@ -20,7 +20,7 @@ export default function Player({ id }: { id: string }) {
   const [mounted, setMounted] = useState(false);
   const router = useRouter();
   useEffect(() => setMounted(true), []);
-  const external = !!g.entry?.startsWith("http");
+  const turbowarp = !!g.entry?.includes("turbowarp.org");
   const [isFs, setIsFs] = useState(false);
   useEffect(() => {
     const on = () => setIsFs(!!document.fullscreenElement);
@@ -86,10 +86,10 @@ export default function Player({ id }: { id: string }) {
               <iframe
                 key={reload}
                 ref={frame}
-                className="game-frame"
+                className={`game-frame ${turbowarp ? "tw" : ""}`}
                 src={g.entry}
                 title={g.title}
-                sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups"
+                sandbox={`allow-scripts allow-same-origin allow-pointer-lock${turbowarp ? " allow-popups" : ""}`}
                 allow="fullscreen; gamepad; autoplay"
                 allowFullScreen
                 onLoad={(e) => {
@@ -132,12 +132,6 @@ export default function Player({ id }: { id: string }) {
               <button className="sbtn" onClick={fullscreen} aria-label={isFs ? "To'liq ekrandan chiqish" : "To'liq ekran"}><Icon name="expand" /> <span>{isFs ? "Kichraytirish" : "To'liq ekran"}</span></button>
             </div>
           </div>
-          {external && (
-            <p className="muted" style={{ fontSize: 13 }}>
-              Bu Scratch o&apos;yini TurboWarp orqali ochiladi va internet talab qiladi. Muallif: {g.source?.author}.{" "}
-              <a href={g.source?.url} target="_blank" rel="noopener noreferrer" style={{ color: "var(--p1)" }}>Scratch sahifasi</a>
-            </p>
-          )}
           <div className="ad" style={{ minHeight: 90 }}>Reklama o&apos;rni · o&apos;yin maydonidan tashqarida</div>
         </div>
         <aside className="box">
