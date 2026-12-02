@@ -70,3 +70,12 @@ PHASE 2: Bolt rig'ini Phaser'ga o'tkazish (8 animatsiya), fizika bilan yugurish/
 ## Yangilanish: joystik va pauza
 - Telefon: suzuvchi joystik (chap yarmida barmoq qo'yilgan joyda paydo bo'ladi) va sakrash tugmasi, 1-o'yinchi rangida, tutqichda uning yuzi. Tutqichni yuqoriga tortish ham sakratadi.
 - Pauza: yuqoridagi ⏸ tugmasi, Esc yoki P. Davom etish / Qayta boshlash / Menyu. Ilova fonga o'tsa o'zi to'xtaydi. O'yin soati pauzada to'xtaydi (sahna o'z `clock`ini yuritadi).
+
+## Yangilanish: tepadan ko'rinishli o'yinlar va yangi menyu
+- Assetlar: `scripts/party_sheets.py` (varaqlarni avtomatik kesadi) → `public/party/td/`; kartochkalar `scripts/party_thumbs.py` → `public/party/thumbs/`.
+- `core/TopDownPlayer.ts`: tepadan ko'rinadigan rig (tana, qo'lqop, krossovka, yurish animatsiyasi). Ray/Blaze/Mint hozircha Bolt'dan qayta bo'yalgan — o'z aksessuarli rasmlari kelsa almashtiriladi.
+- `core/MatchScene.ts`: umumiy asos (soat, pauza, 3-2-1, natijalar, joylar). 1–4 odam, qolgani botlar.
+- Joystiklar: 1 kishi — butun ekran, 2 — yarimlar, 3–4 — burchaklar; analog yo'nalish.
+- Chicken Catch: arena, 4 qo'ra, 3 tagacha ko'tarish, oltin tovuq (+3), turtib tushirish, 60 s.
+- Tank Battle: 20x11 xarita, po'lat/g'isht/quti, butalar, bonuslar (qalqon, tezlik, uchtalik o'q, jon), 4 jon, 90 s, botlar BFS bilan yuradi.
+- Menyu: 9 ta kartochka (rasm, nom, o'yinchilar soni, "tez orada"), keyin sozlash sahifasi (o'yinchilar soni, personajlar).

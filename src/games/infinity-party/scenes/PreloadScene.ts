@@ -1,8 +1,15 @@
 import * as Phaser from "phaser";
 import { CHARACTERS, partsFor } from "../config/characters";
+import { MINI_GAMES } from "../config/minigames";
 
 /** scripts/party_assets.py kesib chiqargan elementlar */
 const ASSETS = ["ground_l", "ground_m", "ground_r", "dirt", "island", "plank", "metal", "spikes", "coin", "star", "speed", "spring", "flag", "finish", "bush", "plant", "mushroom", "rock", "dust", "hit", "sparkle", "crate"];
+
+/** scripts/party_sheets.py kesgan tepadan ko'rinishli assetlar (faqat ishlatilayotganlari) */
+const TD: Record<string, string[]> = {
+  chicken: ["arena", "chicken", "gold", "tree", "pen_blue", "pen_red", "pen_yellow", "pen_green", "log", "hay", "feathers"],
+  tank: ["hull_blue", "hull_red", "hull_yellow", "hull_green", "tur_blue", "tur_red", "tur_yellow", "tur_green", "shell", "flash", "boom", "scorch", "crate", "brick", "steel", "bush", "p_shield", "p_speed", "p_triple", "p_heart"],
+};
 
 /** Assetlarni yuklaydi va haqiqiy yuklanish foizini ko'rsatadi. */
 export class PreloadScene extends Phaser.Scene {
@@ -37,7 +44,11 @@ export class PreloadScene extends Phaser.Scene {
     }
     this.load.image("poster", "/party/preview/poster.jpg");
     this.load.image("bg", "/party/assets/bg.jpg");
+    for (const t of ["grass", "dirt", "sand", "concrete"]) this.load.image(`td-tile-${t}`, `/party/td/tiles/${t}.png`);
     for (const k of ASSETS) this.load.image(`a-${k}`, `/party/assets/${k}.png`);
+    for (const [dir, names] of Object.entries(TD)) for (const n of names) this.load.image(`td-${dir}-${n}`, `/party/td/${dir}/${n}.png`);
+    for (const c of CHARACTERS) for (const part of ["body", "glove", "shoe"]) this.load.image(`td-${c.id}-${part}`, `/party/td/char_${c.id}/${part}.png`);
+    for (const g of MINI_GAMES) this.load.image(`thumb-${g.id}`, `/party/thumbs/${g.id}.jpg`);
   }
 
   create() {

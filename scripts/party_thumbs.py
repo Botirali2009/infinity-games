@@ -1,0 +1,143 @@
+"""Menyudagi mini-o'yin kartochkalari uchun rasmlar: assetlardan yig'iladi.
+Chiqish: public/party/thumbs/<id>.jpg (480x300)
+
+Ishlatish:  python3 scripts/party_thumbs.py
+"""
+from pathlib import Path
+
+from PIL import Image, ImageFilter
+
+ROOT = Path(__file__).resolve().parent.parent
+P = ROOT / "public" / "party"
+OUT = P / "thumbs"
+W, H = 480, 300
+
+
+def img(rel: str) -> Image.Image:
+    return Image.open(P / rel).convert("RGBA")
+
+
+def fit(im: Image.Image, h: int | None = None, w: int | None = None) -> Image.Image:
+    if h:
+        return im.resize((max(1, round(im.width * h / im.height)), h), Image.LANCZOS)
+    return im.resize((w, max(1, round(im.height * w / im.width))), Image.LANCZOS)
+
+
+def cover(rel: str, focus=0.5, vfocus=0.5) -> Image.Image:
+    im = img(rel)
+    k = max(W / im.width, H / im.height)
+    im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+    x = round((im.width - W) * focus)
+    y = round((im.height - H) * vfocus)
+    return im.crop((x, y, x + W, y + H))
+
+
+def tiled(rel: str, size=96) -> Image.Image:
+    t = img(rel).resize((size, size), Image.LANCZOS)
+    c = Image.new("RGBA", (W, H))
+    for y in range(0, H, size):
+        for x in range(0, W, size):
+            c.alpha_composite(t, (x, y))
+    return c
+
+
+def put(c: Image.Image, im: Image.Image, cx: int, cy: int, rot: float = 0, shadow=True):
+    if rot:
+        im = im.rotate(rot, expand=True, resample=Image.BICUBIC)
+    if shadow:
+        sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        sh.putalpha(im.getchannel("A").point(lambda a: a * 0.35))
+        sh = sh.filter(ImageFilter.GaussianBlur(4))
+        c.alpha_composite(sh, (cx - im.width // 2 + 4, cy - im.height // 2 + 6))
+    c.alpha_composite(im, (cx - im.width // 2, cy - im.height // 2))
+
+
+def char_top(cid: str, size=70) -> Image.Image:
+    if cid == "bolt":
+        return fit(img("td/char/full.png"), h=size)
+    return fit(img(f"td/char_{cid}/body.png"), h=round(size * 0.75))
+
+
+def save(c: Image.Image, name: str):
+    OUT.mkdir(parents=True, exist_ok=True)
+    c.convert("RGB").save(OUT / f"{name}.jpg", quality=86, optimize=True)
+    print(name)
+
+
+def main():
+    save(cover("preview/crazy-run.jpg", 0.45, 0.85), "crazy-run")
+
+    c = cover("assets/bg.jpg", 0.3)
+    put(c, fit(img("td/football/field.png"), w=520), 240, 285, shadow=False)
+    for x in (110, 370):
+        put(c, fit(img("assets/spring.png"), h=60), x, 228)
+    put(c, fit(img("assets/coin.png"), h=40), 180, 110)
+    put(c, fit(img("assets/coin.png"), h=40), 300, 80)
+    put(c, fit(img("assets/star.png"), h=48), 240, 140)
+    put(c, fit(img("characters/ray/body.png"), h=90), 120, 150)
+    put(c, fit(img("characters/blaze/body.png"), h=90), 360, 175)
+    save(c, "bounce-arena")
+
+    c = tiled("td/tiles/grass.png")
+    put(c, fit(img("td/chicken/arena.png"), h=260), 240, 150)
+    for (x, y), pen in zip(((48, 48), (432, 48), (48, 252), (432, 252)), ("yellow", "blue", "red", "green")):
+        put(c, fit(img(f"td/chicken/pen_{pen}.png"), h=90), x, y)
+    for x, y, r in ((200, 130, 10), (250, 170, -20), (290, 120, 40), (230, 100, -60), (270, 210, 80)):
+        put(c, fit(img("td/chicken/chicken.png"), h=52), x, y, r)
+    put(c, fit(img("td/chicken/gold.png"), h=56), 300, 175, 20)
+    put(c, char_top("bolt", 74), 150, 200, -30)
+    save(c, "chicken-catch")
+
+    c = tiled("td/tiles/dirt.png")
+    for x in range(0, W, 48):
+        put(c, fit(img("td/tank/steel.png"), h=48), x + 24, 24, shadow=False)
+        put(c, fit(img("td/tank/steel.png"), h=48), x + 24, H - 24, shadow=False)
+    for x, y in ((200, 110), (248, 110), (232, 190)):
+        put(c, fit(img("td/tank/brick.png"), h=48), x, y)
+    put(c, fit(img("td/tank/crate.png"), h=46), 330, 120)
+    put(c, fit(img("td/tank/bush.png"), h=60), 120, 240)
+    for color, x, y, r in (("blue", 110, 120, -45), ("red", 370, 210, 135)):
+        put(c, fit(img(f"td/tank/hull_{color}.png"), h=76), x, y, r)
+        put(c, fit(img(f"td/tank/tur_{color}.png"), h=70), x, y, r, shadow=False)
+    put(c, fit(img("td/tank/boom.png"), h=110), 290, 200, shadow=False)
+    save(c, "tank-battle")
+
+    c = Image.open(ROOT / "scripts/party_src/bg_stadium.png").convert("RGBA")
+    k = max(W / c.width, H / c.height)
+    c = c.resize((round(c.width * k), round(c.height * k)), Image.LANCZOS)
+    c = c.crop(((c.width - W) // 2, 0, (c.width - W) // 2 + W, H))
+    put(c, fit(img("td/football/goal.png"), h=150), 380, 200)
+    put(c, fit(img("td/football/ball.png"), h=70), 210, 150)
+    put(c, fit(img("characters/bolt/body.png"), h=90), 110, 230)
+    save(c, "mini-football")
+
+    c = tiled("td/rtiles/grass.png", 150)
+    road = fit(img("td/rtiles/straight.png"), h=300).rotate(90, expand=True)
+    put(c, road, 240, 150, shadow=False)
+    put(c, fit(img("td/rally/finish.png"), w=300).rotate(90, expand=True), 330, 150, shadow=False)
+    for color, x, y in (("blue", 200, 120), ("red", 270, 180), ("yellow", 150, 190)):
+        put(c, fit(img(f"td/rally/kart_{color}.png"), h=90), x, y, -90)
+    put(c, fit(img("td/rally/cone.png"), h=40), 420, 60)
+    save(c, "micro-rally")
+
+    c = tiled("td/paint/tile.png", 80)
+    for (x, y), col in zip(((40, 40), (120, 40), (40, 120), (360, 180), (440, 180), (440, 260), (360, 260), (200, 260)), ("blue", "blue", "blue", "red", "red", "red", "yellow", "green")):
+        put(c, fit(img(f"td/paint/tile_{col}.png"), h=80), x, y, shadow=False)
+    put(c, fit(img("td/paint/splat_green.png"), h=90), 300, 90)
+    put(c, fit(img("td/paint/roller.png"), h=100), 230, 150, -20)
+    save(c, "color-rush")
+
+    for name, item in (("sumo-push", None), ("bomb-tag", "bomb")):
+        c = Image.new("RGBA", (W, H), (0, 0, 0, 255))
+        sky = cover("assets/bg.jpg", 0.6).filter(ImageFilter.GaussianBlur(3))
+        c.alpha_composite(sky)
+        put(c, fit(img("td/sumo/arena.png"), h=280), 240, 150)
+        put(c, char_top("bolt", 70), 200, 150, 60)
+        put(c, char_top("ray", 70), 290, 140, -120)
+        if item:
+            put(c, fit(img("td/sumo/bomb.png"), h=80), 300, 110, 15)
+        save(c, name)
+
+
+if __name__ == "__main__":
+    main()

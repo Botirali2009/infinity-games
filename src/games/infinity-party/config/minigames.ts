@@ -1,6 +1,15 @@
-/** Olti mini-o'yin. `status` faqat haqiqiy holatni ko'rsatadi: tayyor bo'lmagani "planned". */
+/** Mini-o'yinlar ro'yxati. `status` faqat haqiqiy holatni ko'rsatadi: tayyor bo'lmagani "planned". */
 
-export type MiniGameId = "crazy-run" | "mini-football" | "micro-rally" | "color-rush" | "chicken-catch" | "bounce-arena";
+export type MiniGameId =
+  | "crazy-run"
+  | "bounce-arena"
+  | "chicken-catch"
+  | "tank-battle"
+  | "mini-football"
+  | "micro-rally"
+  | "color-rush"
+  | "sumo-push"
+  | "bomb-tag";
 export type View = "side" | "top-down";
 export type MiniGameStatus = "planned" | "in-progress" | "ready";
 
@@ -9,16 +18,22 @@ export interface MiniGameDef {
   order: number;
   title: string;
   view: View;
+  /** bitta qurilmada nechta odam o'ynay oladi (qolgan joylarni botlar to'ldiradi) */
   players: { min: number; max: number };
   summary: string;
   status: MiniGameStatus;
 }
 
 export const MINI_GAMES: readonly MiniGameDef[] = [
-  { id: "crazy-run", order: 1, title: "CRAZY RUN", view: "side", players: { min: 1, max: 4 }, summary: "Platformali poyga: harakatlanuvchi platformalar, aylanuvchi bolg'alar, checkpoint va marra.", status: "ready" },
-  { id: "mini-football", order: 2, title: "MINI FOOTBALL", view: "top-down", players: { min: 2, max: 4 }, summary: "Tepadan ko'rinishdagi arkada futbol, 1v1 va 2v2.", status: "planned" },
-  { id: "micro-rally", order: 3, title: "MICRO RALLY", view: "top-down", players: { min: 1, max: 4 }, summary: "Tepadan ko'rinishdagi poyga: trassalar, aylanalar, marra.", status: "planned" },
-  { id: "color-rush", order: 4, title: "COLOR RUSH", view: "top-down", players: { min: 2, max: 4 }, summary: "Hudud egallash: eng katta maydonni bo'yagan yutadi.", status: "planned" },
-  { id: "chicken-catch", order: 5, title: "CHICKEN CATCH", view: "top-down", players: { min: 1, max: 4 }, summary: "Arenada tovuqlarni tutish, vaqtli raundlar.", status: "planned" },
-  { id: "bounce-arena", order: 6, title: "BOUNCE ARENA", view: "side", players: { min: 1, max: 4 }, summary: "Bitta ekranli arena: batutlar, tangalar, raqibning boshiga sakrash. 60 soniyada eng ko'p ball.", status: "ready" },
+  { id: "crazy-run", order: 1, title: "CRAZY RUN", view: "side", players: { min: 1, max: 2 }, summary: "Bolg'alar, tikanlar va harakatlanuvchi platformalar orqali marraga birinchi yet.", status: "ready" },
+  { id: "chicken-catch", order: 2, title: "CHICKEN CATCH", view: "top-down", players: { min: 1, max: 4 }, summary: "Tovuqlarni tutib o'z qo'rangga olib bor. Oltin tovuq 3 ball. Raqibni turtib tovuqlarini tushir.", status: "ready" },
+  { id: "tank-battle", order: 3, title: "TANK BATTLE", view: "top-down", players: { min: 1, max: 4 }, summary: "Devorlarni buz, bonus yig', oxirgi qolgan tank yutadi.", status: "ready" },
+  { id: "bounce-arena", order: 4, title: "BOUNCE ARENA", view: "side", players: { min: 1, max: 2 }, summary: "Batutlarda sakrab tanga yig'. Raqibning boshiga tushsang, u tanga yo'qotadi.", status: "ready" },
+  { id: "mini-football", order: 5, title: "MINI FOOTBALL", view: "side", players: { min: 1, max: 2 }, summary: "Bosh bilan futbol: 1v1 yoki 2v2.", status: "planned" },
+  { id: "micro-rally", order: 6, title: "MICRO RALLY", view: "top-down", players: { min: 1, max: 4 }, summary: "Tepadan ko'rinishdagi kart poygasi.", status: "planned" },
+  { id: "color-rush", order: 7, title: "COLOR RUSH", view: "top-down", players: { min: 1, max: 4 }, summary: "Yurgan joyingni o'z rangingga bo'ya, eng katta maydon yutadi.", status: "planned" },
+  { id: "sumo-push", order: 8, title: "SUMO PUSH", view: "top-down", players: { min: 1, max: 4 }, summary: "Raqiblarni orolchadan itarib tushir.", status: "planned" },
+  { id: "bomb-tag", order: 9, title: "BOMB TAG", view: "top-down", players: { min: 1, max: 4 }, summary: "Bombani boshqaga o'tkaz, portlaganda qo'lingda bo'lmasin.", status: "planned" },
 ] as const;
+
+export const getMiniGame = (id: MiniGameId) => MINI_GAMES.find((g) => g.id === id)!;

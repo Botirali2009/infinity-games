@@ -56,10 +56,7 @@ export class CrazyRunScene extends Phaser.Scene {
     this.buildLevel();
     this.buildRunners();
     this.buildHud();
-    this.input2 = new HumanInput(this, this.cfg.mode, () => this.onEsc(), {
-      p1: getCharacter(this.cfg.p1),
-      p2: getCharacter(this.cfg.p2),
-    });
+    this.input2 = new HumanInput(this, this.cfg, () => this.onEsc(), (this.cfg.mode === "duo" ? [this.cfg.p1, this.cfg.p2] : [this.cfg.p1]).map(getCharacter));
     pauseButton(this, 850, 44, () => (this.paused ? this.resume() : this.pause()));
     this.autoPause();
     countdown(this, () => {
@@ -461,6 +458,6 @@ export class CrazyRunScene extends Phaser.Scene {
   }
 
   private toMenu() {
-    this.scene.start("Menu", this.cfg);
+    this.scene.start("Setup", this.cfg);
   }
 }

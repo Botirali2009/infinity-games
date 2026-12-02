@@ -4,6 +4,9 @@ import { PreloadScene } from "../scenes/PreloadScene";
 import { MenuScene } from "../scenes/MenuScene";
 import { CrazyRunScene } from "../minigames/crazy-run/CrazyRunScene";
 import { BounceArenaScene } from "../minigames/bounce-arena/BounceArenaScene";
+import { ChickenCatchScene } from "../minigames/chicken-catch/ChickenCatchScene";
+import { TankBattleScene } from "../minigames/tank-battle/TankBattleScene";
+import { SetupScene } from "../scenes/SetupScene";
 
 /** Mantiqiy o'lcham: barcha sahnalar shu koordinatalarda chiziladi, Scale.FIT ekranga moslaydi. */
 export const GAME_WIDTH = 1280;
@@ -23,8 +26,8 @@ export function mount(parent: HTMLElement): () => void {
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     physics: { default: "arcade", arcade: { gravity: { x: 0, y: 1800 }, debug: false } },
     render: { antialias: true, pixelArt: false },
-    input: { keyboard: true, gamepad: false, activePointers: 4 },
-    scene: [BootScene, PreloadScene, MenuScene, CrazyRunScene, BounceArenaScene],
+    input: { keyboard: true, gamepad: false, activePointers: 5 },
+    scene: [BootScene, PreloadScene, MenuScene, SetupScene, CrazyRunScene, BounceArenaScene, ChickenCatchScene, TankBattleScene],
     banner: false,
   });
   return () => game.destroy(true);

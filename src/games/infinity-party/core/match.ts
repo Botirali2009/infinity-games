@@ -1,7 +1,7 @@
 import * as Phaser from "phaser";
 import type { CharacterDef, CharacterId } from "../config/characters";
 import { RIG_METRICS } from "../config/rig.generated";
-import { CONTROLS } from "../config/controls";
+import { CONTROLS, SLOT_KEYS } from "../config/controls";
 import type { MiniGameId } from "../config/minigames";
 import { button, FONT } from "../ui/button";
 import type { InputState } from "./Runner";
@@ -9,69 +9,136 @@ import type { InputState } from "./Runner";
 /** Har bir mini-o'yinga menyudan keladigan sozlama. */
 export interface MatchConfig {
   game: MiniGameId;
+  /** bitta qurilmadagi odamlar (1–4), har birining personaji; qolganlarini botlar to'ldiradi */
+  humans: CharacterId[];
+  /** yon ko'rinishli o'yinlar uchun qisqartmalar (humans dan hosil qilinadi) */
   mode: "solo" | "duo";
   p1: CharacterId;
   p2: CharacterId;
 }
 
+export function makeConfig(game: MiniGameId, humans: CharacterId[]): MatchConfig {
+  const p2 = humans[1] ?? CHARACTER_IDS.find((c) => c !== humans[0])!;
+  return { game, humans, mode: humans.length > 1 ? "duo" : "solo", p1: humans[0], p2 };
+}
+
+const CHARACTER_IDS: CharacterId[] = ["bolt", "ray", "blaze", "mint"];
+
 /** Mini-o'yin id → Phaser sahna kaliti */
 export const SCENE_OF: Partial<Record<MiniGameId, string>> = {
   "crazy-run": "CrazyRun",
   "bounce-arena": "BounceArena",
+  "chicken-catch": "ChickenCatch",
+  "tank-battle": "TankBattle",
 };
 
-/** Klaviatura va sensor kirishi: ikkala mini-o'yin bir xil qoidada o'qiydi. */
+/** Joystikdan keladigan holat: tugmalar va analog yo'nalish (-1..1). */
+export interface TouchState extends InputState {
+  ax: number;
+  ay: number;
+  active: boolean;
+}
+
+/** Tepadan ko'rinishli o'yinlar uchun kirish: yo'nalish vektori va harakat tugmasi. */
+export interface VecInput {
+  x: number;
+  y: number;
+  action: boolean;
+  /** sensorli boshqaruv (avtomatik o'q uzish va h.k. uchun) */
+  touch: boolean;
+}
+
+/** Joystiklarning uyi va zonasi: odamlar soniga qarab burchaklarga taqsimlanadi. */
+const LAYOUT: Record<number, { home: { x: number; y: number }; zone: (x: number, y: number) => boolean }[]> = {
+  1: [{ home: { x: 170, y: 560 }, zone: () => true }],
+  2: [
+    { home: { x: 170, y: 560 }, zone: (x) => x < 640 },
+    { home: { x: 1110, y: 560 }, zone: (x) => x >= 640 },
+  ],
+  4: [
+    { home: { x: 150, y: 590 }, zone: (x, y) => x < 640 && y >= 380 },
+    { home: { x: 1130, y: 590 }, zone: (x, y) => x >= 640 && y >= 380 },
+    { home: { x: 150, y: 200 }, zone: (x, y) => x < 640 && y < 380 },
+    { home: { x: 1130, y: 200 }, zone: (x, y) => x >= 640 && y < 380 },
+  ],
+};
+
+/** Klaviatura va sensor kirishi: barcha mini-o'yinlar bir xil qoidada o'qiydi. */
 export class HumanInput {
   private keys: Record<string, Phaser.Input.Keyboard.Key>;
-  private readonly touch: Record<1 | 2, InputState> = {
-    1: { left: false, right: false, jump: false },
-    2: { left: false, right: false, jump: false },
-  };
+  private readonly touch: TouchState[] = [0, 1, 2, 3].map(() => ({ left: false, right: false, jump: false, ax: 0, ay: 0, active: false }));
+  readonly isTouch: boolean;
 
   constructor(
     scene: Phaser.Scene,
-    private mode: MatchConfig["mode"],
+    private cfg: MatchConfig,
     onEsc: () => void,
-    defs: { p1: CharacterDef; p2: CharacterDef },
+    defs: CharacterDef[],
   ) {
     const kb = scene.input.keyboard!;
-    const names = [...new Set([...Object.values(CONTROLS.p1).flat(), ...Object.values(CONTROLS.p2).flat(), "ESC", "P"])];
-    this.keys = kb.addKeys(names.join(",")) as Record<string, Phaser.Input.Keyboard.Key>;
+    const names = new Set<string>(["ESC", "P"]);
+    for (const k of SLOT_KEYS) for (const list of Object.values(CONTROLS[k]) as string[][]) list.forEach((n) => names.add(n));
+    this.keys = kb.addKeys([...names].join(",")) as Record<string, Phaser.Input.Keyboard.Key>;
     kb.on("keydown-ESC", onEsc);
     kb.on("keydown-P", onEsc);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
-    if (scene.sys.game.device.input.touch) {
-      scene.input.addPointer(3);
-      if (mode === "duo") {
-        // har o'yinchiga o'z yarmi: P1 chapda, P2 o'ngda
-        new Joystick(scene, this.touch[1], defs.p1, { x: 170, y: 560 }, (x) => x < 640);
-        new Joystick(scene, this.touch[2], defs.p2, { x: 1110, y: 560 }, (x) => x >= 640);
-      } else {
-        new Joystick(scene, this.touch[1], defs.p1, { x: 170, y: 560 }, () => true);
-      }
+    this.isTouch = scene.sys.game.device.input.touch;
+    if (this.isTouch) {
+      scene.input.addPointer(4);
+      const n = defs.length;
+      const layout = n === 1 ? LAYOUT[1] : n === 2 ? LAYOUT[2] : LAYOUT[4];
+      defs.forEach((d, i) => new Joystick(scene, this.touch[i], d, layout[i].home, layout[i].zone));
     }
   }
 
-  read(slot: 1 | 2): InputState {
-    const down = (list: string[]) => list.some((k) => this.keys[k]?.isDown);
-    const p1 = CONTROLS.p1, p2 = CONTROLS.p2;
-    const t = this.touch[slot];
-    if (slot === 2) return { left: down(p2.left) || t.left, right: down(p2.right) || t.right, jump: down(p2.jump) || t.jump };
-    const extra = this.mode === "solo"; // yakka rejimda o'qlar ham ishlaydi
-    return {
-      left: down(p1.left) || (extra && down(p2.left)) || t.left,
-      right: down(p1.right) || (extra && down(p2.right)) || t.right,
-      jump: down(p1.jump) || (extra && down(p2.jump)) || t.jump,
-    };
+  private down(list: string[]) {
+    return list.some((k) => this.keys[k]?.isDown);
+  }
+
+  /** Yon ko'rinish: chap/o'ng/sakrash. slot 1..4 */
+  read(slot: number): InputState {
+    const c = CONTROLS[SLOT_KEYS[slot - 1]];
+    const t = this.touch[slot - 1];
+    let left = this.down(c.left) || t.left;
+    let right = this.down(c.right) || t.right;
+    let jump = this.down(c.jump) || t.jump;
+    if (slot === 1 && this.cfg.mode === "solo") {
+      // yakka rejimda o'qlar ham ishlaydi
+      const c2 = CONTROLS.p2;
+      left ||= this.down(c2.left);
+      right ||= this.down(c2.right);
+      jump ||= this.down(c2.jump);
+    }
+    return { left, right, jump };
+  }
+
+  /** Tepadan ko'rinish: normallashtirilgan yo'nalish. slot 1..4 */
+  vec(slot: number): VecInput {
+    const c = CONTROLS[SLOT_KEYS[slot - 1]];
+    const t = this.touch[slot - 1];
+    const solo = slot === 1 && this.cfg.humans.length === 1;
+    const any = (k: keyof typeof c) => this.down(c[k]) || (solo && this.down(CONTROLS.p2[k]));
+    let x = (any("right") ? 1 : 0) - (any("left") ? 1 : 0);
+    let y = (any("down") ? 1 : 0) - (any("up") ? 1 : 0);
+    if (t.active) {
+      x = t.ax;
+      y = t.ay;
+    }
+    const len = Math.hypot(x, y);
+    if (len > 1) {
+      x /= len;
+      y /= len;
+    }
+    return { x, y, action: any("action"), touch: this.isTouch };
   }
 }
 
 /**
- * Telefon joystigi: barmoq qo'yilgan joyda paydo bo'ladi. Chap/o'ng — yurish, yuqoriga tortish — sakrash.
- * Rangi va tutqichdagi yuz o'yinchining personajiniki.
+ * Telefon joystigi: barmoq qo'yilgan joyda paydo bo'ladi. Chap/o'ng — yurish, yuqoriga tortish — sakrash;
+ * tepadan ko'rinishli o'yinlarda analog yo'nalish. Rangi va tutqichdagi yuz o'yinchining personajiniki.
  */
 class Joystick {
-  private readonly R = 80;
+  private readonly R = 76;
   private base: Phaser.GameObjects.Container;
   private knob: Phaser.GameObjects.Container;
   private up: Phaser.GameObjects.Graphics;
@@ -80,10 +147,10 @@ class Joystick {
 
   constructor(
     private scene: Phaser.Scene,
-    private out: InputState,
+    private out: TouchState,
     def: CharacterDef,
     private home: { x: number; y: number },
-    private zone: (x: number) => boolean,
+    private zone: (x: number, y: number) => boolean,
   ) {
     this.center = { ...home };
     const tint = def.tint;
@@ -91,19 +158,19 @@ class Joystick {
 
     const ring = scene.add.circle(0, 0, R, 0x0b0620, 0.4).setStrokeStyle(6, tint, 0.95);
     const inner = scene.add.circle(0, 0, R - 20, tint, 0.14);
-    // yo'nalish belgilari (chizilgan uchburchaklar)
     const marks = scene.add.graphics();
     marks.fillStyle(0xffffff, 0.6);
     marks.fillTriangle(-R + 12, 0, -R + 26, -9, -R + 26, 9);
     marks.fillTriangle(R - 12, 0, R - 26, -9, R - 26, 9);
+    marks.fillTriangle(0, R - 12, -9, R - 26, 9, R - 26);
     this.up = scene.add.graphics();
     this.up.fillStyle(0xffffff, 0.85).fillTriangle(0, -R + 8, -11, -R + 24, 11, -R + 24);
     this.base = scene.add.container(home.x, home.y, [ring, inner, marks, this.up]);
 
-    const shadow = scene.add.circle(0, 6, 42, 0x000000, 0.3);
-    const ball = scene.add.circle(0, 0, 42, tint).setStrokeStyle(5, 0xffffff);
+    const shadow = scene.add.circle(0, 6, 40, 0x000000, 0.3);
+    const ball = scene.add.circle(0, 0, 40, tint).setStrokeStyle(5, 0xffffff);
     const m = RIG_METRICS[def.id].body;
-    const face = scene.add.image(0, 2, `${def.id}-body`).setOrigin(m.cx / m.w, m.cy / m.h).setScale(30 / m.r);
+    const face = scene.add.image(0, 2, `${def.id}-body`).setOrigin(m.cx / m.w, m.cy / m.h).setScale(28 / m.r);
     const shine = scene.add.circle(-13, -15, 11, 0xffffff, 0.35);
     this.knob = scene.add.container(home.x, home.y, [shadow, ball, face, shine]);
 
@@ -123,12 +190,13 @@ class Joystick {
   }
 
   private onDown(p: Phaser.Input.Pointer) {
-    if (this.scene.data?.get("uiOpen") || this.id !== null || p.y < 110 || !this.zone(p.x)) return;
+    if (this.scene.data?.get("uiOpen") || this.id !== null || p.y < 80 || !this.zone(p.x, p.y)) return;
     this.id = p.id;
     const R = this.R;
-    this.center = { x: Phaser.Math.Clamp(p.x, R + 10, 1270 - R), y: Phaser.Math.Clamp(p.y, 200, 710 - R) };
+    this.center = { x: Phaser.Math.Clamp(p.x, R + 10, 1270 - R), y: Phaser.Math.Clamp(p.y, R + 70, 710 - R) };
     this.base.setPosition(this.center.x, this.center.y).setAlpha(1);
     this.knob.setPosition(this.center.x, this.center.y).setAlpha(1);
+    this.out.active = true;
     this.onMove(p);
   }
 
@@ -139,6 +207,10 @@ class Joystick {
     const k = len > this.R ? this.R / len : 1;
     this.knob.setPosition(this.center.x + dx * k, this.center.y + dy * k);
     const nx = (dx * k) / this.R, ny = (dy * k) / this.R;
+    // o'lik zona: kichik qimirlash hisobga olinmaydi
+    const dead = Math.hypot(nx, ny) < 0.18;
+    this.out.ax = dead ? 0 : nx;
+    this.out.ay = dead ? 0 : ny;
     this.out.left = nx < -0.28;
     this.out.right = nx > 0.28;
     this.out.jump = ny < -0.5;
@@ -149,13 +221,15 @@ class Joystick {
     if (p.id !== this.id) return;
     this.id = null;
     this.out.left = this.out.right = this.out.jump = false;
+    this.out.ax = this.out.ay = 0;
+    this.out.active = false;
     this.idle();
   }
 
   private idle() {
     this.center = { ...this.home };
-    this.base.setPosition(this.home.x, this.home.y).setAlpha(0.6);
-    this.knob.setPosition(this.home.x, this.home.y).setAlpha(0.75);
+    this.base.setPosition(this.home.x, this.home.y).setAlpha(0.55);
+    this.knob.setPosition(this.home.x, this.home.y).setAlpha(0.7);
     this.up.setAlpha(0.6);
   }
 }
@@ -205,7 +279,7 @@ export function countdown(scene: Phaser.Scene, onGo: () => void) {
 
 export interface ResultRow {
   def: CharacterDef;
-  human: 0 | 1 | 2;
+  human: number;
   detail: string;
 }
 

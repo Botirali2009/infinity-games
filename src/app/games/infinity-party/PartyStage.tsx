@@ -98,7 +98,7 @@ export default function PartyStage() {
           <button className="btn" onClick={goBack}><Icon name="back" /> Orqaga</button>
           <div>
             <div className="ttl">Infinity Party</div>
-            <div className="muted" style={{ fontSize: 13, fontWeight: 600 }}>Crazy Run · Bounce Arena · 1–2 o‘yinchi</div>
+            <div className="muted" style={{ fontSize: 13, fontWeight: 600 }}>4 mini-o‘yin · 1–4 o‘yinchi</div>
           </div>
         </div>
         <div className="row">
@@ -141,7 +141,8 @@ export default function PartyStage() {
           <h3>Boshqaruv</h3>
           <p><b>1-o&apos;yinchi:</b> A / D yurish, W yoki Space sakrash</p>
           <p><b>2-o&apos;yinchi:</b> ← / → yurish, ↑ yoki Enter sakrash</p>
-          <p><b>Telefon:</b> joystik: chapga/o&apos;ngga yurish, yuqoriga tortish sakrash. 2 kishida har biriga alohida joystik.</p>
+          <p><b>Tepadan ko&apos;rinishli o&apos;yinlar:</b> P1 WASD + Space, P2 o&apos;qlar + Enter, P3 IJKL + U, P4 Num 8456 + Num0</p>
+          <p><b>Telefon:</b> har bir o&apos;yinchiga o&apos;z burchagida joystik (4 kishigacha bitta ekranda)</p>
           <p><b>Pauza:</b> o&apos;yindagi pauza tugmasi, Esc yoki P</p>
         </div>
         <div>

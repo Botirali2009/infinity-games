@@ -1,0 +1,117 @@
+import * as Phaser from "phaser";
+import { CHARACTERS, getCharacter, type CharacterDef } from "../config/characters";
+import { countdown, HumanInput, pauseButton, showPause, showResults, type MatchConfig, type ResultRow } from "./match";
+
+/** Bitta o'yinchi joyi: odam (slot 1..4) yoki bot (slot 0). */
+export interface Seat {
+  index: number;
+  def: CharacterDef;
+  human: number;
+}
+
+/**
+ * Tepadan ko'rinishli mini-o'yinlar uchun umumiy asos:
+ * o'yin soati (pauzada to'xtaydi), pauza, 3-2-1, natijalar, o'yinchi joylari.
+ */
+export abstract class MatchScene extends Phaser.Scene {
+  protected cfg!: MatchConfig;
+  protected input2!: HumanInput;
+  protected clock = 0;
+  protected running = false;
+  protected ended = false;
+  protected paused = false;
+  protected startAt = 0;
+  private pauseUi?: Phaser.GameObjects.Container;
+
+  constructor(key: string) {
+    super({ key, physics: { arcade: { gravity: { x: 0, y: 0 } } } });
+  }
+
+  init(data: MatchConfig) {
+    this.cfg = data;
+    this.clock = 0;
+    this.running = false;
+    this.ended = false;
+    this.paused = false;
+    this.pauseUi = undefined;
+  }
+
+  /** 4 ta joy: avval odamlar, keyin bo'sh personajlar botlarga. */
+  protected seats(total = 4): Seat[] {
+    const humans = this.cfg.humans.map((id, i) => ({ index: i, def: getCharacter(id), human: i + 1 }));
+    const taken = new Set(this.cfg.humans);
+    const bots = CHARACTERS.filter((c) => !taken.has(c.id))
+      .slice(0, Math.max(0, total - humans.length))
+      .map((def, k) => ({ index: humans.length + k, def, human: 0 }));
+    return [...humans, ...bots];
+  }
+
+  protected setupMatch(pause: { x: number; y: number }) {
+    this.data.set("uiOpen", false);
+    this.input2 = new HumanInput(this, this.cfg, () => this.onEsc(), this.cfg.humans.map(getCharacter));
+    pauseButton(this, pause.x, pause.y, () => (this.paused ? this.resume() : this.pause()));
+    const h = () => this.running && this.pause();
+    this.game.events.on(Phaser.Core.Events.HIDDEN, h);
+    this.game.events.on(Phaser.Core.Events.BLUR, h);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.game.events.off(Phaser.Core.Events.HIDDEN, h);
+      this.game.events.off(Phaser.Core.Events.BLUR, h);
+    });
+    countdown(this, () => {
+      this.running = true;
+      this.startAt = this.clock;
+      this.onGo();
+    });
+  }
+
+  /** START! dan keyin chaqiriladi. */
+  protected onGo() {}
+
+  /** Kadr boshida: o'yin soati. Pauzada null. */
+  protected tick(deltaMs: number): number | null {
+    if (this.paused) return null;
+    this.clock += Math.min(deltaMs, 50);
+    return this.clock;
+  }
+
+  protected elapsed() {
+    return this.running ? this.clock - this.startAt : 0;
+  }
+
+  protected finish(rows: ResultRow[]) {
+    if (this.ended) return;
+    this.ended = true;
+    showResults(this, rows, this.cfg.humans.length > 1 ? "duo" : "solo", () => this.scene.restart(this.cfg), () => this.toMenu());
+  }
+
+  protected onEsc() {
+    if (this.ended) this.toMenu();
+    else if (this.paused) this.resume();
+    else this.pause();
+  }
+
+  protected pause() {
+    if (this.paused || this.ended) return;
+    this.paused = true;
+    this.physics.world.pause();
+    this.time.paused = true;
+    this.tweens.pauseAll();
+    this.data.set("uiOpen", true);
+    this.pauseUi = showPause(this, { resume: () => this.resume(), restart: () => this.scene.restart(this.cfg), menu: () => this.toMenu() });
+  }
+
+  protected resume() {
+    if (!this.paused) return;
+    this.paused = false;
+    this.physics.world.resume();
+    this.time.paused = false;
+    this.tweens.resumeAll();
+    this.data.set("uiOpen", false);
+    this.pauseUi?.destroy();
+    this.pauseUi = undefined;
+  }
+
+  protected toMenu() {
+    this.scene.start("Setup", this.cfg);
+  }
+}

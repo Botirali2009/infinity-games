@@ -88,10 +88,7 @@ export class BounceArenaScene extends Phaser.Scene {
     const solids = this.buildSolids();
     this.buildPlayers(solids);
     this.buildHud();
-    this.human = new HumanInput(this, this.cfg.mode, () => this.onEsc(), {
-      p1: getCharacter(this.cfg.p1),
-      p2: getCharacter(this.cfg.p2),
-    });
+    this.human = new HumanInput(this, this.cfg, () => this.onEsc(), (this.cfg.mode === "duo" ? [this.cfg.p1, this.cfg.p2] : [this.cfg.p1]).map(getCharacter));
     pauseButton(this, 968, 40, () => (this.paused ? this.resume() : this.pause()));
     this.autoPause();
     for (let i = 0; i < COINS_ON_FIELD; i++) this.spawnCoin();
@@ -329,7 +326,7 @@ export class BounceArenaScene extends Phaser.Scene {
   }
 
   private toMenu() {
-    this.scene.start("Menu", this.cfg);
+    this.scene.start("Setup", this.cfg);
   }
 }
 
