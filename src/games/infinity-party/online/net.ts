@@ -1,0 +1,281 @@
+"use client";
+
+/**
+ * Onlayn server bilan aloqa: shaxs, do'stlar, takliflar va xona.
+ * React bilan useSyncExternalStore orqali ulanadi (useNet).
+ * socket.io-client faqat kerak bo'lganda yuklanadi.
+ */
+import { useSyncExternalStore } from "react";
+import type { Socket } from "socket.io-client";
+import type { CharacterId } from "../config/characters";
+import type { MiniGameId } from "../config/minigames";
+
+export type Difficulty = "easy" | "medium" | "hard";
+export type FriendStatus = "online" | "room" | "playing" | "offline";
+
+export interface Friend {
+  uid: string;
+  name: string;
+  status: FriendStatus;
+  room?: string | null;
+}
+export interface Person {
+  uid: string;
+  name: string;
+}
+export interface LobbyPlayer {
+  id: string;
+  uid: string;
+  name: string;
+  character: CharacterId;
+  ready: boolean;
+  slot: number;
+}
+export interface LobbyState {
+  code: string;
+  hostId: string;
+  game: MiniGameId;
+  difficulty: Difficulty;
+  phase: "lobby" | "playing";
+  maxPlayers: number;
+  players: LobbyPlayer[];
+}
+export interface Invite {
+  from: { uid: string; name: string; character: CharacterId };
+  code: string;
+  game: MiniGameId;
+  players: number;
+  expiresAt: number;
+}
+export interface Emote {
+  id: string;
+  e: number;
+  at: number;
+}
+
+export interface NetState {
+  status: "idle" | "connecting" | "online" | "offline";
+  me: Person | null;
+  friends: Friend[];
+  incoming: Person[];
+  outgoing: Person[];
+  room: LobbyState | null;
+  /** shu brauzerning xonadagi id'si (socket id) */
+  you: string | null;
+  invites: Invite[];
+  emotes: Emote[];
+  notices: { id: number; text: string; tone: "info" | "ok" | "bad" }[];
+  match: { seed: number; game: MiniGameId; difficulty: Difficulty } | null;
+}
+
+const IDLE: NetState = { status: "idle", me: null, friends: [], incoming: [], outgoing: [], room: null, you: null, invites: [], emotes: [], notices: [], match: null };
+let state: NetState = IDLE;
+const listeners = new Set<() => void>();
+let socket: Socket | null = null;
+let connecting: Promise<Socket | null> | null = null;
+let noticeId = 1;
+
+function set(patch: Partial<NetState>) {
+  state = { ...state, ...patch };
+  listeners.forEach((l) => l());
+}
+
+export function notice(text: string, tone: "info" | "ok" | "bad" = "info") {
+  const id = noticeId++;
+  set({ notices: [...state.notices, { id, text, tone }].slice(-4) });
+  setTimeout(() => set({ notices: state.notices.filter((n) => n.id !== id) }), 3800);
+}
+
+/* ---------- shaxs (brauzerda saqlanadi) ---------- */
+
+const LS = { uid: "ig_uid", token: "ig_token", name: "ig_name" };
+const read = (k: string) => {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+};
+const write = (k: string, v: string) => {
+  try {
+    localStorage.setItem(k, v);
+  } catch {
+    /* saqlanmasa ham ishlaydi */
+  }
+};
+function token() {
+  let t = read(LS.token);
+  if (!t || t.length < 24) {
+    const b = new Uint8Array(24);
+    crypto.getRandomValues(b);
+    t = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+    write(LS.token, t);
+  }
+  return t;
+}
+export const hasIdentity = () => !!read(LS.token);
+export const savedName = () => read(LS.name) ?? "";
+
+export function serverUrl() {
+  return process.env.NEXT_PUBLIC_PARTY_SERVER_URL || (typeof window !== "undefined" ? window.location.origin : "");
+}
+
+/* ---------- ulanish ---------- */
+
+export function connect(opts: { quiet?: boolean } = {}): Promise<Socket | null> {
+  if (socket?.connected) return Promise.resolve(socket);
+  if (connecting) return connecting;
+  set({ status: "connecting" });
+  connecting = import("socket.io-client").then(({ io }) => {
+    const s = io(serverUrl(), {
+      transports: ["websocket", "polling"],
+      auth: { uid: read(LS.uid) ?? undefined, token: token(), name: savedName() },
+      reconnectionAttempts: opts.quiet ? 6 : Infinity,
+      reconnectionDelayMax: 8000,
+      timeout: 8000,
+    });
+    socket = s;
+    bind(s);
+    return new Promise<Socket | null>((resolve) => {
+      s.once("session", () => resolve(s));
+      s.once("connect_error", () => {
+        set({ status: "offline" });
+        resolve(null);
+      });
+    });
+  });
+  return connecting.finally(() => (connecting = null));
+}
+
+export function disconnect() {
+  socket?.disconnect();
+  socket = null;
+  set({ ...IDLE, status: "idle" });
+}
+
+function bind(s: Socket) {
+  s.on("connect", () => set({ status: "online" }));
+  s.on("disconnect", () => set({ status: "offline", room: null, you: null, match: null }));
+  s.io.on("reconnect_failed", () => set({ status: "offline" }));
+  s.on("session", (p: { uid: string; name: string; friends: Friend[]; incoming: Person[]; outgoing: Person[] }) => {
+    write(LS.uid, p.uid);
+    write(LS.name, p.name);
+    set({ status: "online", me: { uid: p.uid, name: p.name }, friends: p.friends, incoming: p.incoming, outgoing: p.outgoing });
+  });
+  s.on("friends:update", (p: { friends: Friend[]; incoming: Person[]; outgoing: Person[] }) => set({ friends: p.friends, incoming: p.incoming, outgoing: p.outgoing }));
+  s.on("friend:request", (p: Person) => notice(`${p.name} do'stlik so'rovi yubordi`));
+  s.on("friend:accepted", (p: Person) => notice(`${p.name} endi do'stingiz`, "ok"));
+  s.on("invite", (inv: Invite) => {
+    set({ invites: [...state.invites.filter((x) => x.from.uid !== inv.from.uid), inv] });
+    setTimeout(() => set({ invites: state.invites.filter((x) => x !== inv) }), Math.max(1000, inv.expiresAt - Date.now()));
+  });
+  s.on("invite:declined", (p: Person) => notice(`${p.name} taklifni rad etdi`, "bad"));
+  s.on("room:state", (room: LobbyState) => {
+    if (room.players.some((p) => p.id === s.id)) set({ room, you: s.id ?? null, match: room.phase === "lobby" ? null : state.match });
+  });
+  s.on("room:kicked", () => {
+    set({ room: null, match: null });
+    notice("Siz xonadan chiqarildingiz", "bad");
+  });
+  s.on("room:closed", () => {
+    set({ room: null, match: null });
+    notice("Xona yopildi", "bad");
+  });
+  s.on("player:emote", (p: { id: string; e: number }) => {
+    const em = { ...p, at: Date.now() };
+    set({ emotes: [...state.emotes.filter((x) => x.id !== p.id), em] });
+    setTimeout(() => set({ emotes: state.emotes.filter((x) => x !== em) }), 2600);
+  });
+  s.on("match:start", (p: { seed: number; game: MiniGameId; difficulty: Difficulty }) => set({ match: { seed: p.seed, game: p.game, difficulty: p.difficulty } }));
+  s.on("match:aborted", () => {
+    set({ match: null });
+    notice("Xona egasi chiqib ketdi, o'yin to'xtadi", "bad");
+  });
+}
+
+type Ack = { ok: boolean; error?: string; [k: string]: unknown };
+async function call(ev: string, payload: unknown = {}): Promise<Ack> {
+  const s = await connect();
+  if (!s) return { ok: false, error: "OFFLINE" };
+  return new Promise((resolve) => {
+    const t = setTimeout(() => resolve({ ok: false, error: "TIMEOUT" }), 6000);
+    s.emit(ev, payload, (r: Ack) => {
+      clearTimeout(t);
+      resolve(r ?? { ok: true });
+    });
+  });
+}
+const fire = (ev: string, payload: unknown = {}) => socket?.emit(ev, payload);
+
+export const ERRORS: Record<string, string> = {
+  NOT_FOUND: "Bunday kod topilmadi",
+  FULL: "Xona to'la",
+  STARTED: "O'yin allaqachon boshlangan",
+  FULL_SERVER: "Server band, birozdan keyin urinib ko'ring",
+  OFFLINE: "Serverga ulanib bo'lmadi",
+  TIMEOUT: "Server javob bermadi",
+  SELF: "Bu o'zingizning kodingiz",
+  ALREADY: "Allaqachon do'stingiz",
+  LIMIT: "Ro'yxat to'lgan",
+  NOT_FRIEND: "Faqat do'stlarni chaqirish mumkin",
+  NO_ROOM: "Avval xona yarating",
+  IN_ROOM: "U allaqachon xonada",
+  RATE: "Juda tez: biroz kuting",
+  ALONE: "Kamida 2 o'yinchi kerak",
+  NOT_READY: "Hamma tayyor emas",
+  NOT_HOST: "Faqat xona egasi boshlaydi",
+};
+export const errText = (e?: string) => (e && ERRORS[e]) || "Xato yuz berdi";
+
+/* ---------- amallar ---------- */
+
+export const net = {
+  async setName(name: string) {
+    write(LS.name, name);
+    const r = await call("profile:name", { name });
+    if (r.ok && state.me) set({ me: { ...state.me, name: String(r.name) } });
+    return r;
+  },
+  addFriend: (code: string) => call("friend:add", { code }),
+  accept: (uid: string) => call("friend:accept", { uid }),
+  decline: (uid: string) => call("friend:decline", { uid }),
+  remove: (uid: string) => call("friend:remove", { uid }),
+  invite: (uid: string) => call("invite:send", { uid }),
+  dismissInvite(inv: Invite, tellSender = true) {
+    set({ invites: state.invites.filter((x) => x !== inv) });
+    if (tellSender) fire("invite:decline", { from: inv.from.uid });
+  },
+  async create(opts: { game: MiniGameId; difficulty: Difficulty; character: CharacterId }) {
+    const r = await call("room:create", opts);
+    if (r.ok) set({ room: r.state as LobbyState, you: String(r.you), match: null });
+    return r;
+  },
+  async join(code: string, character?: CharacterId) {
+    const r = await call("room:join", { code, character });
+    if (r.ok) set({ room: r.state as LobbyState, you: String(r.you), match: null, invites: state.invites.filter((x) => x.code !== code) });
+    return r;
+  },
+  leave() {
+    fire("room:leave");
+    set({ room: null, match: null });
+  },
+  character: (character: CharacterId) => fire("player:character", { character }),
+  ready: (ready: boolean) => fire("player:ready", { ready }),
+  game: (game: MiniGameId, difficulty?: Difficulty) => fire("host:game", { game, difficulty }),
+  start: () => call("host:start"),
+  end() {
+    fire("host:end");
+    set({ match: null });
+  },
+  kick: (id: string) => fire("room:kick", { id }),
+  emote: (e: number) => fire("player:emote", { e }),
+  clearMatch: () => set({ match: null }),
+};
+
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+export function useNet() {
+  return useSyncExternalStore(subscribe, () => state, () => IDLE);
+}
