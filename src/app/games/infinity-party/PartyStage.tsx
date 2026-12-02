@@ -132,8 +132,8 @@ export default function PartyStage() {
           </div>
         )}
         <div className={`stage-ctl ${isFs ? "on" : ""}`}>
-          <button className="sbtn" onClick={goBack} aria-label="O'yindan chiqish"><Icon name="x" /> <span>Chiqish</span></button>
-          <button className="sbtn" onClick={fullscreen} aria-label="To'liq ekrandan chiqish"><Icon name="expand" /> <span>Kichraytirish</span></button>
+          <button className="sbtn" onClick={fullscreen} aria-label="To'liq ekrandan chiqish" title="Kichraytirish"><Icon name="shrink" /></button>
+          <button className="sbtn" onClick={goBack} aria-label="O'yindan chiqish" title="Chiqish"><Icon name="x" /></button>
         </div>
       </div>
       <section className="party-info">
@@ -141,7 +141,8 @@ export default function PartyStage() {
           <h3>Boshqaruv</h3>
           <p><b>1-o&apos;yinchi:</b> A / D yurish, W yoki Space sakrash</p>
           <p><b>2-o&apos;yinchi:</b> ← / → yurish, ↑ yoki Enter sakrash</p>
-          <p><b>Telefon:</b> ekrandagi ◀ ▶ ▲ tugmalari · <b>Esc</b> menyuga qaytish</p>
+          <p><b>Telefon:</b> joystik: chapga/o&apos;ngga yurish, yuqoriga tortish sakrash. 2 kishida har biriga alohida joystik.</p>
+          <p><b>Pauza:</b> o&apos;yindagi pauza tugmasi, Esc yoki P</p>
         </div>
         <div>
           <h3 className="party-h">Konsept rasmlar</h3>

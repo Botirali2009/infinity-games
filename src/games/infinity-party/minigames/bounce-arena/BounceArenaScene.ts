@@ -88,8 +88,11 @@ export class BounceArenaScene extends Phaser.Scene {
     const solids = this.buildSolids();
     this.buildPlayers(solids);
     this.buildHud();
-    this.human = new HumanInput(this, this.cfg.mode, () => this.onEsc(), getCharacter(this.cfg.p1));
-    pauseButton(this, 1100, 40, () => (this.paused ? this.resume() : this.pause()));
+    this.human = new HumanInput(this, this.cfg.mode, () => this.onEsc(), {
+      p1: getCharacter(this.cfg.p1),
+      p2: getCharacter(this.cfg.p2),
+    });
+    pauseButton(this, 968, 40, () => (this.paused ? this.resume() : this.pause()));
     this.autoPause();
     for (let i = 0; i < COINS_ON_FIELD; i++) this.spawnCoin();
     countdown(this, () => {
@@ -164,15 +167,15 @@ export class BounceArenaScene extends Phaser.Scene {
   private buildHud() {
     const n = this.players.length;
     const scores = this.players.map((p, i) => {
-      const x = 640 + (i - (n - 1) / 2) * 170;
-      this.add.rectangle(x, 40, 150, 52, 0x1a1033, 0.88).setStrokeStyle(3, p.runner.def.tint).setDepth(100);
+      const x = 640 + (i - (n - 1) / 2) * 150;
+      this.add.rectangle(x, 40, 136, 52, 0x1a1033, 0.88).setStrokeStyle(3, p.runner.def.tint).setDepth(100);
       const m = RIG_METRICS[p.runner.def.id].body;
       this.add.image(x - 46, 40, `${p.runner.def.id}-body`).setOrigin(m.cx / m.w, m.cy / m.h).setScale(18 / m.r).setDepth(101);
       this.add.text(x - 20, 28, p.human ? `P${p.human}` : p.runner.def.name, { fontFamily: FONT, fontSize: "12px", fontStyle: "900", color: p.runner.def.color }).setDepth(101);
       return this.add.text(x - 20, 40, "0", { fontFamily: FONT, fontSize: "24px", fontStyle: "900", color: "#ffffff" }).setDepth(101);
     });
-    this.add.rectangle(1256, 18, 120, 44, 0x1a1033, 0.88).setOrigin(1, 0).setStrokeStyle(3, 0x9b5cff).setDepth(100);
-    const timer = this.add.text(1196, 40, "1:00", { fontFamily: FONT, fontSize: "26px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5).setDepth(101);
+    this.add.rectangle(1110, 18, 110, 44, 0x1a1033, 0.88).setOrigin(1, 0).setStrokeStyle(3, 0x9b5cff).setDepth(100);
+    const timer = this.add.text(1055, 40, "1:00", { fontFamily: FONT, fontSize: "26px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5).setDepth(101);
     this.add.text(24, 26, "BOUNCE ARENA", { fontFamily: FONT, fontSize: "22px", fontStyle: "900", color: "#ffffff", stroke: "#3d2280", strokeThickness: 6 }).setDepth(100);
     this.hud = { timer, scores };
   }

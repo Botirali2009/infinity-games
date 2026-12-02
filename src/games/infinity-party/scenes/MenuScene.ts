@@ -17,6 +17,9 @@ export class MenuScene extends Phaser.Scene {
   private modeBtns!: Record<MatchConfig["mode"], Phaser.GameObjects.Rectangle>;
   private hint!: Phaser.GameObjects.Text;
   private selGame: MiniGameId = "crazy-run";
+  /** Sensorli ekranda kartani bosganda kim tanlayotgani (2 kishilik rejim). */
+  private active: Slot = "p1";
+  private touch = false;
   private gameTiles: { id: MiniGameId; bg: Phaser.GameObjects.Rectangle; title: Phaser.GameObjects.Text; sub: Phaser.GameObjects.Text }[] = [];
 
   constructor() {
@@ -34,6 +37,8 @@ export class MenuScene extends Phaser.Scene {
   }
 
   create() {
+    this.touch = this.sys.game.device.input.touch;
+    this.active = "p1";
     const bg = this.add.image(640, 360, "poster");
     bg.setScale(Math.max(1280 / bg.width, 720 / bg.height)).setAlpha(0.45);
     this.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.55).setOrigin(0);
@@ -85,12 +90,19 @@ export class MenuScene extends Phaser.Scene {
       const name = this.add.text(0, 76, c.name, { fontFamily: FONT, fontSize: "22px", fontStyle: "900", color: c.color }).setOrigin(0.5);
       card.add([bg, glow, img, name]);
       card.setData("bg", bg);
-      bg.setInteractive({ useHandCursor: true }).on("pointerup", () => this.pick("p1", i));
+      bg.setInteractive({ useHandCursor: true }).on("pointerup", () => this.tapCard(i));
       this.cards.push(card);
     });
     const tag = (label: string, color: string) =>
       this.add.text(0, 0, label, { fontFamily: FONT, fontSize: "18px", fontStyle: "900", color: "#ffffff", backgroundColor: color, padding: { x: 8, y: 3 } }).setOrigin(0.5).setDepth(5);
     this.markers = { p1: tag("P1", "#1769ff"), p2: tag("P2", "#9b5cff") };
+    // markerni bosib kim tanlashini almashtirish mumkin
+    (["p1", "p2"] as const).forEach((k) =>
+      this.markers[k].setInteractive({ useHandCursor: true }).on("pointerup", () => {
+        this.active = k;
+        this.refresh();
+      }),
+    );
     this.hint = this.add.text(640, 452, "", { fontFamily: FONT, fontSize: "15px", fontStyle: "700", color: "#d8d4ff" }).setOrigin(0.5);
   }
 
@@ -133,11 +145,21 @@ export class MenuScene extends Phaser.Scene {
       this.modeBtns[k].setStrokeStyle(4, k === mode ? 0xffc93c : 0x5a33a8).setFillStyle(k === mode ? 0x3d2280 : 0x1a1033, 0.92),
     );
     if (mode === "duo" && this.picks.p2 === this.picks.p1) this.picks.p2 = (this.picks.p1 + 1) % CHARACTERS.length;
-    this.hint.setText(
-      mode === "solo"
-        ? "Tanlash: A / D yoki ← / →   ·   Yugurish: A D yoki ← →   ·   Sakrash: W, Space yoki ↑"
-        : "P1: A / D tanlaydi, W / Space sakraydi   ·   P2: ← / → tanlaydi, ↑ / Enter sakraydi",
-    );
+    if (mode === "solo") this.active = "p1";
+    this.refresh();
+  }
+
+  /** Kartani bosish: yakkada P1 tanlaydi; 2 kishida navbat bilan P1, keyin P2. */
+  private tapCard(i: number) {
+    if (this.mode !== "duo") return this.pick("p1", i);
+    const slot = this.active;
+    const other: Slot = slot === "p1" ? "p2" : "p1";
+    if (this.picks[other] === i) {
+      // boshqa o'yinchining kartasi: o'rin almashtiramiz
+      this.picks[other] = this.picks[slot];
+    }
+    this.picks[slot] = i;
+    this.active = other;
     this.refresh();
   }
 
@@ -169,6 +191,19 @@ export class MenuScene extends Phaser.Scene {
     this.markers.p1.setPosition(c1.x, c1.y - 112);
     const c2 = this.cards[this.picks.p2];
     this.markers.p2.setVisible(duo).setPosition(c2.x, c2.y - 112);
+    (["p1", "p2"] as const).forEach((k) => this.markers[k].setScale(duo && this.touch && this.active === k ? 1.25 : 1));
+    this.hint.setText(this.hintText());
+  }
+
+  private hintText() {
+    const duo = this.mode === "duo";
+    if (this.touch) {
+      if (!duo) return "Personajni bosib tanlang  ·  O'yinda joystik: chap/o'ng yurish, yuqoriga tortish sakrash";
+      return `${this.active === "p1" ? "P1" : "P2"} tanlayapti: kartani bosing  ·  O'yinda har biringizga alohida joystik`;
+    }
+    return duo
+      ? "P1: A / D tanlaydi, W / Space sakraydi   ·   P2: ← / → tanlaydi, ↑ / Enter sakraydi"
+      : "Tanlash: A / D yoki ← / →   ·   Yugurish: A D yoki ← →   ·   Sakrash: W, Space yoki ↑";
   }
 
   private start() {

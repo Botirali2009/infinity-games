@@ -23,13 +23,16 @@ export const SCENE_OF: Partial<Record<MiniGameId, string>> = {
 /** Klaviatura va sensor kirishi: ikkala mini-o'yin bir xil qoidada o'qiydi. */
 export class HumanInput {
   private keys: Record<string, Phaser.Input.Keyboard.Key>;
-  readonly touch: InputState = { left: false, right: false, jump: false };
+  private readonly touch: Record<1 | 2, InputState> = {
+    1: { left: false, right: false, jump: false },
+    2: { left: false, right: false, jump: false },
+  };
 
   constructor(
-    private scene: Phaser.Scene,
+    scene: Phaser.Scene,
     private mode: MatchConfig["mode"],
     onEsc: () => void,
-    p1Def: CharacterDef,
+    defs: { p1: CharacterDef; p2: CharacterDef },
   ) {
     const kb = scene.input.keyboard!;
     const names = [...new Set([...Object.values(CONTROLS.p1).flat(), ...Object.values(CONTROLS.p2).flat(), "ESC", "P"])];
@@ -37,107 +40,100 @@ export class HumanInput {
     kb.on("keydown-ESC", onEsc);
     kb.on("keydown-P", onEsc);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
-    if (scene.sys.game.device.input.touch) new Joystick(scene, this.touch, p1Def);
+    if (scene.sys.game.device.input.touch) {
+      scene.input.addPointer(3);
+      if (mode === "duo") {
+        // har o'yinchiga o'z yarmi: P1 chapda, P2 o'ngda
+        new Joystick(scene, this.touch[1], defs.p1, { x: 170, y: 560 }, (x) => x < 640);
+        new Joystick(scene, this.touch[2], defs.p2, { x: 1110, y: 560 }, (x) => x >= 640);
+      } else {
+        new Joystick(scene, this.touch[1], defs.p1, { x: 170, y: 560 }, () => true);
+      }
+    }
   }
 
   read(slot: 1 | 2): InputState {
     const down = (list: string[]) => list.some((k) => this.keys[k]?.isDown);
     const p1 = CONTROLS.p1, p2 = CONTROLS.p2;
-    if (slot === 2) return { left: down(p2.left), right: down(p2.right), jump: down(p2.jump) };
+    const t = this.touch[slot];
+    if (slot === 2) return { left: down(p2.left) || t.left, right: down(p2.right) || t.right, jump: down(p2.jump) || t.jump };
     const extra = this.mode === "solo"; // yakka rejimda o'qlar ham ishlaydi
     return {
-      left: down(p1.left) || (extra && down(p2.left)) || this.touch.left,
-      right: down(p1.right) || (extra && down(p2.right)) || this.touch.right,
-      jump: down(p1.jump) || (extra && down(p2.jump)) || this.touch.jump,
+      left: down(p1.left) || (extra && down(p2.left)) || t.left,
+      right: down(p1.right) || (extra && down(p2.right)) || t.right,
+      jump: down(p1.jump) || (extra && down(p2.jump)) || t.jump,
     };
   }
 }
 
 /**
- * Telefon boshqaruvi: chap tomonda "suzuvchi" joystik (barmoq qo'yilgan joyda paydo bo'ladi),
- * o'ngda sakrash tugmasi. Ikkalasi ham 1-o'yinchining rangida, tutqichda uning yuzi.
+ * Telefon joystigi: barmoq qo'yilgan joyda paydo bo'ladi. Chap/o'ng — yurish, yuqoriga tortish — sakrash.
+ * Rangi va tutqichdagi yuz o'yinchining personajiniki.
  */
 class Joystick {
-  private readonly R = 78;
-  private readonly home = { x: 170, y: 560 };
+  private readonly R = 80;
   private base: Phaser.GameObjects.Container;
   private knob: Phaser.GameObjects.Container;
-  private jumpBtn: Phaser.GameObjects.Container;
-  private stickId: number | null = null;
-  private jumpId: number | null = null;
-  private center = { ...this.home };
+  private up: Phaser.GameObjects.Graphics;
+  private id: number | null = null;
+  private center: { x: number; y: number };
 
-  constructor(private scene: Phaser.Scene, private out: InputState, def: CharacterDef) {
-    scene.input.addPointer(3);
+  constructor(
+    private scene: Phaser.Scene,
+    private out: InputState,
+    def: CharacterDef,
+    private home: { x: number; y: number },
+    private zone: (x: number) => boolean,
+  ) {
+    this.center = { ...home };
     const tint = def.tint;
-    const dark = Phaser.Display.Color.ValueToColor(tint).darken(35).color;
+    const R = this.R;
 
-    const ring = scene.add.circle(0, 0, this.R, 0x0b0620, 0.35).setStrokeStyle(6, tint, 0.9);
-    const inner = scene.add.circle(0, 0, this.R - 18, tint, 0.12);
-    const arrows = scene.add
-      .text(0, 0, "◀            ▶", { fontFamily: FONT, fontSize: "22px", fontStyle: "900", color: "#ffffff" })
-      .setOrigin(0.5)
-      .setAlpha(0.55);
-    this.base = scene.add.container(this.home.x, this.home.y, [ring, inner, arrows]);
+    const ring = scene.add.circle(0, 0, R, 0x0b0620, 0.4).setStrokeStyle(6, tint, 0.95);
+    const inner = scene.add.circle(0, 0, R - 20, tint, 0.14);
+    // yo'nalish belgilari (chizilgan uchburchaklar)
+    const marks = scene.add.graphics();
+    marks.fillStyle(0xffffff, 0.6);
+    marks.fillTriangle(-R + 12, 0, -R + 26, -9, -R + 26, 9);
+    marks.fillTriangle(R - 12, 0, R - 26, -9, R - 26, 9);
+    this.up = scene.add.graphics();
+    this.up.fillStyle(0xffffff, 0.85).fillTriangle(0, -R + 8, -11, -R + 24, 11, -R + 24);
+    this.base = scene.add.container(home.x, home.y, [ring, inner, marks, this.up]);
 
     const shadow = scene.add.circle(0, 6, 42, 0x000000, 0.3);
     const ball = scene.add.circle(0, 0, 42, tint).setStrokeStyle(5, 0xffffff);
-    const shine = scene.add.circle(-12, -14, 12, 0xffffff, 0.35);
     const m = RIG_METRICS[def.id].body;
     const face = scene.add.image(0, 2, `${def.id}-body`).setOrigin(m.cx / m.w, m.cy / m.h).setScale(30 / m.r);
-    this.knob = scene.add.container(this.home.x, this.home.y, [shadow, ball, face, shine]);
+    const shine = scene.add.circle(-13, -15, 11, 0xffffff, 0.35);
+    this.knob = scene.add.container(home.x, home.y, [shadow, ball, face, shine]);
 
-    const jx = 1150, jy = 575;
-    const jShadow = scene.add.circle(0, 7, 64, dark, 0.9);
-    const jBall = scene.add.circle(0, 0, 64, tint, 0.95).setStrokeStyle(6, 0xffffff);
-    const jShine = scene.add.ellipse(-16, -26, 48, 22, 0xffffff, 0.3);
-    const jIcon = scene.add.text(0, -4, "▲", { fontFamily: FONT, fontSize: "46px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5);
-    const jLabel = scene.add.text(0, 34, "SAKRASH", { fontFamily: FONT, fontSize: "12px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5);
-    this.jumpBtn = scene.add.container(jx, jy, [jShadow, jBall, jShine, jIcon, jLabel]);
-
-    for (const o of [this.base, this.knob, this.jumpBtn]) {
-      o.setScrollFactor(0, 0, true).setDepth(120);
-    }
+    for (const o of [this.base, this.knob]) o.setScrollFactor(0, 0, true).setDepth(120);
     this.idle();
 
-    scene.input.on("pointerdown", this.down, this);
-    scene.input.on("pointermove", this.move, this);
-    scene.input.on("pointerup", this.up, this);
-    scene.input.on("pointerupoutside", this.up, this);
+    scene.input.on("pointerdown", this.onDown, this);
+    scene.input.on("pointermove", this.onMove, this);
+    scene.input.on("pointerup", this.onUp, this);
+    scene.input.on("pointerupoutside", this.onUp, this);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      scene.input.off("pointerdown", this.down, this);
-      scene.input.off("pointermove", this.move, this);
-      scene.input.off("pointerup", this.up, this);
-      scene.input.off("pointerupoutside", this.up, this);
+      scene.input.off("pointerdown", this.onDown, this);
+      scene.input.off("pointermove", this.onMove, this);
+      scene.input.off("pointerup", this.onUp, this);
+      scene.input.off("pointerupoutside", this.onUp, this);
     });
   }
 
-  /** Pauza yoki natijalar oynasi ochiq bo'lsa boshqaruv ishlamaydi. */
-  private blocked() {
-    return !!this.scene.data?.get("uiOpen");
+  private onDown(p: Phaser.Input.Pointer) {
+    if (this.scene.data?.get("uiOpen") || this.id !== null || p.y < 110 || !this.zone(p.x)) return;
+    this.id = p.id;
+    const R = this.R;
+    this.center = { x: Phaser.Math.Clamp(p.x, R + 10, 1270 - R), y: Phaser.Math.Clamp(p.y, 200, 710 - R) };
+    this.base.setPosition(this.center.x, this.center.y).setAlpha(1);
+    this.knob.setPosition(this.center.x, this.center.y).setAlpha(1);
+    this.onMove(p);
   }
 
-  private down(p: Phaser.Input.Pointer) {
-    if (this.blocked()) return;
-    const inJump = Phaser.Math.Distance.Between(p.x, p.y, this.jumpBtn.x, this.jumpBtn.y) < 90;
-    if (inJump && this.jumpId === null) {
-      this.jumpId = p.id;
-      this.out.jump = true;
-      this.jumpBtn.setScale(0.9);
-      return;
-    }
-    // chap yarmi (yuqoridagi HUD'dan pastda) — joystik
-    if (this.stickId === null && p.x < 640 && p.y > 130) {
-      this.stickId = p.id;
-      this.center = { x: Phaser.Math.Clamp(p.x, this.R + 10, 600), y: Phaser.Math.Clamp(p.y, 200, 720 - this.R - 10) };
-      this.base.setPosition(this.center.x, this.center.y).setAlpha(1);
-      this.knob.setPosition(this.center.x, this.center.y).setAlpha(1);
-      this.move(p);
-    }
-  }
-
-  private move(p: Phaser.Input.Pointer) {
-    if (p.id !== this.stickId) return;
+  private onMove(p: Phaser.Input.Pointer) {
+    if (p.id !== this.id) return;
     const dx = p.x - this.center.x, dy = p.y - this.center.y;
     const len = Math.hypot(dx, dy);
     const k = len > this.R ? this.R / len : 1;
@@ -145,35 +141,22 @@ class Joystick {
     const nx = (dx * k) / this.R, ny = (dy * k) / this.R;
     this.out.left = nx < -0.28;
     this.out.right = nx > 0.28;
-    // tutqichni yuqoriga tortish ham sakratadi
-    this.stickJump = ny < -0.6;
-    this.syncJump();
+    this.out.jump = ny < -0.5;
+    this.up.setAlpha(this.out.jump ? 1 : 0.6);
   }
 
-  private stickJump = false;
-  private syncJump() {
-    this.out.jump = this.jumpId !== null || this.stickJump;
-  }
-
-  private up(p: Phaser.Input.Pointer) {
-    if (p.id === this.jumpId) {
-      this.jumpId = null;
-      this.jumpBtn.setScale(1);
-      this.syncJump();
-    }
-    if (p.id === this.stickId) {
-      this.stickId = null;
-      this.out.left = this.out.right = false;
-      this.stickJump = false;
-      this.syncJump();
-      this.idle();
-    }
+  private onUp(p: Phaser.Input.Pointer) {
+    if (p.id !== this.id) return;
+    this.id = null;
+    this.out.left = this.out.right = this.out.jump = false;
+    this.idle();
   }
 
   private idle() {
     this.center = { ...this.home };
     this.base.setPosition(this.home.x, this.home.y).setAlpha(0.6);
     this.knob.setPosition(this.home.x, this.home.y).setAlpha(0.75);
+    this.up.setAlpha(0.6);
   }
 }
 

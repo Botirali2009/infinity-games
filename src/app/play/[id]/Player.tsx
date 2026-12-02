@@ -128,8 +128,8 @@ export default function Player({ id }: { id: string }) {
             {!g.entry && <span className="tag stage-tl" style={{ background: "rgba(5,7,13,.6)" }}>Tez orada</span>}
             {/* To'liq ekranda: pastki burchakda chiqish tugmalari (o'yinning o'z menyusi tepada bo'ladi) */}
             <div className={`stage-ctl ${isFs ? "on" : ""}`}>
-              <button className="sbtn" onClick={goBack} aria-label="O'yindan chiqish"><Icon name="x" /> <span>Chiqish</span></button>
-              <button className="sbtn" onClick={fullscreen} aria-label={isFs ? "To'liq ekrandan chiqish" : "To'liq ekran"}><Icon name="expand" /> <span>{isFs ? "Kichraytirish" : "To'liq ekran"}</span></button>
+              <button className="sbtn" onClick={fullscreen} aria-label="To'liq ekrandan chiqish" title="Kichraytirish"><Icon name="shrink" /></button>
+              <button className="sbtn" onClick={goBack} aria-label="O'yindan chiqish" title="Chiqish"><Icon name="x" /></button>
             </div>
           </div>
           <div className="ad" style={{ minHeight: 90 }}>Reklama o&apos;rni · o&apos;yin maydonidan tashqarida</div>

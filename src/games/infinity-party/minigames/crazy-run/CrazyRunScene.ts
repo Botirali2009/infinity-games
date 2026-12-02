@@ -56,8 +56,11 @@ export class CrazyRunScene extends Phaser.Scene {
     this.buildLevel();
     this.buildRunners();
     this.buildHud();
-    this.input2 = new HumanInput(this, this.cfg.mode, () => this.onEsc(), getCharacter(this.cfg.p1));
-    pauseButton(this, 1070, 44, () => (this.paused ? this.resume() : this.pause()));
+    this.input2 = new HumanInput(this, this.cfg.mode, () => this.onEsc(), {
+      p1: getCharacter(this.cfg.p1),
+      p2: getCharacter(this.cfg.p2),
+    });
+    pauseButton(this, 850, 44, () => (this.paused ? this.resume() : this.pause()));
     this.autoPause();
     countdown(this, () => {
       this.running = true;
@@ -242,12 +245,17 @@ export class CrazyRunScene extends Phaser.Scene {
     const fix = <T extends Phaser.GameObjects.GameObject & { setScrollFactor: (n: number) => T; setDepth: (n: number) => T }>(o: T) => o.setScrollFactor(0).setDepth(d);
     fix(this.add.rectangle(24, 22, 230, 44, 0x1a1033, 0.85).setOrigin(0).setStrokeStyle(3, 0x9b5cff));
     fix(this.add.text(40, 44, "CRAZY RUN", { fontFamily: FONT, fontSize: "24px", fontStyle: "900", color: "#ffffff" }).setOrigin(0, 0.5));
-    const barX = 400, barW = 480;
+    const barX = 300, barW = 460;
     fix(this.add.rectangle(barX, 44, barW, 14, 0x1a1033, 0.7).setOrigin(0, 0.5).setStrokeStyle(3, 0xffffff));
-    fix(this.add.text(barX + barW + 14, 44, "🏁", { fontSize: "26px" }).setOrigin(0, 0.5));
+    // marra belgisi: chizilgan shashka bayroq
+    const flag = this.add.graphics();
+    flag.fillStyle(0xffffff).fillRect(0, -16, 3, 32);
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) flag.fillStyle((r + c) % 2 ? 0x1a1033 : 0xffffff).fillRect(3 + c * 6, -16 + r * 6, 6, 6);
+    flag.lineStyle(2, 0x1a1033).strokeRect(3, -16, 24, 18);
+    fix(flag.setPosition(barX + barW + 12, 44));
     const dots = this.entrants.map((e) => fix(this.add.circle(barX, 44, 10, e.runner.def.tint).setStrokeStyle(3, 0xffffff)));
-    fix(this.add.rectangle(1256, 22, 150, 44, 0x1a1033, 0.85).setOrigin(1, 0).setStrokeStyle(3, 0x9b5cff));
-    const timer = fix(this.add.text(1181, 44, "2:00", { fontFamily: FONT, fontSize: "26px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5));
+    fix(this.add.rectangle(1030, 22, 150, 44, 0x1a1033, 0.85).setOrigin(1, 0).setStrokeStyle(3, 0x9b5cff));
+    const timer = fix(this.add.text(955, 44, "2:00", { fontFamily: FONT, fontSize: "26px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5));
     const ranks = this.entrants.map((_, i) =>
       fix(this.add.text(30, 84 + i * 34, "", { fontFamily: FONT, fontSize: "18px", fontStyle: "800", color: "#ffffff", backgroundColor: "#1a1033cc", padding: { x: 10, y: 5 } })),
     );
