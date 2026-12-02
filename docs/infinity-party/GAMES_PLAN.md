@@ -29,15 +29,15 @@ Holat belgilari: **tayyor** · **assetsiz qilsa bo'ladi** (mavjud rasmlar/chizis
 ### Assetsiz qilsa bo'ladi
 | O'yin | G'oya | Ishlatiladigan narsa |
 |---|---|---|
-| Gold Rush | tanga va oltin yig'ish, bombalardan qochish (tepa) | tanga, yulduz, bomba |
+| Gold Rush (TAYYOR) | tanga va oltin yig'ish, bombalardan qochish (tepa) | tanga, yulduz, bomba |
 | Laser Trap (TAYYOR) | aylanuvchi lazerlar orolchada, tegsang chiqasan | orolcha, chizilgan nur |
-| Hot Floor (Color Run) | faqat o'z rangingdagi plitkada turish mumkin, ranglar almashadi | bo'yoq plitkalari |
+| Hot Floor (Color Run) (TAYYOR) | faqat o'z rangingdagi plitkada turish mumkin, ranglar almashadi | bo'yoq plitkalari |
 | Shrinking Arena | arena asta kichrayadi + Sumo zarba | orolcha |
 | Speed Tap | tugmani tez bosib poyga | yon personaj, trek |
-| Air Hockey | 2–4 kishi, shayba (tepa) | chizilgan stol |
+| Air Hockey (TAYYOR) | 2–4 kishi, shayba (tepa) | chizilgan stol |
 | Magnets | magnit bilan metall sharlar, bombalardan qoch | chizilgan |
-| Treasure Hunt | qutilarni ochib xazina topish, ba'zisida bomba | quti, tanga, bomba |
-| Zombie Chase | bitta o'yinchi "zombi", tekkanini yuqtiradi | personajlar (yashil rang filtri) |
+| Treasure Hunt (TAYYOR) | qutilarni ochib xazina topish, ba'zisida bomba | quti, tanga, bomba |
+| Zombie Chase (TAYYOR) | bitta o'yinchi "zombi", tekkanini yuqtiradi | personajlar (yashil rang filtri) |
 | Falling Blocks | tepadan tushayotgan bloklardan qochish (yon) | platforma bloklari |
 
 ### Asset kerak

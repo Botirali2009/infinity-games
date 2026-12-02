@@ -13,6 +13,11 @@ import { BombTagScene } from "../minigames/bomb-tag/BombTagScene";
 import { MicroRallyScene } from "../minigames/micro-rally/MicroRallyScene";
 import { MiniFootballScene } from "../minigames/mini-football/MiniFootballScene";
 import { FloorFallScene } from "../minigames/floor-fall/FloorFallScene";
+import { GoldRushScene } from "../minigames/gold-rush/GoldRushScene";
+import { HotFloorScene } from "../minigames/hot-floor/HotFloorScene";
+import { ZombieChaseScene } from "../minigames/zombie-chase/ZombieChaseScene";
+import { AirHockeyScene } from "../minigames/air-hockey/AirHockeyScene";
+import { TreasureHuntScene } from "../minigames/treasure-hunt/TreasureHuntScene";
 import { LaserTrapScene } from "../minigames/laser-trap/LaserTrapScene";
 import { MeteorRainScene } from "../minigames/meteor-rain/MeteorRainScene";
 import { SnakeArenaScene } from "../minigames/snake-arena/SnakeArenaScene";
@@ -38,7 +43,7 @@ export function mount(parent: HTMLElement): () => void {
     physics: { default: "arcade", arcade: { gravity: { x: 0, y: 1800 }, debug: false } },
     render: { antialias: true, pixelArt: false },
     input: { keyboard: true, gamepad: false, activePointers: 5 },
-    scene: [BootScene, PreloadScene, MenuScene, SetupScene, CrazyRunScene, BounceArenaScene, ChickenCatchScene, TankBattleScene, ColorRushScene, SumoPushScene, BombTagScene, MicroRallyScene, MiniFootballScene, FloorFallScene, MeteorRainScene, SnakeArenaScene, LavaRiseScene, SnowBrawlScene, LaserTrapScene],
+    scene: [BootScene, PreloadScene, MenuScene, SetupScene, CrazyRunScene, BounceArenaScene, ChickenCatchScene, TankBattleScene, ColorRushScene, SumoPushScene, BombTagScene, MicroRallyScene, MiniFootballScene, FloorFallScene, MeteorRainScene, SnakeArenaScene, LavaRiseScene, SnowBrawlScene, LaserTrapScene, GoldRushScene, HotFloorScene, ZombieChaseScene, AirHockeyScene, TreasureHuntScene],
     banner: false,
   });
   // sinov uchun: ?debug bilan ochilganda konsoldan o'yin holatini ko'rish mumkin

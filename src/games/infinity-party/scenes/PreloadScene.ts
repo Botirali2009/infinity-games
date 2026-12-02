@@ -13,7 +13,7 @@ const TD: Record<string, string[]> = {
   football: ["ball", "goal", "field"],
   rally: ["kart_blue", "kart_red", "kart_yellow", "kart_green", "tires", "cone", "boost", "oil", "bush", "crate", "finish"],
   rtiles: ["straight", "curve", "grass"],
-  tank: ["hull_blue", "hull_red", "hull_yellow", "hull_green", "tur_blue", "tur_red", "tur_yellow", "tur_green", "shell", "flash", "boom", "scorch", "crate", "brick", "steel", "bush", "p_shield", "p_speed", "p_triple", "p_heart"],
+  tank: ["hull_blue", "hull_red", "hull_yellow", "hull_green", "tur_blue", "tur_red", "tur_yellow", "tur_green", "shell", "flash", "boom", "scorch", "crate", "brick", "steel", "bush", "p_shield", "p_speed", "p_triple", "p_heart", "mine"],
 };
 
 /** Assetlarni yuklaydi va haqiqiy yuklanish foizini ko'rsatadi. */

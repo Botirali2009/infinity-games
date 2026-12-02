@@ -232,6 +232,74 @@ def extra():
     put(c, char_top("mint", 60), cx + 90, cy - 60, -80)
     save(c, "laser-trap")
 
+    # GOLD RUSH: o't, tangalar, yulduz, mina
+    random.seed(7)
+    c = tiled("td/tiles/grass.png")
+    for _ in range(11):
+        put(c, fit(img("assets/coin.png"), h=30), random.randint(40, W - 40), random.randint(40, H - 40))
+    put(c, fit(img("assets/star.png"), h=54), 250, 110)
+    ov = Image.new("RGBA", (W, H))
+    ImageDraw.Draw(ov).ellipse([330, 170, 450, 290], outline=(255, 59, 59, 255), width=4, fill=(255, 59, 59, 50))
+    c.alpha_composite(ov)
+    put(c, fit(img("td/tank/mine.png"), h=44), 390, 230)
+    put(c, char_top("bolt", 66), 150, 170, 40)
+    put(c, char_top("blaze", 62), 320, 90, -60)
+    save(c, "gold-rush")
+
+    # HOT FLOOR: rangli plitkalar, ba'zilari tushgan
+    c = cover("assets/bg.jpg", 0.4).filter(ImageFilter.GaussianBlur(3))
+    cols = ["blue", "red", "yellow", "green"]
+    random.seed(11)
+    for r in range(4):
+        for col in range(7):
+            k = random.choice(cols)
+            if k != "yellow" and random.random() < 0.35:
+                continue
+            put(c, fit(img(f"td/paint/tile_{k}.png"), h=62), 50 + col * 64, 50 + r * 66, shadow=False)
+    put(c, char_top("mint", 64), 180, 120, 20)
+    put(c, char_top("ray", 60), 340, 190, -140)
+    save(c, "hot-floor")
+
+    # ZOMBIE CHASE: tuproq, qutilar, yashil zombi
+    c = tiled("td/tiles/dirt.png")
+    for x, y in ((150, 90), (330, 210), (240, 150)):
+        put(c, fit(img("td/tank/crate.png"), h=60), x, y)
+    z = char_top("ray", 70)
+    zr, zg, zb, za = z.split()
+    from PIL import ImageOps
+
+    gray = ImageOps.grayscale(Image.merge("RGB", (zr, zg, zb)))
+    z = Image.merge("RGBA", (gray.point(lambda v: int(v * 0.55)), gray.point(lambda v: min(255, int(v * 1.05 + 40))), gray.point(lambda v: int(v * 0.45)), za))
+    put(c, z, 110, 220, -30)
+    put(c, char_top("bolt", 66), 390, 90, 150)
+    put(c, char_top("mint", 64), 400, 230, 100)
+    save(c, "zombie-chase")
+
+    # AIR HOCKEY: stol, shayba
+    c = Image.new("RGBA", (W, H), (42, 27, 90, 255))
+    d = ImageDraw.Draw(c)
+    d.rounded_rectangle([18, 18, W - 18, H - 18], 24, fill=(233, 243, 255, 255))
+    d.line([W // 2, 18, W // 2, H - 18], fill=(155, 92, 255, 255), width=5)
+    d.ellipse([W // 2 - 50, H // 2 - 50, W // 2 + 50, H // 2 + 50], outline=(155, 92, 255, 255), width=5)
+    d.rectangle([4, H // 2 - 60, 18, H // 2 + 60], fill=(23, 105, 255, 255))
+    d.rectangle([W - 18, H // 2 - 60, W - 4, H // 2 + 60], fill=(240, 68, 82, 255))
+    d.ellipse([280, 120, 320, 160], fill=(26, 16, 51, 255))
+    d.ellipse([285, 125, 315, 155], fill=(255, 79, 163, 255))
+    put(c, char_top("bolt", 70), 150, 150, 90)
+    put(c, char_top("ray", 70), 380, 170, -90)
+    save(c, "air-hockey")
+
+    # TREASURE HUNT: qum, sandiqlar, tangalar
+    c = tiled("td/tiles/sand.png")
+    for x, y in ((100, 90), (240, 90), (380, 90), (100, 220), (380, 220)):
+        put(c, fit(img("assets/crate.png"), h=58), x, y)
+    put(c, fit(img("assets/star.png"), h=50), 240, 200)
+    for dx in (-40, 40):
+        put(c, fit(img("assets/coin.png"), h=28), 240 + dx, 230)
+    put(c, char_top("blaze", 62), 170, 160, 20)
+    put(c, char_top("mint", 60), 320, 160, -20)
+    save(c, "treasure-hunt")
+
 
 if __name__ == "__main__":
     main()

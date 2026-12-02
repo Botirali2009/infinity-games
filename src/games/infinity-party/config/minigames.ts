@@ -15,7 +15,12 @@ export type MiniGameId =
   | "snake-arena"
   | "lava-rise"
   | "snow-brawl"
-  | "laser-trap";
+  | "laser-trap"
+  | "gold-rush"
+  | "hot-floor"
+  | "zombie-chase"
+  | "air-hockey"
+  | "treasure-hunt";
 export type View = "side" | "top-down";
 export type MiniGameStatus = "planned" | "in-progress" | "ready";
 
@@ -46,6 +51,11 @@ export const MINI_GAMES: readonly MiniGameDef[] = [
   { id: "lava-rise", order: 13, title: "LAVA RISE", view: "side", players: { min: 1, max: 2 }, summary: "Pastdan lava ko'tariladi: platformalar bo'ylab cho'qqiga birinchi chiq.", status: "ready" },
   { id: "snow-brawl", order: 14, title: "SNOW BRAWL", view: "top-down", players: { min: 1, max: 4 }, summary: "Qorbo'ron: qutilar ortiga yashirin, qor to'pi ot. Eng ko'p tekkizgan yutadi.", status: "ready" },
   { id: "laser-trap", order: 15, title: "LASER TRAP", view: "top-down", players: { min: 1, max: 4 }, summary: "Markazdan aylanuvchi lazer nurlaridan qoch. Nurlar ko'payadi va yo'nalish o'zgaradi. 3 jon.", status: "ready" },
+  { id: "gold-rush", order: 16, title: "GOLD RUSH", view: "top-down", players: { min: 1, max: 4 }, summary: "Tanga va yulduz yig'. Minalar portlasa tangalaring sochilib ketadi. 60 soniya.", status: "ready" },
+  { id: "hot-floor", order: 17, title: "HOT FLOOR", view: "top-down", players: { min: 1, max: 4 }, summary: "E'lon qilingan rangdagi plitkaga yetib ol, qolganlari tushib ketadi. 3 jon.", status: "ready" },
+  { id: "zombie-chase", order: 18, title: "ZOMBIE CHASE", view: "top-down", players: { min: 1, max: 4 }, summary: "Bitta o'yinchi zombi: tekkanini yuqtiradi. Qutilar orasida qoch va omon qol.", status: "ready" },
+  { id: "air-hockey", order: 19, title: "AIR HOCKEY", view: "top-down", players: { min: 1, max: 4 }, summary: "2 ga 2 havo xokkeyi: P1 va P3 chapda, P2 va P4 o'ngda. 5 gol.", status: "ready" },
+  { id: "treasure-hunt", order: 20, title: "TREASURE HUNT", view: "top-down", players: { min: 1, max: 4 }, summary: "Sandiqlarni och: tanga, yulduz yoki bomba chiqadi. Eng ko'p ochko yutadi.", status: "ready" },
 ] as const;
 
 export const getMiniGame = (id: MiniGameId) => MINI_GAMES.find((g) => g.id === id)!;
