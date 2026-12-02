@@ -1,16 +1,22 @@
-# party-server (PHASE 5, hali yozilmagan)
+# party-server
 
-INFINITY PARTY online xonalari uchun Node.js + Socket.IO server. Joylashuvi: egasining Ubuntu VPS'i.
+INFINITY PARTY online xonalari: Node.js + Socket.IO.
 
-Rejadagi tuzilma:
+- Model: host-authoritative. Host brauzeri o'yinni hisoblaydi va `snapshot` yuboradi, mehmonlar `input` yuboradi.
+- Xona: 5 belgili kod, 2–4 o'yinchi, personaj takrorlanmaydi, host chiqsa xona yopiladi.
+- `GET /health` holatni qaytaradi.
+- Turlar: `src/games/infinity-party/shared/protocol.ts`.
 
-- Xona kodi, host, 2–4 o'yinchi, tayyor holati, qayta ulanish tokeni.
-- Server-authoritative holat: klient faqat `input` yuboradi, server `match:snapshot` qaytaradi.
-- Turlar: `src/games/infinity-party/shared/protocol.ts` (klient bilan umumiy).
+## Lokal ishga tushirish
 
-Deploy qilishdan oldin kerak:
+```bash
+npm install
+cp .env.example .env
+npm start            # boshqa terminalda: npm test
+```
 
-1. Egasining alohida ruxsati (AGENTS.md). Serverdagi boshqa loyihalarga tegilmaydi.
-2. Domen yoki subdomen va TLS (brauzer HTTPS saytdan faqat `wss://` ga ulanadi).
-3. `.env`: `PORT`, `ALLOWED_ORIGIN=https://infinity-gamess.netlify.app`. Secrets commit qilinmaydi.
-4. Klientda: `NEXT_PUBLIC_PARTY_SERVER_URL`.
+## VPS
+
+`deploy/nginx.conf` (WebSocket proxy) va `ecosystem.config.cjs` (pm2). Serverdagi boshqa loyihalarga tegilmaydi:
+alohida papka (`/opt/infinity-party`), alohida pm2 jarayoni, alohida nginx fayli, faqat shu subdomen uchun sertifikat.
+Node 20.6+ kerak (`--env-file`).

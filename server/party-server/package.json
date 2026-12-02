@@ -1,0 +1,21 @@
+{
+  "name": "infinity-party-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "INFINITY PARTY online xonalari (Socket.IO)",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20.6"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node test/smoke.js"
+  },
+  "dependencies": {
+    "socket.io": "4.8.1"
+  },
+  "devDependencies": {
+    "socket.io-client": "4.8.1"
+  }
+}
