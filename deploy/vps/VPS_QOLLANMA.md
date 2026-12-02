@@ -344,3 +344,21 @@ U quyidagilarni ketma-ket bajaradi: `git pull` → `npm ci` → `npm run build` 
 | Build `Killed` | xotira yetmadi (6-qadam, swap) |
 
 Har qanday xatoda buyruqni va chiqqan natijani to'liq nusxalab yuboring.
+
+---
+
+## Avtomatik yangilash (bir marta sozlanadi)
+
+Shundan keyin GitHub'dagi `main`ga yangi kod tushsa, server 2 daqiqa ichida o'zi tekshirib yangilanadi.
+Hech qanday kalit yoki parol GitHub'ga berilmaydi: server o'zi GitHub'dan so'raydi.
+
+```bash
+cd /srv/infinitygames && git pull
+(crontab -l 2>/dev/null | grep -v infinitygames/deploy/vps/auto-update.sh; echo "*/2 * * * * bash /srv/infinitygames/deploy/vps/auto-update.sh >> /srv/infinitygames/.auto-update.log 2>&1") | crontab -
+crontab -l | grep auto-update
+```
+
+**Natija:** oxirgi buyruq `*/2 * * * * bash /srv/infinitygames/deploy/vps/auto-update.sh ...` qatorini ko'rsatadi.
+
+Yangilanishlar tarixini ko'rish: `tail -n 30 /srv/infinitygames/.auto-update.log`
+O'chirish (kerak bo'lsa): `crontab -l | grep -v auto-update.sh | crontab -`
