@@ -8,6 +8,11 @@ const ASSETS = ["ground_l", "ground_m", "ground_r", "dirt", "island", "plank", "
 /** scripts/party_sheets.py kesgan tepadan ko'rinishli assetlar (faqat ishlatilayotganlari) */
 const TD: Record<string, string[]> = {
   chicken: ["arena", "chicken", "gold", "tree", "pen_blue", "pen_red", "pen_yellow", "pen_green", "log", "hay", "feathers"],
+  paint: ["tile", "tile_blue", "tile_red", "tile_yellow", "tile_green", "splat_blue", "splat_red", "splat_yellow", "splat_green", "bucket", "roller"],
+  sumo: ["arena", "bomb"],
+  football: ["ball", "goal", "field"],
+  rally: ["kart_blue", "kart_red", "kart_yellow", "kart_green", "tires", "cone", "boost", "oil", "bush", "crate", "finish"],
+  rtiles: ["straight", "curve", "grass"],
   tank: ["hull_blue", "hull_red", "hull_yellow", "hull_green", "tur_blue", "tur_red", "tur_yellow", "tur_green", "shell", "flash", "boom", "scorch", "crate", "brick", "steel", "bush", "p_shield", "p_speed", "p_triple", "p_heart"],
 };
 
@@ -45,6 +50,8 @@ export class PreloadScene extends Phaser.Scene {
     this.load.image("poster", "/party/preview/poster.jpg");
     this.load.image("bg", "/party/assets/bg.jpg");
     for (const t of ["grass", "dirt", "sand", "concrete"]) this.load.image(`td-tile-${t}`, `/party/td/tiles/${t}.png`);
+    this.load.image("td-paint-bg", "/party/td/paint/bg.jpg");
+    this.load.image("td-football-bg", "/party/td/football/bg.jpg");
     for (const k of ASSETS) this.load.image(`a-${k}`, `/party/assets/${k}.png`);
     for (const [dir, names] of Object.entries(TD)) for (const n of names) this.load.image(`td-${dir}-${n}`, `/party/td/${dir}/${n}.png`);
     for (const c of CHARACTERS) for (const part of ["body", "glove", "shoe"]) this.load.image(`td-${c.id}-${part}`, `/party/td/char_${c.id}/${part}.png`);

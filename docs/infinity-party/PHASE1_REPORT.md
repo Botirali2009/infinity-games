@@ -79,3 +79,10 @@ PHASE 2: Bolt rig'ini Phaser'ga o'tkazish (8 animatsiya), fizika bilan yugurish/
 - Chicken Catch: arena, 4 qo'ra, 3 tagacha ko'tarish, oltin tovuq (+3), turtib tushirish, 60 s.
 - Tank Battle: 20x11 xarita, po'lat/g'isht/quti, butalar, bonuslar (qalqon, tezlik, uchtalik o'q, jon), 4 jon, 90 s, botlar BFS bilan yuradi.
 - Menyu: 9 ta kartochka (rasm, nom, o'yinchilar soni, "tez orada"), keyin sozlash sahifasi (o'yinchilar soni, personajlar).
+
+## Yangilanish: qolgan 5 mini-o'yin
+- Color Rush: 18x10 plitka, chelak (3x3) va valik (5 s tez va keng), 60 s, eng katta maydon.
+- Sumo Push: orolcha, zarba (Space / joystikni oxirigacha), 3 jon, 75 s.
+- Bomb Tag: tegsang bomba o'tadi, fitil 9–15 s, portlaganda ushlagan chiqadi, raundlar oxirgi qolguncha.
+- Micro Rally: 22 katakli trassa (to'g'ri/burilish plitkalari), 3 davra, o'tda sekinlashish, tezlatkich, moy, botlar trassa bo'ylab.
+- Mini Football: yon ko'rinish, 2v2 (P1 chap, P2 o'ng jamoa), 5 gol yoki 90 s, to'p qisilib qolsa markazdan qayta.

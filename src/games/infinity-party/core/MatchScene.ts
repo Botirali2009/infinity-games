@@ -10,7 +10,7 @@ export interface Seat {
 }
 
 /**
- * Tepadan ko'rinishli mini-o'yinlar uchun umumiy asos:
+ * Mini-o'yinlar uchun umumiy asos:
  * o'yin soati (pauzada to'xtaydi), pauza, 3-2-1, natijalar, o'yinchi joylari.
  */
 export abstract class MatchScene extends Phaser.Scene {
@@ -23,8 +23,9 @@ export abstract class MatchScene extends Phaser.Scene {
   protected startAt = 0;
   private pauseUi?: Phaser.GameObjects.Container;
 
-  constructor(key: string) {
-    super({ key, physics: { arcade: { gravity: { x: 0, y: 0 } } } });
+  /** gravityY: tepadan ko'rinishda 0, yon ko'rinishda (futbol) 1800 */
+  constructor(key: string, gravityY = 0) {
+    super({ key, physics: { arcade: { gravity: { x: 0, y: gravityY } } } });
   }
 
   init(data: MatchConfig) {
