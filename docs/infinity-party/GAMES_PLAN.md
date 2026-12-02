@@ -49,6 +49,10 @@ Holat belgilari: **tayyor** · **assetsiz qilsa bo'ladi** (mavjud rasmlar/chizis
 | Falling Blocks (TAYYOR) | tepadan tushayotgan bloklardan qochish (yon) | platforma bloklari |
 
 ### Asset kerak
+
+Rasmlari keldi va kesildi (`scripts/party_new_assets.py` → `public/party/<o'yin>/`): **Pirate Island**, **Fishing**,
+**Balloon Pop**, **Basketball**, **Rocket Race**, **Whack-a-Mole**. O'yinlarning o'zi hali qilinmagan.
+
 | O'yin | G'oya | Kerakli rasmlar |
 |---|---|---|
 | Pirate Island | aylanuvchi to'plar bilan otishma | kema/orol, to'p, o'q |
