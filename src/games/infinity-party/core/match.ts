@@ -49,6 +49,7 @@ export const SCENE_OF: Partial<Record<MiniGameId, string>> = {
   "mini-football": "MiniFootball",
   "floor-fall": "FloorFall",
   "meteor-rain": "MeteorRain",
+  "laser-trap": "LaserTrap",
   "snake-arena": "SnakeArena",
   "lava-rise": "LavaRise",
   "snow-brawl": "SnowBrawl",

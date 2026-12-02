@@ -19,7 +19,7 @@ const MAX_ROOMS = Number(process.env.MAX_ROOMS || 200);
 const ROOM_TTL_MS = 6 * 60 * 60 * 1000;
 
 const CHARACTERS = ["bolt", "ray", "blaze", "mint"];
-const GAMES = ["crazy-run", "bounce-arena", "chicken-catch", "tank-battle", "mini-football", "micro-rally", "color-rush", "sumo-push", "bomb-tag", "floor-fall", "meteor-rain", "snake-arena", "lava-rise", "snow-brawl"];
+const GAMES = ["crazy-run", "bounce-arena", "chicken-catch", "tank-battle", "mini-football", "micro-rally", "color-rush", "sumo-push", "bomb-tag", "floor-fall", "meteor-rain", "snake-arena", "lava-rise", "snow-brawl", "laser-trap"];
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const MAX_PLAYERS = 4;
 

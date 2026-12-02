@@ -30,7 +30,7 @@ Holat belgilari: **tayyor** · **assetsiz qilsa bo'ladi** (mavjud rasmlar/chizis
 | O'yin | G'oya | Ishlatiladigan narsa |
 |---|---|---|
 | Gold Rush | tanga va oltin yig'ish, bombalardan qochish (tepa) | tanga, yulduz, bomba |
-| Laser Trap | aylanuvchi lazerlar orolchada, tegsang chiqasan | orolcha, chizilgan nur |
+| Laser Trap (TAYYOR) | aylanuvchi lazerlar orolchada, tegsang chiqasan | orolcha, chizilgan nur |
 | Hot Floor (Color Run) | faqat o'z rangingdagi plitkada turish mumkin, ranglar almashadi | bo'yoq plitkalari |
 | Shrinking Arena | arena asta kichrayadi + Sumo zarba | orolcha |
 | Speed Tap | tugmani tez bosib poyga | yon personaj, trek |

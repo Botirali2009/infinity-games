@@ -213,6 +213,25 @@ def extra():
         d.ellipse([x - 11, y - 11, x + 11, y + 11], fill=(255, 255, 255, 255), outline=(188, 216, 240, 255), width=3)
     save(c, "snow-brawl")
 
+    # LASER TRAP: orolcha, markazdan pushti nurlar
+    import math as _m
+
+    c = cover("assets/bg.jpg", 0.4).filter(ImageFilter.GaussianBlur(3))
+    put(c, fit(img("td/sumo/arena.png"), h=H - 20), W // 2, H // 2, shadow=False)
+    ov = Image.new("RGBA", (W, H))
+    d = ImageDraw.Draw(ov)
+    cx, cy = W // 2, H // 2
+    for a in (0.5, 0.5 + _m.pi):
+        x2, y2 = cx + _m.cos(a) * 150, cy + _m.sin(a) * 120
+        d.line([cx, cy, x2, y2], fill=(255, 45, 111, 70), width=26)
+        d.line([cx, cy, x2, y2], fill=(255, 79, 163, 170), width=12)
+        d.line([cx, cy, x2, y2], fill=(255, 255, 255, 255), width=4)
+    d.ellipse([cx - 20, cy - 20, cx + 20, cy + 20], fill=(61, 34, 128, 255), outline=(255, 79, 163, 255), width=5)
+    c.alpha_composite(ov)
+    put(c, char_top("ray", 60), cx - 110, cy + 20, 100)
+    put(c, char_top("mint", 60), cx + 90, cy - 60, -80)
+    save(c, "laser-trap")
+
 
 if __name__ == "__main__":
     main()

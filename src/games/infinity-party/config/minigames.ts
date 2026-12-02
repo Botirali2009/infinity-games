@@ -14,7 +14,8 @@ export type MiniGameId =
   | "meteor-rain"
   | "snake-arena"
   | "lava-rise"
-  | "snow-brawl";
+  | "snow-brawl"
+  | "laser-trap";
 export type View = "side" | "top-down";
 export type MiniGameStatus = "planned" | "in-progress" | "ready";
 
@@ -44,6 +45,7 @@ export const MINI_GAMES: readonly MiniGameDef[] = [
   { id: "snake-arena", order: 12, title: "SNAKE ARENA", view: "top-down", players: { min: 1, max: 4 }, summary: "Ilon bo'lib tanga ye, uzay. Devorga yoki boshqa ilonga tegsang — chiqasan.", status: "ready" },
   { id: "lava-rise", order: 13, title: "LAVA RISE", view: "side", players: { min: 1, max: 2 }, summary: "Pastdan lava ko'tariladi: platformalar bo'ylab cho'qqiga birinchi chiq.", status: "ready" },
   { id: "snow-brawl", order: 14, title: "SNOW BRAWL", view: "top-down", players: { min: 1, max: 4 }, summary: "Qorbo'ron: qutilar ortiga yashirin, qor to'pi ot. Eng ko'p tekkizgan yutadi.", status: "ready" },
+  { id: "laser-trap", order: 15, title: "LASER TRAP", view: "top-down", players: { min: 1, max: 4 }, summary: "Markazdan aylanuvchi lazer nurlaridan qoch. Nurlar ko'payadi va yo'nalish o'zgaradi. 3 jon.", status: "ready" },
 ] as const;
 
 export const getMiniGame = (id: MiniGameId) => MINI_GAMES.find((g) => g.id === id)!;
