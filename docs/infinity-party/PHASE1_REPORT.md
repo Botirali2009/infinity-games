@@ -66,3 +66,7 @@ PHASE 2: Bolt rig'ini Phaser'ga o'tkazish (8 animatsiya), fizika bilan yugurish/
 - Bounce Arena: fon, tanga/yulduz, prujinali batutlar, yog'och/metall platformalar.
 - Tuzatildi: kamera surilgan Crazy Run'da natijalar tugmalari bosilmasdi (`pinToScreen`).
 - Telefon: to'liq ekranda gorizontal holatga qulflanadi; tik holatda "Telefonni yotqizing" oynasi.
+
+## Yangilanish: joystik va pauza
+- Telefon: suzuvchi joystik (chap yarmida barmoq qo'yilgan joyda paydo bo'ladi) va sakrash tugmasi, 1-o'yinchi rangida, tutqichda uning yuzi. Tutqichni yuqoriga tortish ham sakratadi.
+- Pauza: yuqoridagi ⏸ tugmasi, Esc yoki P. Davom etish / Qayta boshlash / Menyu. Ilova fonga o'tsa o'zi to'xtaydi. O'yin soati pauzada to'xtaydi (sahna o'z `clock`ini yuritadi).

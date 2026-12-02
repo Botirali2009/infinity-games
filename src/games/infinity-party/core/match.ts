@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import type { CharacterDef, CharacterId } from "../config/characters";
+import { RIG_METRICS } from "../config/rig.generated";
 import { CONTROLS } from "../config/controls";
 import type { MiniGameId } from "../config/minigames";
 import { button, FONT } from "../ui/button";
@@ -24,13 +25,19 @@ export class HumanInput {
   private keys: Record<string, Phaser.Input.Keyboard.Key>;
   readonly touch: InputState = { left: false, right: false, jump: false };
 
-  constructor(private scene: Phaser.Scene, private mode: MatchConfig["mode"], onEsc: () => void) {
+  constructor(
+    private scene: Phaser.Scene,
+    private mode: MatchConfig["mode"],
+    onEsc: () => void,
+    p1Def: CharacterDef,
+  ) {
     const kb = scene.input.keyboard!;
-    const names = [...new Set([...Object.values(CONTROLS.p1).flat(), ...Object.values(CONTROLS.p2).flat(), "ESC"])];
+    const names = [...new Set([...Object.values(CONTROLS.p1).flat(), ...Object.values(CONTROLS.p2).flat(), "ESC", "P"])];
     this.keys = kb.addKeys(names.join(",")) as Record<string, Phaser.Input.Keyboard.Key>;
     kb.on("keydown-ESC", onEsc);
+    kb.on("keydown-P", onEsc);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
-    if (scene.sys.game.device.input.touch) this.buildTouch();
+    if (scene.sys.game.device.input.touch) new Joystick(scene, this.touch, p1Def);
   }
 
   read(slot: 1 | 2): InputState {
@@ -44,21 +51,154 @@ export class HumanInput {
       jump: down(p1.jump) || (extra && down(p2.jump)) || this.touch.jump,
     };
   }
+}
 
-  private buildTouch() {
-    const s = this.scene;
-    s.input.addPointer(3);
-    const mk = (x: number, y: number, label: string, key: keyof InputState) => {
-      const c = s.add.circle(x, y, 58, 0xffffff, 0.22).setStrokeStyle(4, 0xffffff, 0.8).setScrollFactor(0).setDepth(120).setInteractive();
-      s.add.text(x, y, label, { fontFamily: FONT, fontSize: "44px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5).setScrollFactor(0).setDepth(121);
-      c.on("pointerdown", () => (this.touch[key] = true));
-      c.on("pointerup", () => (this.touch[key] = false));
-      c.on("pointerout", () => (this.touch[key] = false));
-    };
-    mk(110, 630, "◀", "left");
-    mk(250, 630, "▶", "right");
-    mk(1170, 630, "▲", "jump");
+/**
+ * Telefon boshqaruvi: chap tomonda "suzuvchi" joystik (barmoq qo'yilgan joyda paydo bo'ladi),
+ * o'ngda sakrash tugmasi. Ikkalasi ham 1-o'yinchining rangida, tutqichda uning yuzi.
+ */
+class Joystick {
+  private readonly R = 78;
+  private readonly home = { x: 170, y: 560 };
+  private base: Phaser.GameObjects.Container;
+  private knob: Phaser.GameObjects.Container;
+  private jumpBtn: Phaser.GameObjects.Container;
+  private stickId: number | null = null;
+  private jumpId: number | null = null;
+  private center = { ...this.home };
+
+  constructor(private scene: Phaser.Scene, private out: InputState, def: CharacterDef) {
+    scene.input.addPointer(3);
+    const tint = def.tint;
+    const dark = Phaser.Display.Color.ValueToColor(tint).darken(35).color;
+
+    const ring = scene.add.circle(0, 0, this.R, 0x0b0620, 0.35).setStrokeStyle(6, tint, 0.9);
+    const inner = scene.add.circle(0, 0, this.R - 18, tint, 0.12);
+    const arrows = scene.add
+      .text(0, 0, "◀            ▶", { fontFamily: FONT, fontSize: "22px", fontStyle: "900", color: "#ffffff" })
+      .setOrigin(0.5)
+      .setAlpha(0.55);
+    this.base = scene.add.container(this.home.x, this.home.y, [ring, inner, arrows]);
+
+    const shadow = scene.add.circle(0, 6, 42, 0x000000, 0.3);
+    const ball = scene.add.circle(0, 0, 42, tint).setStrokeStyle(5, 0xffffff);
+    const shine = scene.add.circle(-12, -14, 12, 0xffffff, 0.35);
+    const m = RIG_METRICS[def.id].body;
+    const face = scene.add.image(0, 2, `${def.id}-body`).setOrigin(m.cx / m.w, m.cy / m.h).setScale(30 / m.r);
+    this.knob = scene.add.container(this.home.x, this.home.y, [shadow, ball, face, shine]);
+
+    const jx = 1150, jy = 575;
+    const jShadow = scene.add.circle(0, 7, 64, dark, 0.9);
+    const jBall = scene.add.circle(0, 0, 64, tint, 0.95).setStrokeStyle(6, 0xffffff);
+    const jShine = scene.add.ellipse(-16, -26, 48, 22, 0xffffff, 0.3);
+    const jIcon = scene.add.text(0, -4, "▲", { fontFamily: FONT, fontSize: "46px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5);
+    const jLabel = scene.add.text(0, 34, "SAKRASH", { fontFamily: FONT, fontSize: "12px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5);
+    this.jumpBtn = scene.add.container(jx, jy, [jShadow, jBall, jShine, jIcon, jLabel]);
+
+    for (const o of [this.base, this.knob, this.jumpBtn]) {
+      o.setScrollFactor(0, 0, true).setDepth(120);
+    }
+    this.idle();
+
+    scene.input.on("pointerdown", this.down, this);
+    scene.input.on("pointermove", this.move, this);
+    scene.input.on("pointerup", this.up, this);
+    scene.input.on("pointerupoutside", this.up, this);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      scene.input.off("pointerdown", this.down, this);
+      scene.input.off("pointermove", this.move, this);
+      scene.input.off("pointerup", this.up, this);
+      scene.input.off("pointerupoutside", this.up, this);
+    });
   }
+
+  /** Pauza yoki natijalar oynasi ochiq bo'lsa boshqaruv ishlamaydi. */
+  private blocked() {
+    return !!this.scene.data?.get("uiOpen");
+  }
+
+  private down(p: Phaser.Input.Pointer) {
+    if (this.blocked()) return;
+    const inJump = Phaser.Math.Distance.Between(p.x, p.y, this.jumpBtn.x, this.jumpBtn.y) < 90;
+    if (inJump && this.jumpId === null) {
+      this.jumpId = p.id;
+      this.out.jump = true;
+      this.jumpBtn.setScale(0.9);
+      return;
+    }
+    // chap yarmi (yuqoridagi HUD'dan pastda) — joystik
+    if (this.stickId === null && p.x < 640 && p.y > 130) {
+      this.stickId = p.id;
+      this.center = { x: Phaser.Math.Clamp(p.x, this.R + 10, 600), y: Phaser.Math.Clamp(p.y, 200, 720 - this.R - 10) };
+      this.base.setPosition(this.center.x, this.center.y).setAlpha(1);
+      this.knob.setPosition(this.center.x, this.center.y).setAlpha(1);
+      this.move(p);
+    }
+  }
+
+  private move(p: Phaser.Input.Pointer) {
+    if (p.id !== this.stickId) return;
+    const dx = p.x - this.center.x, dy = p.y - this.center.y;
+    const len = Math.hypot(dx, dy);
+    const k = len > this.R ? this.R / len : 1;
+    this.knob.setPosition(this.center.x + dx * k, this.center.y + dy * k);
+    const nx = (dx * k) / this.R, ny = (dy * k) / this.R;
+    this.out.left = nx < -0.28;
+    this.out.right = nx > 0.28;
+    // tutqichni yuqoriga tortish ham sakratadi
+    this.stickJump = ny < -0.6;
+    this.syncJump();
+  }
+
+  private stickJump = false;
+  private syncJump() {
+    this.out.jump = this.jumpId !== null || this.stickJump;
+  }
+
+  private up(p: Phaser.Input.Pointer) {
+    if (p.id === this.jumpId) {
+      this.jumpId = null;
+      this.jumpBtn.setScale(1);
+      this.syncJump();
+    }
+    if (p.id === this.stickId) {
+      this.stickId = null;
+      this.out.left = this.out.right = false;
+      this.stickJump = false;
+      this.syncJump();
+      this.idle();
+    }
+  }
+
+  private idle() {
+    this.center = { ...this.home };
+    this.base.setPosition(this.home.x, this.home.y).setAlpha(0.6);
+    this.knob.setPosition(this.home.x, this.home.y).setAlpha(0.75);
+  }
+}
+
+/** Pauza tugmasi (yuqorida). Telefon va sichqoncha uchun. */
+export function pauseButton(scene: Phaser.Scene, x: number, y: number, onClick: () => void) {
+  const bg = scene.add.circle(0, 0, 24, 0x1a1033, 0.9).setStrokeStyle(3, 0x9b5cff);
+  const bars = scene.add.graphics();
+  bars.fillStyle(0xffffff).fillRoundedRect(-9, -10, 6, 20, 2).fillRoundedRect(3, -10, 6, 20, 2);
+  const c = scene.add.container(x, y, [bg, bars]).setDepth(150);
+  pinToScreen(c);
+  bg.setInteractive({ useHandCursor: true }).on("pointerup", onClick);
+  return c;
+}
+
+/** Pauza oynasi: davom etish, qayta boshlash, menyu. */
+export function showPause(scene: Phaser.Scene, h: { resume: () => void; restart: () => void; menu: () => void }) {
+  const ov = scene.add.container(0, 0).setDepth(320);
+  ov.add(scene.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.65).setOrigin(0).setInteractive());
+  ov.add(scene.add.rectangle(640, 350, 460, 420, 0x1a1033, 0.97).setStrokeStyle(5, 0x9b5cff));
+  ov.add(scene.add.text(640, 200, "PAUZA", { fontFamily: FONT, fontSize: "52px", fontStyle: "900", color: "#ffffff", stroke: "#3d2280", strokeThickness: 8 }).setOrigin(0.5));
+  ov.add(button(scene, 640, 300, "DAVOM ETISH", h.resume, { w: 320, hint: "Esc / P" }));
+  ov.add(button(scene, 640, 390, "QAYTA BOSHLASH", h.restart, { w: 320, color: 0x1769ff }));
+  ov.add(button(scene, 640, 480, "MENYU", h.menu, { w: 320, color: 0x5a33a8 }));
+  pinToScreen(ov);
+  return ov;
 }
 
 /** 3-2-1 START! Tugagach `onGo` chaqiriladi. */
@@ -103,7 +243,9 @@ export function showResults(scene: Phaser.Scene, rows: ResultRow[], mode: MatchC
   });
   ov.add(button(scene, 500, 520, "QAYTA", onRetry, { w: 230, hint: "Enter" }));
   ov.add(button(scene, 780, 520, "MENYU", onMenu, { w: 230, color: 0x5a33a8, hint: "Esc" }));
+  ov.addAt(scene.add.rectangle(0, 0, 1280, 720, 0, 0.001).setOrigin(0).setInteractive(), 0);
   pinToScreen(ov);
+  scene.data.set("uiOpen", true);
   scene.input.keyboard?.once("keydown-ENTER", onRetry);
 }
 

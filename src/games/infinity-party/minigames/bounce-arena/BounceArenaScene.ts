@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import { CHARACTERS, getCharacter, type CharacterId } from "../../config/characters";
-import { countdown, HumanInput, showResults, type MatchConfig } from "../../core/match";
+import { countdown, HumanInput, pauseButton, showPause, showResults, type MatchConfig } from "../../core/match";
 import { Runner, type InputState } from "../../core/Runner";
 import { RIG_METRICS } from "../../config/rig.generated";
 import { FONT } from "../../ui/button";
@@ -76,19 +76,25 @@ export class BounceArenaScene extends Phaser.Scene {
     this.coins = [];
     this.running = false;
     this.ended = false;
+    this.clock = 0;
+    this.paused = false;
+    this.pauseUi = undefined;
   }
 
   create() {
+    this.data.set("uiOpen", false);
     this.physics.world.setBounds(0, -600, W, 720 + 600);
     this.drawArena();
     const solids = this.buildSolids();
     this.buildPlayers(solids);
     this.buildHud();
-    this.human = new HumanInput(this, this.cfg.mode, () => this.toMenu());
+    this.human = new HumanInput(this, this.cfg.mode, () => this.onEsc(), getCharacter(this.cfg.p1));
+    pauseButton(this, 1100, 40, () => (this.paused ? this.resume() : this.pause()));
+    this.autoPause();
     for (let i = 0; i < COINS_ON_FIELD; i++) this.spawnCoin();
     countdown(this, () => {
       this.running = true;
-      this.startAt = this.time.now;
+      this.startAt = this.clock;
       this.players.forEach((p) => (p.runner.frozen = false));
     });
   }
@@ -201,7 +207,10 @@ export class BounceArenaScene extends Phaser.Scene {
   }
 
   // ---------- kadr ----------
-  update(time: number, deltaMs: number) {
+  update(_now: number, deltaMs: number) {
+    if (this.paused) return;
+    this.clock += Math.min(deltaMs, 50);
+    const time = this.clock;
     const dt = Math.min(deltaMs, 50) / 1000;
     const idle: InputState = { left: false, right: false, jump: false };
     for (const p of this.players) {
@@ -267,6 +276,53 @@ export class BounceArenaScene extends Phaser.Scene {
       () => this.scene.restart(this.cfg),
       () => this.toMenu(),
     );
+  }
+
+  // ---------- pauza ----------
+  private clock = 0;
+  private paused = false;
+  private pauseUi?: Phaser.GameObjects.Container;
+
+  private onEsc() {
+    if (this.ended) this.toMenu();
+    else if (this.paused) this.resume();
+    else this.pause();
+  }
+
+  private pause() {
+    if (this.paused || this.ended) return;
+    this.paused = true;
+    this.physics.world.pause();
+    this.time.paused = true;
+    this.tweens.pauseAll();
+    this.data.set("uiOpen", true);
+    this.pauseUi = showPause(this, {
+      resume: () => this.resume(),
+      restart: () => this.scene.restart(this.cfg),
+      menu: () => this.toMenu(),
+    });
+  }
+
+  private resume() {
+    if (!this.paused) return;
+    this.paused = false;
+    this.physics.world.resume();
+    this.time.paused = false;
+    this.tweens.resumeAll();
+    this.data.set("uiOpen", false);
+    this.pauseUi?.destroy();
+    this.pauseUi = undefined;
+  }
+
+  /** Ilova fonga o'tsa (telefon qulflansa, boshqa oynaga o'tilsa) o'yin o'zi to'xtaydi. */
+  private autoPause() {
+    const h = () => this.running && this.pause();
+    this.game.events.on(Phaser.Core.Events.HIDDEN, h);
+    this.game.events.on(Phaser.Core.Events.BLUR, h);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.game.events.off(Phaser.Core.Events.HIDDEN, h);
+      this.game.events.off(Phaser.Core.Events.BLUR, h);
+    });
   }
 
   private toMenu() {

@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import { CHARACTERS, getCharacter, type CharacterId } from "../../config/characters";
-import { countdown, HumanInput, showResults, type MatchConfig } from "../../core/match";
+import { countdown, HumanInput, pauseButton, showPause, showResults, type MatchConfig } from "../../core/match";
 import { Runner } from "../../core/Runner";
 import { FONT } from "../../ui/button";
 import { Bot, type BotWorld, type Surface } from "./bot";
@@ -41,10 +41,14 @@ export class CrazyRunScene extends Phaser.Scene {
     this.hammers = [];
     this.running = false;
     this.ended = false;
+    this.clock = 0;
+    this.paused = false;
+    this.pauseUi = undefined;
     this.nextPlace = 1;
   }
 
   create() {
+    this.data.set("uiOpen", false);
     this.physics.world.setBounds(-200, -400, LEVEL.width + 400, WORLD_HEIGHT + 800);
     this.cameras.main.setBounds(0, 0, LEVEL.width, WORLD_HEIGHT);
     this.makeTextures();
@@ -52,10 +56,12 @@ export class CrazyRunScene extends Phaser.Scene {
     this.buildLevel();
     this.buildRunners();
     this.buildHud();
-    this.input2 = new HumanInput(this, this.cfg.mode, () => this.toMenu());
+    this.input2 = new HumanInput(this, this.cfg.mode, () => this.onEsc(), getCharacter(this.cfg.p1));
+    pauseButton(this, 1070, 44, () => (this.paused ? this.resume() : this.pause()));
+    this.autoPause();
     countdown(this, () => {
       this.running = true;
-      this.startAt = this.time.now;
+      this.startAt = this.clock;
       this.entrants.forEach((e) => (e.runner.frozen = false));
     });
   }
@@ -250,7 +256,10 @@ export class CrazyRunScene extends Phaser.Scene {
   }
 
   // ---------- oqim ----------
-  update(time: number, deltaMs: number) {
+  update(_now: number, deltaMs: number) {
+    if (this.paused) return;
+    this.clock += Math.min(deltaMs, 50);
+    const time = this.clock;
     const dt = Math.min(deltaMs, 50) / 1000;
     this.water.tilePositionX += deltaMs * 0.05;
     this.updateMovers();
@@ -394,6 +403,53 @@ export class CrazyRunScene extends Phaser.Scene {
       () => this.scene.restart(this.cfg),
       () => this.toMenu(),
     );
+  }
+
+  // ---------- pauza ----------
+  private clock = 0;
+  private paused = false;
+  private pauseUi?: Phaser.GameObjects.Container;
+
+  private onEsc() {
+    if (this.ended) this.toMenu();
+    else if (this.paused) this.resume();
+    else this.pause();
+  }
+
+  private pause() {
+    if (this.paused || this.ended) return;
+    this.paused = true;
+    this.physics.world.pause();
+    this.time.paused = true;
+    this.tweens.pauseAll();
+    this.data.set("uiOpen", true);
+    this.pauseUi = showPause(this, {
+      resume: () => this.resume(),
+      restart: () => this.scene.restart(this.cfg),
+      menu: () => this.toMenu(),
+    });
+  }
+
+  private resume() {
+    if (!this.paused) return;
+    this.paused = false;
+    this.physics.world.resume();
+    this.time.paused = false;
+    this.tweens.resumeAll();
+    this.data.set("uiOpen", false);
+    this.pauseUi?.destroy();
+    this.pauseUi = undefined;
+  }
+
+  /** Ilova fonga o'tsa (telefon qulflansa, boshqa oynaga o'tilsa) o'yin o'zi to'xtaydi. */
+  private autoPause() {
+    const h = () => this.running && this.pause();
+    this.game.events.on(Phaser.Core.Events.HIDDEN, h);
+    this.game.events.on(Phaser.Core.Events.BLUR, h);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.game.events.off(Phaser.Core.Events.HIDDEN, h);
+      this.game.events.off(Phaser.Core.Events.BLUR, h);
+    });
   }
 
   private toMenu() {
