@@ -232,6 +232,6 @@ export class SnowBrawlScene extends MatchScene {
     if (this.ended) return;
     this.ts.forEach((t) => (t.p.frozen = true));
     const order = [...this.ts].sort((a, b) => b.hits - a.hits);
-    this.finish(order.map((t) => ({ def: t.seat.def, human: t.seat.human, detail: `${t.hits} ta tegdi` })));
+    this.finish(order.map((t) => ({ def: t.seat.def, human: t.seat.human, detail: `{hit}${t.hits}` })));
   }
 }

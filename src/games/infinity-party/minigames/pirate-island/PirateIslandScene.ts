@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { botSkill } from "../../core/match";
+import type { RichLabel } from "../../core/icons";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { TopDownPlayer } from "../../core/TopDownPlayer";
 import { floatText, hudText, puff, seatName, setClock, timerBox } from "../../core/tdkit";
@@ -40,7 +41,7 @@ interface Captain {
   island: Phaser.GameObjects.Image;
   cannon: Phaser.GameObjects.Image;
   p: TopDownPlayer;
-  hud: Phaser.GameObjects.Text;
+  hud: RichLabel;
   aim: Phaser.GameObjects.Graphics;
   bot?: { skill: number; react: number };
 }
@@ -99,7 +100,7 @@ export class PirateIslandScene extends MatchScene {
   }
 
   private refresh(c: Captain) {
-    c.hud.setText(`${seatName(c.seat)}  ${Math.max(0, c.lives)} jon`).setColor(c.seat.def.color).setAlpha(c.out ? 0.45 : 1);
+    c.hud.setText(`${seatName(c.seat)}  {heart}${Math.max(0, c.lives)}`).setColor(c.seat.def.color).setAlpha(c.out ? 0.45 : 1);
   }
 
   /** to'p burchagi: markaz tomonga qarab ±65° tebranadi, vaqt o'tgan sari tezlashadi */
@@ -213,6 +214,6 @@ export class PirateIslandScene extends MatchScene {
   private end() {
     if (this.ended) return;
     const order = [...this.cs].sort((a, b) => (a.out !== b.out ? (a.out ? 1 : -1) : a.out ? b.outAt - a.outAt : b.lives - a.lives || b.hits - a.hits));
-    this.finish(order.map((c) => ({ def: c.seat.def, human: c.seat.human, detail: c.out ? `${Math.round((c.outAt - this.startAt) / 1000)} s · ${c.hits} zarba` : `${c.lives} jon · ${c.hits} zarba` })));
+    this.finish(order.map((c) => ({ def: c.seat.def, human: c.seat.human, detail: c.out ? `{clock}${Math.round((c.outAt - this.startAt) / 1000)}  {hit}${c.hits}` : `{heart}${c.lives}  {hit}${c.hits}` })));
   }
 }

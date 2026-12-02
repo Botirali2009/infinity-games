@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { botSkill } from "../../core/match";
+import { RichLabel } from "../../core/icons";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { TopDownPlayer } from "../../core/TopDownPlayer";
 import { FONT } from "../../ui/button";
@@ -62,7 +63,7 @@ export class ChickenCatchScene extends MatchScene {
   private chickens: Chicken[] = [];
   private walls!: Phaser.Physics.Arcade.StaticGroup;
   private timer!: Phaser.GameObjects.Text;
-  private left!: Phaser.GameObjects.Text;
+  private left!: RichLabel;
 
   constructor() {
     super("ChickenCatch");
@@ -108,7 +109,7 @@ export class ChickenCatchScene extends MatchScene {
 
     this.add.rectangle(640, 34, 130, 44, 0x1a1033, 0.9).setStrokeStyle(3, 0x9b5cff).setDepth(100);
     this.timer = this.add.text(640, 34, "2:00", { fontFamily: FONT, fontSize: "24px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5).setDepth(101);
-    this.left = this.add.text(640, 70, "", { fontFamily: FONT, fontSize: "14px", fontStyle: "900", color: "#ffffff", backgroundColor: "#1a1033cc", padding: { x: 8, y: 2 } }).setOrigin(0.5).setDepth(101);
+    this.left = new RichLabel(this, 640, 70, { size: 14, bg: true }).setDepth(101);
     this.setupMatch({ x: 735, y: 34 });
   }
 
@@ -470,7 +471,7 @@ export class ChickenCatchScene extends MatchScene {
     this.rules(time);
 
     const free = this.chickens.filter((c) => !c.pen).length;
-    this.left.setText(`Tovuqlar: ${free}`);
+    this.left.setText(`{chicken}${free}`);
     const leftMs = Math.max(0, ROUND_MS - this.elapsed());
     const s = Math.ceil(leftMs / 1000);
     this.timer.setText(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`).setColor(s <= 10 ? "#ff6b6b" : "#ffffff");
@@ -481,6 +482,6 @@ export class ChickenCatchScene extends MatchScene {
     if (this.ended) return;
     this.players.forEach((pl) => (pl.p.frozen = true));
     const order = [...this.players].sort((a, b) => b.score - a.score);
-    this.finish(order.map((pl) => ({ def: pl.seat.def, human: pl.seat.human, detail: `${pl.score} ball` })));
+    this.finish(order.map((pl) => ({ def: pl.seat.def, human: pl.seat.human, detail: `{chicken}${pl.score}` })));
   }
 }

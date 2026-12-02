@@ -307,6 +307,6 @@ export class BasketballScene extends MatchScene {
     const win = a === b ? -1 : a > b ? 0 : 1;
     this.players.forEach((p) => p.r.celebrate(p.team === win));
     const order = [...this.players].sort((x, y) => (x.team === win ? -1 : 0) - (y.team === win ? -1 : 0) || y.points - x.points);
-    this.finish(order.map((p) => ({ def: p.seat.def, human: p.seat.human, detail: `${p.team === 0 ? "chap" : "o'ng"} · ${this.score[p.team]}:${this.score[1 - p.team]}${win === -1 ? " durang" : ""} · ${p.points} ochko` })));
+    this.finish(order.map((p) => ({ def: p.seat.def, human: p.seat.human, detail: `${this.score[p.team]} : ${this.score[1 - p.team]}  {medal}${p.points}` })));
   }
 }

@@ -403,7 +403,7 @@ export class CrazyRunScene extends Phaser.Scene {
     order.forEach((e, i) => e.runner.celebrate(i === 0));
     showResults(
       this,
-      order.map((e) => ({ def: e.runner.def, human: e.human, detail: e.runner.finishTime !== null ? `${(e.runner.finishTime / 1000).toFixed(2)} s` : "marraga yetmadi" })),
+      order.map((e) => ({ def: e.runner.def, human: e.human, detail: e.runner.finishTime !== null ? `{clock}${(e.runner.finishTime / 1000).toFixed(2)}` : "—" })),
       this.cfg.mode,
       () => this.scene.restart(this.cfg),
       () => this.toMenu(),

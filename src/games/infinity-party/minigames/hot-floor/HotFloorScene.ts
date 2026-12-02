@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { botSkill } from "../../core/match";
+import type { RichLabel } from "../../core/icons";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { TopDownPlayer } from "../../core/TopDownPlayer";
 import { FONT } from "../../ui/button";
@@ -39,7 +40,7 @@ interface Hopper {
   out: boolean;
   outAt: number;
   falling: boolean;
-  hud: Phaser.GameObjects.Text;
+  hud: RichLabel;
   bot?: { skill: number; react: number; target: { x: number; y: number } | null };
 }
 
@@ -112,7 +113,7 @@ export class HotFloorScene extends MatchScene {
   }
 
   private refresh(h: Hopper) {
-    h.hud.setText(`${seatName(h.seat)}  ${Math.max(0, h.lives)} jon`).setColor(h.seat.def.color).setAlpha(h.out ? 0.45 : 1);
+    h.hud.setText(`${seatName(h.seat)}  {heart}${Math.max(0, h.lives)}`).setColor(h.seat.def.color).setAlpha(h.out ? 0.45 : 1);
   }
 
   private shuffle() {
@@ -246,6 +247,6 @@ export class HotFloorScene extends MatchScene {
     if (this.ended) return;
     this.hs.forEach((h) => (h.p.frozen = true));
     const order = [...this.hs].sort((a, b) => (a.out !== b.out ? (a.out ? 1 : -1) : a.out ? b.outAt - a.outAt : b.lives - a.lives));
-    this.finish(order.map((h) => ({ def: h.seat.def, human: h.seat.human, detail: h.out ? `${Math.round((h.outAt - this.startAt) / 1000)} s chidadi` : `${h.lives} jon qoldi` })));
+    this.finish(order.map((h) => ({ def: h.seat.def, human: h.seat.human, detail: h.out ? `{clock}${Math.round((h.outAt - this.startAt) / 1000)}` : `{heart}${h.lives}` })));
   }
 }

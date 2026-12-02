@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { botSkill } from "../../core/match";
+import { RichLabel } from "../../core/icons";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { TopDownPlayer } from "../../core/TopDownPlayer";
 import { FONT } from "../../ui/button";
@@ -22,7 +23,7 @@ interface Dodger {
   out: boolean;
   outAt: number;
   invuln: number;
-  hud: Phaser.GameObjects.Text;
+  hud: RichLabel;
   bot?: { skill: number; radius: number };
 }
 
@@ -57,7 +58,7 @@ export class LaserTrapScene extends MatchScene {
       const p = new TopDownPlayer(this, seat.def, ISLAND.x + Math.cos(a) * 150, ISLAND.y + Math.sin(a) * 120, tag, 50);
       p.speed = 235;
       const hx = [110, 1170, 110, 1170][seat.index], hy = [690, 690, 30, 30][seat.index];
-      const hud = this.add.text(hx, hy, "", { fontFamily: FONT, fontSize: "15px", fontStyle: "900", color: "#ffffff", backgroundColor: "#1a1033dd", padding: { x: 10, y: 4 } }).setOrigin(0.5).setDepth(100);
+      const hud = new RichLabel(this, hx, hy, { bg: true }).setDepth(100);
       const d: Dodger = { seat, p, lives: LIVES, out: false, outAt: 0, invuln: 0, hud };
       if (!seat.human) d.bot = { skill: botSkill(this.cfg, seat.index), radius: 80 + Math.random() * 35 };
       this.ds.push(d);
@@ -76,7 +77,7 @@ export class LaserTrapScene extends MatchScene {
 
   private refresh(d: Dodger) {
     const name = d.seat.human ? `P${d.seat.human}` : d.seat.def.name;
-    d.hud.setText(`${name}  ${Math.max(0, d.lives)} jon`).setColor(d.seat.def.color).setAlpha(d.out ? 0.45 : 1);
+    d.hud.setText(`${name}  {heart}${Math.max(0, d.lives)}`).setColor(d.seat.def.color).setAlpha(d.out ? 0.45 : 1);
   }
 
   private speed() {
@@ -188,6 +189,6 @@ export class LaserTrapScene extends MatchScene {
     if (this.ended) return;
     this.ds.forEach((d) => (d.p.frozen = true));
     const order = [...this.ds].sort((a, b) => (a.out !== b.out ? (a.out ? 1 : -1) : a.out ? b.outAt - a.outAt : b.lives - a.lives));
-    this.finish(order.map((d) => ({ def: d.seat.def, human: d.seat.human, detail: d.out ? `${Math.round((d.outAt - this.startAt) / 1000)} s chidadi` : `${d.lives} jon qoldi` })));
+    this.finish(order.map((d) => ({ def: d.seat.def, human: d.seat.human, detail: d.out ? `{clock}${Math.round((d.outAt - this.startAt) / 1000)}` : `{heart}${d.lives}` })));
   }
 }

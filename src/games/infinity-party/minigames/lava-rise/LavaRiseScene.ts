@@ -1,8 +1,8 @@
 import * as Phaser from "phaser";
 import { botSkill } from "../../core/match";
+import { RichLabel } from "../../core/icons";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { Runner, type InputState } from "../../core/Runner";
-import { FONT } from "../../ui/button";
 
 /**
  * LAVA RISE (yon ko'rinish): pastdan lava ko'tariladi, platformalar bo'ylab yuqoriga chiq.
@@ -38,7 +38,7 @@ export class LavaRiseScene extends MatchScene {
   private lavaG!: Phaser.GameObjects.Graphics;
   private camY = FLOOR - 360;
   private places = 0;
-  private info!: Phaser.GameObjects.Text;
+  private info!: RichLabel;
 
   constructor() {
     super("LavaRise", 1800);
@@ -113,7 +113,7 @@ export class LavaRiseScene extends MatchScene {
 
     this.cameras.main.scrollY = FLOOR - 560;
     this.add.rectangle(640, 34, 300, 44, 0x1a1033, 0.9).setStrokeStyle(3, 0x9b5cff).setDepth(100).setScrollFactor(0);
-    this.info = this.add.text(640, 34, "", { fontFamily: FONT, fontSize: "20px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5).setDepth(101).setScrollFactor(0);
+    this.info = new RichLabel(this, 640, 34, { size: 20 }).setDepth(101).setScrollFactor(0);
     this.setupMatch({ x: 830, y: 34 });
   }
 
@@ -218,7 +218,7 @@ export class LavaRiseScene extends MatchScene {
     this.drawLava(time);
     const leader = [...this.cs].filter((c) => c.seat.human).sort((a, b) => a.best - b.best)[0] ?? this.cs[0];
     const m = Math.max(0, Math.round((FLOOR - leader.best) / 30));
-    this.info.setText(`${Math.round(this.elapsed() / 1000)} s  ·  ${m} m`);
+    this.info.setText(`{clock}${Math.round(this.elapsed() / 1000)}   ${m} m`);
   }
 
   private end() {
@@ -229,6 +229,6 @@ export class LavaRiseScene extends MatchScene {
       return a.best - b.best;
     });
     order.forEach((c, i) => c.r.celebrate(i === 0));
-    this.finish(order.map((c) => ({ def: c.seat.def, human: c.seat.human, detail: c.finishedAt !== null ? `cho'qqi · ${(c.finishedAt / 1000).toFixed(1)} s` : `${Math.round((FLOOR - c.best) / 30)} m` })));
+    this.finish(order.map((c) => ({ def: c.seat.def, human: c.seat.human, detail: c.finishedAt !== null ? `{star}  {clock}${(c.finishedAt / 1000).toFixed(1)}` : `${Math.round((FLOOR - c.best) / 30)} m` })));
   }
 }

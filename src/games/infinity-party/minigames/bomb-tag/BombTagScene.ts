@@ -193,6 +193,6 @@ export class BombTagScene extends MatchScene {
       if (a.out !== b.out) return a.out ? 1 : -1;
       return b.outRound - a.outRound || a.holdMs - b.holdMs;
     });
-    this.finish(order.map((r) => ({ def: r.seat.def, human: r.seat.human, detail: r.out ? `${r.outRound}-raundda chiqdi` : "omon qoldi" })));
+    this.finish(order.map((r) => ({ def: r.seat.def, human: r.seat.human, detail: r.out ? `{clock}${r.outRound}` : "{heart}" })));
   }
 }

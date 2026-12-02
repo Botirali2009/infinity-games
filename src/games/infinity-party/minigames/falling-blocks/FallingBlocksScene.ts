@@ -1,8 +1,8 @@
 import * as Phaser from "phaser";
 import { botSkill } from "../../core/match";
+import { RichLabel } from "../../core/icons";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { Runner, type InputState } from "../../core/Runner";
-import { FONT } from "../../ui/button";
 import { setClock, timerBox } from "../../core/tdkit";
 
 /**
@@ -37,7 +37,7 @@ interface Dodger {
   out: boolean;
   outAt: number;
   invuln: number;
-  hud: Phaser.GameObjects.Text;
+  hud: RichLabel;
   bot?: { skill: number; goal: number; next: number; jumpUntil: number };
 }
 
@@ -72,7 +72,7 @@ export class FallingBlocksScene extends MatchScene {
       const r = new Runner(this, seat.def, 260 + i * 250, GROUND - 41, tag);
       this.physics.add.collider(r.zone, this.solids);
       const hx = [110, 1170, 330, 950][i];
-      const hud = this.add.text(hx, 34, "", { fontFamily: FONT, fontSize: "15px", fontStyle: "900", color: "#ffffff", backgroundColor: "#1a1033dd", padding: { x: 10, y: 4 } }).setOrigin(0.5).setDepth(100);
+      const hud = new RichLabel(this, hx, 34, { bg: true }).setDepth(100);
       const d: Dodger = { seat, r, lives: LIVES, out: false, outAt: 0, invuln: 0, hud };
       if (!seat.human) d.bot = { skill: botSkill(this.cfg, seat.index), goal: Math.floor(r.body.center.x / CELL), next: 0, jumpUntil: 0 };
       this.ds.push(d);
@@ -91,7 +91,7 @@ export class FallingBlocksScene extends MatchScene {
 
   private refresh(d: Dodger) {
     const name = d.seat.human ? `P${d.seat.human}` : d.seat.def.name;
-    d.hud.setText(`${name}  ${Math.max(0, d.lives)} jon`).setColor(d.seat.def.color).setAlpha(d.out ? 0.45 : 1);
+    d.hud.setText(`${name}  {heart}${Math.max(0, d.lives)}`).setColor(d.seat.def.color).setAlpha(d.out ? 0.45 : 1);
   }
 
   /** Ustun ichidagi qator yuqori chegarasi (y). */
@@ -249,6 +249,6 @@ export class FallingBlocksScene extends MatchScene {
     this.ds.forEach((o) => (o.r.frozen = true));
     const order = [...this.ds].sort((a, b) => (a.out !== b.out ? (a.out ? 1 : -1) : a.out ? b.outAt - a.outAt : b.lives - a.lives));
     order.forEach((o, i) => o.r.celebrate(i === 0));
-    this.finish(order.map((o) => ({ def: o.seat.def, human: o.seat.human, detail: o.out ? `${Math.round((o.outAt - this.startAt) / 1000)} s chidadi` : `${o.lives} jon qoldi` })));
+    this.finish(order.map((o) => ({ def: o.seat.def, human: o.seat.human, detail: o.out ? `{clock}${Math.round((o.outAt - this.startAt) / 1000)}` : `{heart}${o.lives}` })));
   }
 }

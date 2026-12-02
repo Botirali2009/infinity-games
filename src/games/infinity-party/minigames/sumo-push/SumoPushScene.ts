@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { botSkill } from "../../core/match";
+import { RichLabel } from "../../core/icons";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { TopDownPlayer } from "../../core/TopDownPlayer";
 import { FONT } from "../../ui/button";
@@ -26,7 +27,7 @@ interface Wrestler {
   dashUntil: number;
   nextDash: number;
   lastHitBy: Wrestler | null;
-  hud: Phaser.GameObjects.Text;
+  hud: RichLabel;
   bot?: { next: number; plan: { x: number; y: number; dash: boolean }; skill: number };
 }
 
@@ -74,10 +75,7 @@ export class SumoPushScene extends MatchScene {
       p.body.setDrag(0.04, 0.04);
       p.facing = Math.atan2(ISLAND.y - y, ISLAND.x - x);
       const hx = [110, 1170, 110, 1170][seat.index], hy = [690, 690, 30, 30][seat.index];
-      const hud = this.add
-        .text(hx, hy, "", { fontFamily: FONT, fontSize: "16px", fontStyle: "900", color: "#ffffff", backgroundColor: "#1a1033dd", padding: { x: 10, y: 5 } })
-        .setOrigin(0.5)
-        .setDepth(100);
+      const hud = new RichLabel(this, hx, hy, { bg: true, size: 16 }).setDepth(100);
       const w: Wrestler = { seat, p, lives: this.startLives, knockouts: 0, out: false, outAt: 0, falling: false, dashUntil: 0, nextDash: 0, lastHitBy: null, hud };
       if (!seat.human) w.bot = { next: 0, plan: { x: 0, y: 0, dash: false }, skill: botSkill(this.cfg, seat.index) };
       this.ws.push(w);
@@ -99,7 +97,7 @@ export class SumoPushScene extends MatchScene {
 
   private refresh(w: Wrestler) {
     const name = w.seat.human ? `P${w.seat.human}` : w.seat.def.name;
-    w.hud.setText(`${name}  ${w.lives} jon`).setColor(w.seat.def.color).setAlpha(w.out ? 0.45 : 1);
+    w.hud.setText(`${name}  {heart}${Math.max(0, w.lives)}`).setColor(w.seat.def.color).setAlpha(w.out ? 0.45 : 1);
   }
 
   /** To'qnashuv: kim tezroq (ayniqsa zarbada) bo'lsa, ikkinchisini uloqtiradi. */
@@ -237,6 +235,6 @@ export class SumoPushScene extends MatchScene {
       if (!a.out) return b.lives - a.lives || b.knockouts - a.knockouts;
       return b.outAt - a.outAt;
     });
-    this.finish(order.map((w) => ({ def: w.seat.def, human: w.seat.human, detail: `${w.knockouts} ta tushirdi · ${Math.max(0, w.lives)} jon` })));
+    this.finish(order.map((w) => ({ def: w.seat.def, human: w.seat.human, detail: `{hit}${w.knockouts}  {heart}${Math.max(0, w.lives)}` })));
   }
 }

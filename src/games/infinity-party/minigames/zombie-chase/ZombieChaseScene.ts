@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { botSkill } from "../../core/match";
+import type { RichLabel } from "../../core/icons";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { TopDownPlayer } from "../../core/TopDownPlayer";
 import { AREA, banner, floor, hudText, norm, puff, seatName, setClock, timerBox } from "../../core/tdkit";
@@ -32,7 +33,7 @@ interface Runner {
   bitAt: number;
   bites: number;
   wakeAt: number;
-  hud: Phaser.GameObjects.Text;
+  hud: RichLabel;
   bot?: { next: number; plan: { x: number; y: number }; skill: number; stuck: number; detour: number };
 }
 
@@ -94,7 +95,7 @@ export class ZombieChaseScene extends MatchScene {
   }
 
   private refresh(r: Runner) {
-    const tag = r.zombie ? `zombi${r.bites ? ` · ${r.bites}` : ""}` : "odam";
+    const tag = r.zombie ? `{bite}${r.bites}` : "{heart}";
     r.hud.setText(`${seatName(r.seat)}  ${tag}`).setColor(r.zombie ? "#8dff6a" : r.seat.def.color);
   }
 
@@ -202,7 +203,7 @@ export class ZombieChaseScene extends MatchScene {
       order.map((r) => ({
         def: r.seat.def,
         human: r.seat.human,
-        detail: r.zombie ? `${Math.round((r.bitAt - this.startAt) / 1000)} s chidadi · ${r.bites} yuqtirdi` : "omon qoldi",
+        detail: r.zombie ? `{clock}${Math.round((r.bitAt - this.startAt) / 1000)}  {bite}${r.bites}` : `{heart}  {bite}${r.bites}`,
       })),
     );
   }

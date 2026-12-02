@@ -226,7 +226,7 @@ export class MiniFootballScene extends MatchScene {
       order.map((p) => ({
         def: p.seat.def,
         human: p.seat.human,
-        detail: `${p.team === 0 ? "chap" : "o'ng"} jamoa · ${this.score[p.team]}:${this.score[1 - p.team]}${winTeam === -1 ? " durang" : ""}`,
+        detail: `${this.score[p.team]} : ${this.score[1 - p.team]}`,
       })),
     );
   }

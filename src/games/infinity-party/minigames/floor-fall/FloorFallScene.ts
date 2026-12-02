@@ -184,6 +184,6 @@ export class FloorFallScene extends MatchScene {
     if (this.ended) return;
     this.fs.forEach((f) => (f.p.frozen = true));
     const order = [...this.fs].sort((a, b) => (a.out === b.out ? b.outAt - a.outAt : a.out ? 1 : -1));
-    this.finish(order.map((f) => ({ def: f.seat.def, human: f.seat.human, detail: f.out ? `${Math.round((f.outAt - this.startAt) / 1000)} s chidadi` : "omon qoldi" })));
+    this.finish(order.map((f) => ({ def: f.seat.def, human: f.seat.human, detail: f.out ? `{clock}${Math.round((f.outAt - this.startAt) / 1000)}` : "{heart}" })));
   }
 }

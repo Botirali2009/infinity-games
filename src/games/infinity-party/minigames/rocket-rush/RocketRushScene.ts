@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { botSkill } from "../../core/match";
+import type { RichLabel } from "../../core/icons";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { floatText, hudText, norm, puff, seatName, setClock, timerBox } from "../../core/tdkit";
 
@@ -45,7 +46,7 @@ interface Pilot {
   out: boolean;
   outAt: number;
   invuln: number;
-  hud: Phaser.GameObjects.Text;
+  hud: RichLabel;
   bot?: { skill: number; next: number; plan: { x: number; y: number } };
 }
 
@@ -87,7 +88,7 @@ export class RocketRushScene extends MatchScene {
   }
 
   private refresh(p: Pilot) {
-    p.hud.setText(`${seatName(p.seat)}  ${p.stars} · ${Math.max(0, p.lives)} jon`).setColor(p.seat.def.color).setAlpha(p.out ? 0.45 : 1);
+    p.hud.setText(`${seatName(p.seat)}  {star}${p.stars}  {heart}${Math.max(0, p.lives)}`).setColor(p.seat.def.color).setAlpha(p.out ? 0.45 : 1);
   }
 
   private flow() {
@@ -233,6 +234,6 @@ export class RocketRushScene extends MatchScene {
   private end() {
     if (this.ended) return;
     const order = [...this.ps].sort((a, b) => (a.out !== b.out ? (a.out ? 1 : -1) : a.out ? b.outAt - a.outAt : b.stars - a.stars || b.lives - a.lives));
-    this.finish(order.map((p) => ({ def: p.seat.def, human: p.seat.human, detail: p.out ? `${Math.round((p.outAt - this.startAt) / 1000)} s · ${p.stars} yulduz` : `${p.stars} yulduz · ${p.lives} jon` })));
+    this.finish(order.map((p) => ({ def: p.seat.def, human: p.seat.human, detail: p.out ? `{clock}${Math.round((p.outAt - this.startAt) / 1000)}  {star}${p.stars}` : `{star}${p.stars}  {heart}${p.lives}` })));
   }
 }

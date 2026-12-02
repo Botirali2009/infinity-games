@@ -201,6 +201,6 @@ export class ColorRushScene extends MatchScene {
     const total = COLS * ROWS;
     this.painters.forEach((pt) => (pt.p.frozen = true));
     const order = [...this.painters].sort((a, b) => b.count - a.count);
-    this.finish(order.map((pt) => ({ def: pt.seat.def, human: pt.seat.human, detail: `${Math.round((pt.count / total) * 100)}% maydon` })));
+    this.finish(order.map((pt) => ({ def: pt.seat.def, human: pt.seat.human, detail: `${Math.round((pt.count / total) * 100)}%` })));
   }
 }

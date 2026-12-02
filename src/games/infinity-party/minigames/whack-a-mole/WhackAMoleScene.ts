@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { botSkill } from "../../core/match";
+import type { RichLabel } from "../../core/icons";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { TopDownPlayer } from "../../core/TopDownPlayer";
 import { AREA, floatText, floor, hudText, norm, puff, seatName, setClock, timerBox } from "../../core/tdkit";
@@ -34,7 +35,7 @@ interface Whacker {
   hits: number;
   swingUntil: number;
   hammer: Phaser.GameObjects.Image;
-  hud: Phaser.GameObjects.Text;
+  hud: RichLabel;
   bot?: { skill: number; next: number; plan: { x: number; y: number } };
 }
 
@@ -88,7 +89,7 @@ export class WhackAMoleScene extends MatchScene {
   }
 
   private refresh(w: Whacker) {
-    w.hud.setText(`${seatName(w.seat)}  ${w.score}`).setColor(w.seat.def.color);
+    w.hud.setText(`${seatName(w.seat)}  {medal}${w.score}`).setColor(w.seat.def.color);
   }
 
   private raise(h: Hole, time: number) {
@@ -194,6 +195,6 @@ export class WhackAMoleScene extends MatchScene {
     if (this.ended) return;
     this.ws.forEach((w) => (w.p.frozen = true));
     const order = [...this.ws].sort((a, b) => b.score - a.score || b.hits - a.hits);
-    this.finish(order.map((w) => ({ def: w.seat.def, human: w.seat.human, detail: `${w.score} ochko · ${w.hits} zarba` })));
+    this.finish(order.map((w) => ({ def: w.seat.def, human: w.seat.human, detail: `{medal}${w.score}  {mole}${w.hits}` })));
   }
 }

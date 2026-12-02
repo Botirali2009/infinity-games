@@ -5,6 +5,7 @@ import { CONTROLS, SLOT_KEYS } from "../config/controls";
 import type { MiniGameId } from "../config/minigames";
 import { button, FONT } from "../ui/button";
 import type { InputState } from "./Runner";
+import { RichLabel } from "./icons";
 
 /** Har bir mini-o'yinga menyudan keladigan sozlama. */
 export type Difficulty = "easy" | "medium" | "hard";
@@ -334,7 +335,8 @@ export function showResults(scene: Phaser.Scene, rows: ResultRow[], mode: MatchC
     ov.add(scene.add.text(380, y, `${i + 1}`, { fontFamily: FONT, fontSize: "34px", fontStyle: "900", color: i === 0 ? "#ffc93c" : "#ffffff" }).setOrigin(0, 0.5));
     ov.add(scene.add.circle(440, y, 14, r.def.tint).setStrokeStyle(3, 0xffffff));
     ov.add(scene.add.text(468, y, `${r.def.name}${r.human ? ` · P${r.human}` : " · bot"}`, { fontFamily: FONT, fontSize: "24px", fontStyle: "800", color: "#ffffff" }).setOrigin(0, 0.5));
-    ov.add(scene.add.text(900, y, r.detail, { fontFamily: FONT, fontSize: "18px", fontStyle: "700", color: "#b9b3e6" }).setOrigin(1, 0.5));
+    // natija tafsiloti ikonkalar bilan ({heart}3, {coin}12 ...)
+    ov.add(new RichLabel(scene, 900, y, { size: 18, align: "right", weight: "800" }).setColor("#d8d4ff").setText(r.detail));
   });
   ov.add(button(scene, 500, 520, "QAYTA", onRetry, { w: 230, hint: "Enter" }));
   ov.add(button(scene, 780, 520, "MENYU", onMenu, { w: 230, color: 0x5a33a8, hint: "Esc" }));

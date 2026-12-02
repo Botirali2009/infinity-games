@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { botSkill } from "../../core/match";
+import type { RichLabel } from "../../core/icons";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { TopDownPlayer } from "../../core/TopDownPlayer";
 import { AREA, floatText, floor, hudText, norm, puff, seatName, setClock, timerBox } from "../../core/tdkit";
@@ -30,7 +31,7 @@ interface Popper {
   color: string;
   score: number;
   pops: number;
-  hud: Phaser.GameObjects.Text;
+  hud: RichLabel;
   bot?: { skill: number; next: number; plan: { x: number; y: number } };
 }
 
@@ -76,7 +77,7 @@ export class BalloonPopScene extends MatchScene {
   }
 
   private refresh(p: Popper) {
-    p.hud.setText(`${seatName(p.seat)}  ${p.score}`).setColor(p.seat.def.color);
+    p.hud.setText(`${seatName(p.seat)}  {medal}${p.score}`).setColor(p.seat.def.color);
   }
 
   private spawn(anywhere = false) {
@@ -177,6 +178,6 @@ export class BalloonPopScene extends MatchScene {
     if (this.ended) return;
     this.ps.forEach((p) => (p.p.frozen = true));
     const order = [...this.ps].sort((a, b) => b.score - a.score);
-    this.finish(order.map((p) => ({ def: p.seat.def, human: p.seat.human, detail: `${p.score} ochko · ${p.pops} shar` })));
+    this.finish(order.map((p) => ({ def: p.seat.def, human: p.seat.human, detail: `{medal}${p.score}  {balloon}${p.pops}` })));
   }
 }

@@ -310,14 +310,13 @@ export class AirHockeyScene extends MatchScene {
     if (this.ended) return;
     this.ms.forEach((m) => (m.p.frozen = true));
     const win: 0 | 1 = this.score[0] >= this.score[1] ? 0 : 1;
-    const draw = this.score[0] === this.score[1];
     const order = [...this.ms].sort((a, b) => (a.team !== b.team ? (a.team === win ? -1 : 1) : a.seat.human ? -1 : b.seat.human ? 1 : b.goals - a.goals));
     const sc = `${this.score[0]}:${this.score[1]}`;
     this.finish(
       order.map((m) => ({
         def: m.seat.def,
         human: m.seat.human,
-        detail: `${draw ? "durang" : m.team === win ? "g'alaba" : "mag'lubiyat"} ${sc}${m.goals ? ` · ${m.goals} gol` : ""}`,
+        detail: `${sc}${m.goals ? `  {hit}${m.goals}` : ""}`,
       })),
     );
   }

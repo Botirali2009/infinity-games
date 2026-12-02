@@ -61,7 +61,7 @@ export class MicroRallyScene extends MatchScene {
     this.road = new Set(PATH.map(([c, r]) => `${c},${r}`));
     this.physics.world.setBounds(0, 0, 1280, 720);
 
-    this.add.tileSprite(0, 0, 1280, 720, "td-rtiles-grass").setOrigin(0).setTileScale(0.3).setDepth(-20);
+    this.add.tileSprite(0, 0, 1280, 720, "td-tile-grass").setOrigin(0).setTileScale(0.45).setDepth(-20);
     this.buildTrack();
 
     const seats = this.seats(4);
@@ -94,22 +94,93 @@ export class MicroRallyScene extends MatchScene {
     this.setupMatch({ x: 625, y: 290 });
   }
 
-  /** Har katak uchun to'g'ri yoki burilish plitkasi, kerakli burchakda. */
+  /**
+   * Yo'l kod bilan chiziladi: har katakda bir xil kenglikdagi asfalt (to'g'ri yoki chorak halqa),
+   * chetida qizil-oq bordyur, o'rtada uzuq chiziq. Shunda burilishlar to'g'ri yo'lga aniq ulanadi.
+   */
   private buildTrack() {
     const dirOf = (a: [number, number], b: [number, number]) => (b[0] > a[0] ? "E" : b[0] < a[0] ? "W" : b[1] > a[1] ? "S" : "N");
-    // asos burilish plitkasi E va S tomonlarni bog'laydi; har 90° soat yo'nalishida
-    const CURVE: Record<string, number> = { ES: 0, SW: 90, NW: 180, NE: 270 };
+    const half = T * 0.33;
+    const CURB = 10;
+    const curbG = this.add.graphics().setDepth(-12);
+    const roadG = this.add.graphics().setDepth(-11);
+    const lineG = this.add.graphics().setDepth(-10);
+    const STRIPE = 14;
+
     PATH.forEach((cell, i) => {
       const prev = PATH[(i - 1 + N) % N], next = PATH[(i + 1) % N];
       const set = [dirOf(cell, prev), dirOf(cell, next)].sort().join("");
       const x = OX + cell[0] * T + T / 2, y = OY + cell[1] * T + T / 2;
-      let img: Phaser.GameObjects.Image;
-      if (set === "NS" || set === "EW") img = this.add.image(x, y, "td-rtiles-straight").setAngle(set === "EW" ? 90 : 0);
-      else {
-        const key = set === "ES" ? "ES" : set === "SW" ? "SW" : set === "NW" ? "NW" : "NE";
-        img = this.add.image(x, y, "td-rtiles-curve").setAngle(CURVE[key]);
+      if (set === "NS" || set === "EW") {
+        const v = set === "NS";
+        const w = v ? half * 2 : T, h = v ? T : half * 2;
+        // bordyur: oq asos + qizil bo'laklar (global koordinata bo'yicha — kataklar orasida uzilmaydi)
+        curbG.fillStyle(0xffffff).fillRect(x - w / 2 - (v ? CURB : 0), y - h / 2 - (v ? 0 : CURB), w + (v ? CURB * 2 : 0), h + (v ? 0 : CURB * 2));
+        curbG.fillStyle(0xe8323c);
+        if (v) {
+          for (let yy = Math.ceil((y - T / 2) / (STRIPE * 2)) * STRIPE * 2; yy < y + T / 2; yy += STRIPE * 2) {
+            const h2 = Math.min(STRIPE, y + T / 2 - yy);
+            curbG.fillRect(x - half - CURB, yy, CURB, h2).fillRect(x + half, yy, CURB, h2);
+          }
+        } else {
+          for (let xx = Math.ceil((x - T / 2) / (STRIPE * 2)) * STRIPE * 2; xx < x + T / 2; xx += STRIPE * 2) {
+            const w2 = Math.min(STRIPE, x + T / 2 - xx);
+            curbG.fillRect(xx, y - half - CURB, w2, CURB).fillRect(xx, y + half, w2, CURB);
+          }
+        }
+        roadG.fillStyle(0x3d414d).fillRect(x - w / 2, y - h / 2, w, h);
+        lineG.fillStyle(0xffffff, 0.85);
+        for (let k = -T / 2 + 12; k < T / 2; k += 32) {
+          if (v) lineG.fillRect(x - 2.5, y + k, 5, 16);
+          else lineG.fillRect(x + k, y - 2.5, 16, 5);
+        }
+      } else {
+        // chorak halqa: markazi — ikki ulangan tomon uchrashadigan burchak
+        const sx = set.includes("E") ? 1 : -1;
+        const sy = set.includes("S") ? 1 : -1;
+        const cx = x + (sx * T) / 2, cy = y + (sy * T) / 2;
+        const a0 = Math.atan2(0, -sx);
+        const a1 = Math.atan2(-sy, 0);
+        // a0 dan a1 gacha soat yo'nalishida +90° bo'lsa — to'g'ri tartib, aks holda almashtiramiz
+        const cw = Phaser.Math.Angle.Wrap(a1 - a0) > 0;
+        // boshlanish burchagi va undan aniq +90° (soat yo'nalishida); -π/π o'tishida uzun yo'ldan aylanmasin
+        const s0 = cw ? a0 : a1;
+        const s1 = s0 + Math.PI / 2;
+        const ri = T / 2 - half, ro = T / 2 + half;
+        const ring = (g: Phaser.GameObjects.Graphics, r0: number, r1: number) => {
+          g.beginPath();
+          g.arc(cx, cy, r1, s0, s1, false);
+          g.arc(cx, cy, Math.max(0.01, r0), s1, s0, true);
+          g.closePath();
+          g.fillPath();
+        };
+        curbG.fillStyle(0xffffff);
+        ring(curbG, ri - CURB, ro + CURB);
+        // qizil bo'laklar yoy bo'ylab
+        for (const [r, sign] of [[ri - CURB / 2, 1], [ro + CURB / 2, 1]] as [number, number][]) {
+          const len = (Math.PI / 2) * r;
+          const n = Math.max(2, Math.round(len / STRIPE));
+          const step = (s1 - s0) / n;
+          curbG.lineStyle(CURB, 0xe8323c, 1);
+          for (let k = 0; k < n; k += 2) {
+            curbG.beginPath();
+            curbG.arc(cx, cy, r, s0 + k * step * sign, s0 + (k + 1) * step * sign, false);
+            curbG.strokePath();
+          }
+        }
+        roadG.fillStyle(0x3d414d);
+        ring(roadG, ri, ro);
+        // o'rta uzuq chiziq
+        lineG.lineStyle(5, 0xffffff, 0.85);
+        const rm = T / 2;
+        const n = 6;
+        const step = (s1 - s0) / n;
+        for (let k = 0; k < n; k += 2) {
+          lineG.beginPath();
+          lineG.arc(cx, cy, rm, s0 + (k + 0.25) * step, s0 + (k + 1.25) * step, false);
+          lineG.strokePath();
+        }
       }
-      img.setDisplaySize(T + 2, T + 2).setDepth(-10);
     });
     // start/marra chizig'i: (2,4) katakning sharqiy cheti
     const s = center(0);
@@ -189,7 +260,7 @@ export class MicroRallyScene extends MatchScene {
       const vx = Math.cos(k.heading) * k.speed, vy = Math.sin(k.heading) * k.speed;
       // biroz sirpanish: tezlik vektori yo'nalishga asta yetib boradi
       b.setVelocity(b.velocity.x + (vx - b.velocity.x) * Math.min(1, dt * 8), b.velocity.y + (vy - b.velocity.y) * Math.min(1, dt * 8));
-      k.img.setPosition(c.x, c.y).setRotation(k.heading + Math.PI / 2);
+      k.img.setPosition(c.x, c.y).setRotation(k.heading - Math.PI / 2); // rasmda kart pastga qaragan
       k.label.setPosition(c.x, c.y - 34);
 
       if (!live || k.finishedAt !== null) continue;
@@ -235,6 +306,6 @@ export class MicroRallyScene extends MatchScene {
       return this.progress(b) - this.progress(a);
     });
     this.karts.forEach((k) => (k.speed = 0));
-    this.finish(order.map((k) => ({ def: k.seat.def, human: k.seat.human, detail: k.finishedAt !== null ? `${(k.finishedAt / 1000).toFixed(2)} s` : `${Math.min(LAPS, Math.max(1, k.lap + 1))}-davrada` })));
+    this.finish(order.map((k) => ({ def: k.seat.def, human: k.seat.human, detail: k.finishedAt !== null ? `{clock}${(k.finishedAt / 1000).toFixed(2)}` : `${Math.min(LAPS, Math.max(1, k.lap + 1))}/${LAPS}` })));
   }
 }

@@ -290,7 +290,7 @@ export class BounceArenaScene extends Phaser.Scene {
     order.forEach((p, i) => p.runner.celebrate(i === 0 || p.score === order[0].score));
     showResults(
       this,
-      order.map((p) => ({ def: p.runner.def, human: p.human, detail: `${p.score} ball` })),
+      order.map((p) => ({ def: p.runner.def, human: p.human, detail: `{coin}${p.score}` })),
       this.cfg.mode,
       () => this.scene.restart(this.cfg),
       () => this.toMenu(),

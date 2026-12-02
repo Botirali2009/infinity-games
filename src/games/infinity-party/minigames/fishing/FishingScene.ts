@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { botSkill } from "../../core/match";
+import type { RichLabel } from "../../core/icons";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { floatText, hudText, puff, seatName, setClock, timerBox } from "../../core/tdkit";
 
@@ -51,7 +52,7 @@ interface Angler {
   hook: Phaser.GameObjects.Graphics;
   body: Phaser.GameObjects.Image;
   rod: Phaser.GameObjects.Image;
-  hud: Phaser.GameObjects.Text;
+  hud: RichLabel;
   bot?: { skill: number; next: number; target: number };
 }
 
@@ -124,7 +125,7 @@ export class FishingScene extends MatchScene {
   protected onGo() {}
 
   private refresh(a: Angler) {
-    a.hud.setText(`${seatName(a.seat)}  ${a.score}`).setColor(a.seat.def.color);
+    a.hud.setText(`${seatName(a.seat)}  {medal}${a.score}`).setColor(a.seat.def.color);
   }
 
   private pickKind(): FishKind {
@@ -266,6 +267,6 @@ export class FishingScene extends MatchScene {
   private end() {
     if (this.ended) return;
     const order = [...this.as].sort((a, b) => b.score - a.score || b.catches - a.catches);
-    this.finish(order.map((a) => ({ def: a.seat.def, human: a.seat.human, detail: `${a.score} ochko · ${a.catches} baliq` })));
+    this.finish(order.map((a) => ({ def: a.seat.def, human: a.seat.human, detail: `{medal}${a.score}  {fish}${a.catches}` })));
   }
 }

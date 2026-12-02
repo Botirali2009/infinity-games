@@ -261,6 +261,6 @@ export class SnakeArenaScene extends MatchScene {
   private end() {
     if (this.ended) return;
     const order = [...this.snakes].sort((a, b) => (a.out !== b.out ? (a.out ? 1 : -1) : a.out ? b.outAt - a.outAt : b.score - a.score));
-    this.finish(order.map((s) => ({ def: s.seat.def, human: s.seat.human, detail: `${s.score} tanga${s.out ? "" : " · tirik"}` })));
+    this.finish(order.map((s) => ({ def: s.seat.def, human: s.seat.human, detail: `{coin}${s.score}${s.out ? "" : "  {heart}"}` })));
   }
 }

@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { botSkill } from "../../core/match";
+import type { RichLabel } from "../../core/icons";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { TopDownPlayer } from "../../core/TopDownPlayer";
 import { AREA, clampArea, floatText, floor, hudText, norm, puff, seatName, setClock, timerBox } from "../../core/tdkit";
@@ -35,7 +36,7 @@ interface Digger {
   p: TopDownPlayer;
   score: number;
   invuln: number;
-  hud: Phaser.GameObjects.Text;
+  hud: RichLabel;
   bot?: { next: number; plan: { x: number; y: number }; skill: number };
 }
 
@@ -96,7 +97,7 @@ export class GoldRushScene extends MatchScene {
   }
 
   private refresh(d: Digger) {
-    d.hud.setText(`${seatName(d.seat)}  ${d.score}`).setColor(d.seat.def.color);
+    d.hud.setText(`${seatName(d.seat)}  {coin}${d.score}`).setColor(d.seat.def.color);
   }
 
   private freeSpot(minDist: number) {
@@ -227,6 +228,6 @@ export class GoldRushScene extends MatchScene {
     if (this.ended) return;
     this.ds.forEach((d) => (d.p.frozen = true));
     const order = [...this.ds].sort((a, b) => b.score - a.score);
-    this.finish(order.map((d) => ({ def: d.seat.def, human: d.seat.human, detail: `${d.score} oltin` })));
+    this.finish(order.map((d) => ({ def: d.seat.def, human: d.seat.human, detail: `{coin}${d.score}` })));
   }
 }

@@ -482,6 +482,6 @@ export class TankBattleScene extends MatchScene {
       return b.outAt - a.outAt || b.kills - a.kills;
     });
     this.tanks.forEach((t) => t.body.setVelocity(0, 0));
-    this.finish(order.map((t) => ({ def: t.seat.def, human: t.seat.human, detail: `${t.kills} yo'q qildi · ${Math.max(0, t.lives)} jon` })));
+    this.finish(order.map((t) => ({ def: t.seat.def, human: t.seat.human, detail: `{hit}${t.kills}  {heart}${Math.max(0, t.lives)}` })));
   }
 }

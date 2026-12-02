@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import { FONT } from "../ui/button";
 import type { Seat } from "./MatchScene";
+import { RichLabel } from "./icons";
 
 /** Tepadan ko'rinishli o'yinlar uchun umumiy kichik yordamchilar (HUD, soat, maydon). */
 
@@ -14,10 +15,7 @@ const HUD_POS = [
 
 export function hudText(scene: Phaser.Scene, index: number) {
   const [x, y] = HUD_POS[index];
-  return scene.add
-    .text(x, y, "", { fontFamily: FONT, fontSize: "15px", fontStyle: "900", color: "#ffffff", backgroundColor: "#1a1033dd", padding: { x: 10, y: 4 } })
-    .setOrigin(0.5)
-    .setDepth(100);
+  return new RichLabel(scene, x, y, { bg: true }).setDepth(100);
 }
 
 export const seatName = (s: Seat) => (s.human ? `P${s.human}` : s.def.name);

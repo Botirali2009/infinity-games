@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { botSkill } from "../../core/match";
+import type { RichLabel } from "../../core/icons";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { TopDownPlayer } from "../../core/TopDownPlayer";
 import { AREA, floatText, floor, hudText, norm, puff, seatName, setClock, timerBox } from "../../core/tdkit";
@@ -35,7 +36,7 @@ interface Hunter {
   chest: Chest | null;
   progress: number;
   ring: Phaser.GameObjects.Graphics;
-  hud: Phaser.GameObjects.Text;
+  hud: RichLabel;
   bot?: { next: number; target: Chest | null; skill: number };
 }
 
@@ -99,7 +100,7 @@ export class TreasureHuntScene extends MatchScene {
   }
 
   private refresh(h: Hunter) {
-    h.hud.setText(`${seatName(h.seat)}  ${h.score}`).setColor(h.seat.def.color);
+    h.hud.setText(`${seatName(h.seat)}  {medal}${h.score}`).setColor(h.seat.def.color);
   }
 
   private openChest(h: Hunter, c: Chest, time: number) {
@@ -201,6 +202,6 @@ export class TreasureHuntScene extends MatchScene {
       h.ring.clear();
     });
     const order = [...this.hs].sort((a, b) => b.score - a.score);
-    this.finish(order.map((h) => ({ def: h.seat.def, human: h.seat.human, detail: `${h.score} ochko` })));
+    this.finish(order.map((h) => ({ def: h.seat.def, human: h.seat.human, detail: `{medal}${h.score}` })));
   }
 }
