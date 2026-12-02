@@ -296,7 +296,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   // o'yin fayllari: avval yuklangan nusxa (internetsiz ishlashi va tezligi uchun)
-  if (url.pathname.startsWith("/arcade/") || url.pathname.startsWith("/party/") || url.pathname.startsWith("/covers/") || url.pathname.startsWith("/icons/")) {
+  if (url.pathname.startsWith("/arcade/") || url.pathname.startsWith("/party/") || url.pathname.startsWith("/covers/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/brand/")) {
     event.respondWith(cacheFirst(req, false));
     return;
   }

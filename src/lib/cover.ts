@@ -20,7 +20,7 @@ bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',puzzle:'<path d="M4 8h4a2 2 0 1 1 
 sword:'<path d="M14 4h6v6L9 21l-6-6z"/><path d="M5 13l6 6"/>',jump:'<path d="M4 20h16M7 16l5-10 5 10"/>',font:'<path d="M5 20L11 4h2l6 16M8 14h8"/>',chess:'<circle cx="12" cy="6" r="2.5"/><path d="M9 20l1-9h4l1 9M7 20h10"/>',up:'<path d="M12 19V5M6 11l6-6 6 6"/>'
 };
 
-export const INFINITY_LOGO = `<svg class="inf" viewBox="0 0 44 44" aria-hidden="true"><defs><linearGradient id="lgI" x1="4" y1="0" x2="40" y2="0"><stop stop-color="#4388FF"/><stop offset="1" stop-color="#8B72F8"/></linearGradient></defs><rect width="44" height="44" rx="13" fill="#141b2c"/><rect x=".5" y=".5" width="43" height="43" rx="12.5" fill="none" stroke="rgba(255,255,255,.1)"/><path d="M22 22c-2.9-5-5-6.6-7.9-6.6a6.6 6.6 0 0 0 0 13.2c2.9 0 5-1.6 7.9-6.6s5-6.6 7.9-6.6a6.6 6.6 0 0 1 0 13.2c-2.9 0-5-1.6-7.9-6.6z" fill="none" stroke="url(#lgI)" stroke-width="3.4" stroke-linecap="round"/></svg>`;
+export const INFINITY_LOGO = `<img class="inf" src="/brand/logo.png" alt="" width="44" height="44" />`;
 
 export function artSvg(g: CoverInput, wide = false): string {
   const W=wide?640:320,H=wide?320:400,k=g.id,[c0,c1]=g.colors;

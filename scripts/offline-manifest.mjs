@@ -30,6 +30,7 @@ const shellFiles = [
   ...staticFiles.map(staticUrl),
   ...(existsSync(join(pub, "covers")) ? walk(join(pub, "covers")).filter((f) => !skip(f)).map(pubUrl) : []),
   ...(existsSync(join(pub, "icons")) ? walk(join(pub, "icons")).filter((f) => !skip(f)).map(pubUrl) : []),
+  ...(existsSync(join(pub, "brand")) ? walk(join(pub, "brand")).filter((f) => !skip(f)).map(pubUrl) : []),
   "/manifest.webmanifest",
 ];
 const shellPages = ["/", "/offline", "/discover", "/my-games"];
