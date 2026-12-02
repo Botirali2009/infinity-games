@@ -22,7 +22,13 @@ export type MiniGameId =
   | "air-hockey"
   | "treasure-hunt"
   | "shrinking-arena"
-  | "falling-blocks";
+  | "falling-blocks"
+  | "pirate-island"
+  | "fishing"
+  | "balloon-pop"
+  | "whack-a-mole"
+  | "rocket-rush"
+  | "basketball";
 export type View = "side" | "top-down";
 export type MiniGameStatus = "planned" | "in-progress" | "ready";
 
@@ -60,6 +66,12 @@ export const MINI_GAMES: readonly MiniGameDef[] = [
   { id: "treasure-hunt", order: 20, title: "TREASURE HUNT", view: "top-down", players: { min: 1, max: 4 }, summary: "Sandiqlarni och: tanga, yulduz yoki bomba chiqadi. Eng ko'p ochko yutadi.", status: "ready" },
   { id: "shrinking-arena", order: 21, title: "SHRINKING ARENA", view: "top-down", players: { min: 1, max: 4 }, summary: "Sumo qoidalari, lekin orolcha asta kichrayadi. Qizil chiziqdan chiqma. 3 jon.", status: "ready" },
   { id: "falling-blocks", order: 22, title: "FALLING BLOCKS", view: "side", players: { min: 1, max: 2 }, summary: "Tepadan qutilar tushib taxlanadi. Miltillagan joy ostida turma. 3 jon.", status: "ready" },
+  { id: "pirate-island", order: 23, title: "PIRATE ISLAND", view: "top-down", players: { min: 1, max: 4 }, summary: "Oroldagi to'p o'zi aylanadi: to'g'ri paytda otib, boshqalarning orolini ur. 5 jon.", status: "ready" },
+  { id: "fishing", order: 24, title: "FISHING", view: "side", players: { min: 1, max: 4 }, summary: "Qarmoq tashlab baliq ov: oltin baliq 6, yashil 3, eski etik -2 ochko.", status: "ready" },
+  { id: "balloon-pop", order: 25, title: "BALLOON POP", view: "top-down", players: { min: 1, max: 4 }, summary: "Ko'tarilayotgan sharlarni yor: o'z rangingdagi 2, oltin 5 ochko, tikanli bombadan qoch.", status: "ready" },
+  { id: "whack-a-mole", order: 26, title: "WHACK-A-MOLE", view: "top-down", players: { min: 1, max: 4 }, summary: "Chuqurdan chiqqan ko'rsichqon ustiga yugur: oltin 4 ochko, bombaga yaqinlashma.", status: "ready" },
+  { id: "rocket-rush", order: 27, title: "ROCKET RUSH", view: "top-down", players: { min: 1, max: 4 }, summary: "Raketada asteroidlar orasidan uch, yulduz yig'. 3 jon.", status: "ready" },
+  { id: "basketball", order: 28, title: "BASKETBALL", view: "side", players: { min: 1, max: 2 }, summary: "2 ga 2 basketbol: to'pni ol, sakrasang o'zi halqaga otadi. Uzoqdan 3 ochko.", status: "ready" },
 ] as const;
 
 export const getMiniGame = (id: MiniGameId) => MINI_GAMES.find((g) => g.id === id)!;

@@ -29,7 +29,7 @@ const MAX_FRIENDS = 200;
 const MAX_REQUESTS = 50;
 
 const CHARACTERS = ["bolt", "ray", "blaze", "mint"];
-const GAMES = ["crazy-run", "bounce-arena", "chicken-catch", "tank-battle", "mini-football", "micro-rally", "color-rush", "sumo-push", "bomb-tag", "floor-fall", "meteor-rain", "snake-arena", "lava-rise", "snow-brawl", "laser-trap", "gold-rush", "hot-floor", "zombie-chase", "air-hockey", "treasure-hunt", "shrinking-arena", "falling-blocks"];
+const GAMES = ["crazy-run", "bounce-arena", "chicken-catch", "tank-battle", "mini-football", "micro-rally", "color-rush", "sumo-push", "bomb-tag", "floor-fall", "meteor-rain", "snake-arena", "lava-rise", "snow-brawl", "laser-trap", "gold-rush", "hot-floor", "zombie-chase", "air-hockey", "treasure-hunt", "shrinking-arena", "falling-blocks", "pirate-island", "fishing", "balloon-pop", "whack-a-mole", "rocket-rush", "basketball"];
 const DIFFICULTIES = ["easy", "medium", "hard"];
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // 0/O, 1/I/L chalkashmasin
 const CODE_LEN = 6;

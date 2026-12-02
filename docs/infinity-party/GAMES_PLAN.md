@@ -50,8 +50,13 @@ Holat belgilari: **tayyor** · **assetsiz qilsa bo'ladi** (mavjud rasmlar/chizis
 
 ### Asset kerak
 
-Rasmlari keldi va kesildi (`scripts/party_new_assets.py` → `public/party/<o'yin>/`): **Pirate Island**, **Fishing**,
-**Balloon Pop**, **Basketball**, **Rocket Race**, **Whack-a-Mole**. O'yinlarning o'zi hali qilinmagan.
+Rasmlari keldi va o'yinlar qilindi (23–28): **Pirate Island**, **Fishing**, **Balloon Pop**, **Whack-a-Mole**,
+**Rocket Rush** (Rocket Race o'rniga), **Basketball**.
+
+## Turnir
+
+Menyuda TURNIR (yoki T): 3, 5 yoki 7 o'yin; tasodifiy yoki qo'lda tanlash (bosish tartibi = o'yin tartibi).
+O'rin ochkosi: 4/3/2/1, teng bo'lsa — g'alabalar soni. Oxirida shohsupa. Kod: `core/tournament.ts`, `scenes/Tour*Scene.ts`.
 
 | O'yin | G'oya | Kerakli rasmlar |
 |---|---|---|
