@@ -7,6 +7,8 @@ import { INFINITY_LOGO } from "@/lib/cover";
 import { CATEGORIES, GAMES, isPlayable } from "@/lib/games";
 import { Icon, Thumb } from "./ui";
 import Modals from "./Modals";
+import { useStore } from "@/lib/store";
+import { applyUpdate, install, isIOS } from "@/lib/pwa";
 
 const SITE_NAV = [
   ["/", "Bosh sahifa", "home"],
@@ -210,6 +212,44 @@ function BottomNav() {
   );
 }
 
+/** Tepadagi ikonkalar: internet yo'qligi, yangilanish va ilovani o'rnatish */
+function PwaActions() {
+  const { pwa, toast } = useStore();
+  const router = useRouter();
+  const [ios, setIos] = useState(false);
+  useEffect(() => setIos(isIOS()), []);
+  const showInstall = !pwa.standalone && (pwa.canInstall || ios);
+  return (
+    <div className="top-acts">
+      {!pwa.online && (
+        <span className="ta-ic off" title="Internet yo'q: yuklangan o'yinlar ishlaydi" aria-label="Internet yo'q">
+          <Icon name="cloudoff" />
+        </span>
+      )}
+      {pwa.update && (
+        <button className="ta-ic upd" onClick={applyUpdate} title="Yangilanish bor: bosib o'rnating" aria-label="Yangilash">
+          <Icon name="refresh" />
+          <i className="dot" />
+        </button>
+      )}
+      {showInstall && (
+        <button
+          className="ta-ic"
+          title="Ilovani o'rnatish"
+          aria-label="Ilovani o'rnatish"
+          onClick={async () => {
+            if (pwa.canInstall) {
+              if (await install()) toast("Ilova bosh ekranga qo'shildi");
+            } else router.push("/offline#install");
+          }}
+        >
+          <Icon name="install" />
+        </button>
+      )}
+    </div>
+  );
+}
+
 export default function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const isAdmin = path.startsWith("/admin");
@@ -225,6 +265,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <header className="top">
             <Logo text={false} id="lgM" />
             <SearchBox />
+            <PwaActions />
             <Link className="chip-user" href="/profile">
               <span className="av">∞</span>
               <span className="t">

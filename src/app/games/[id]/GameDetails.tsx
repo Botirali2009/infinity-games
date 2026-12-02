@@ -2,14 +2,18 @@
 
 import Link from "next/link";
 import { Badges, Controls, Cover, FavButton, GameCard, Icon, LicPill, SectionHeader } from "@/components/ui";
-import { GAMES, getGame, type Game } from "@/lib/games";
+import { GAMES, canOffline, getGame, type Game } from "@/lib/games";
+import { fmtSize } from "@/lib/pwa";
 import { useStore } from "@/lib/store";
 
 export default function GameDetails({ id }: { id: string }) {
   const g = getGame(id) as Game;
-  const { downloads, startDownload, openModal } = useStore();
+  const { downloads, startDownload, removeDownload, openModal, pwa } = useStore();
   const related = GAMES.filter((x) => x.id !== id && (x.genre === g.genre || x.modes.some((m) => m !== "1P" && g.modes.includes(m)))).slice(0, 4);
   const dl = downloads[id];
+  const bytes = pwa.sizes[id];
+  const size = bytes ? fmtSize(bytes) : g.size;
+  const offlineOk = canOffline(g);
 
   return (
     <>
@@ -52,17 +56,41 @@ export default function GameDetails({ id }: { id: string }) {
               <dt>O&apos;yinchilar</dt><dd>{g.modes.includes("2P Local") ? (g.modes.includes("1P") ? "1–2" : "2") : "1"}</dd>
               <dt>Rejimlar</dt><dd>{g.modes.join(", ")}</dd>
               <dt>Qurilmalar</dt><dd>{g.devices.join(", ")}</dd>
-              <dt>Hajmi</dt><dd>{g.size}</dd>
+              <dt>Hajmi</dt><dd>{size}</dd>
               <dt>Qo&apos;shilgan</dt><dd>{g.added}</dd>
             </dl>
           </div>
           <div className="box">
             <h3>Offline</h3>
-            {dl?.s === "done" ? <span className="pill g">Qurilmada saqlangan</span> : dl?.s === "dl" ? <span className="pill b">Yuklanmoqda {dl.p}%</span> : <span className="pill n">Yuklanmagan</span>}
-            <p className="muted" style={{ fontSize: 13, margin: "12px 0 14px" }}>Offline yuklash 2 kishilik rejimdan keyin ulanadi.</p>
-            <button className="btn sm" onClick={() => startDownload(g.id)} disabled={!!dl}>
-              <Icon name="download" /> Yuklab olish <span className="tag">Demo</span>
-            </button>
+            {offlineOk ? (
+              <>
+                {dl?.s === "done" ? (
+                  <span className="pill g">{dl.updating ? "Yangilanmoqda" : "Qurilmada saqlangan"}</span>
+                ) : dl?.s === "dl" ? (
+                  <span className="pill b">Yuklanmoqda {dl.p}%</span>
+                ) : (
+                  <span className="pill n">Yuklanmagan</span>
+                )}
+                {dl?.s === "dl" && <div className="bar" style={{ marginTop: 10 }}><i style={{ width: `${dl.p}%` }} /></div>}
+                <p className="muted" style={{ fontSize: 13, margin: "12px 0 14px" }}>
+                  Yuklab olingan o&apos;yin internetsiz ham ochiladi. Hajmi: {size}.
+                </p>
+                {dl?.s === "done" ? (
+                  <button className="btn sm dang" onClick={() => removeDownload(g.id)}>
+                    <Icon name="trash" /> Qurilmadan o&apos;chirish
+                  </button>
+                ) : (
+                  <button className="btn sm" onClick={() => startDownload(g.id)} disabled={!!dl}>
+                    <Icon name="download" /> Yuklab olish
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                <span className="pill n">Faqat onlayn</span>
+                <p className="muted" style={{ fontSize: 13, marginTop: 12 }}>Bu o&apos;yin tashqi saytdan ochiladi, uni yuklab bo&apos;lmaydi.</p>
+              </>
+            )}
           </div>
           {!g.entry?.startsWith("http") && (
           <div className="box">

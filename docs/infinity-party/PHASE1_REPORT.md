@@ -94,3 +94,11 @@ PHASE 2: Bolt rig'ini Phaser'ga o'tkazish (8 animatsiya), fizika bilan yugurish/
 - Chicken Catch: devorli arena (4 kirish), ochiq burchakli qo'ralar, 16+1 tovuq (ko'paymaydi), bitta tovuq qo'lda, hammasi tutilsa yoki 2 daqiqada tugaydi.
 - Bounce Arena: tanga cheksiz ko'payishi tuzatildi; ko'k strelkali platformalar konveyer.
 - Mini Football: darvoza rasmi va fizikasi mos; o'yinchilar darvoza ichiga kirmaydi; to'sin faqat to'p uchun.
+
+## PWA va offline (dev branch)
+
+- `public/sw.js`: service worker. Versiya `/sw.js?v=<BUILD_ID>` manzilidan olinadi.
+- `scripts/offline-manifest.mjs`: `npm run build` oxirida `.next/static/offline/<BUILD_ID>.json` yozadi (qobiq fayllari, har o'yin fayllari, hajmi va xeshlari).
+- `src/lib/pwa.ts`: ro'yxatdan o'tkazish, yuklash, yangilanish belgisi, o'rnatish.
+- Yangi build → tepada yashil yangilash belgisi → bosilganda yangi versiya faollashadi, yuklangan o'yinlarning faqat o'zgargan fayllari qayta yuklanadi, yangi o'yinlar "Yangi" bo'lib chiqadi.
+- `netlify.toml`: build buyrug'i `npm run build` (manifest yozilishi uchun).

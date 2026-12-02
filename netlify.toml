@@ -1,0 +1,4 @@
+[build]
+  # build oxirida offline manifest yoziladi (scripts/offline-manifest.mjs)
+  command = "npm run build"
+  publish = ".next"

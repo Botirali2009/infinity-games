@@ -1,0 +1,304 @@
+/* INFINITY GAMES service worker: ilova qobig'i va yuklab olingan o'yinlarni internetsiz ochadi.
+ *
+ * Versiya ro'yxatdan o'tkazish manzilida keladi: /sw.js?v=<BUILD_ID>. Yangi build chiqsa, sayt
+ * yangi manzil bilan ro'yxatdan o'tkazadi, yangi worker "kutish" holatida turadi va saytda
+ * yangilanish belgisi chiqadi. Foydalanuvchi bosganda faollashadi.
+ *
+ * Keshlar:
+ *   shell-<v>   qobiq: JS/CSS chunklar, muqovalar, asosiy sahifalar va yuklangan o'yinlar sahifalari
+ *   game-<id>   o'yin fayllari (versiyalar orasida saqlanadi, faqat o'zgargan fayllar qayta yuklanadi)
+ *   runtime     boshqa ochilgan sahifalar va shriftlar
+ *   meta        yuklangan o'yinlar ro'yxati va fayl xeshlari
+ */
+
+const V = new URL(self.location).searchParams.get("v") || "dev";
+const SHELL = `shell-${V}`;
+const RUNTIME = "runtime";
+const META = "meta";
+const GAME = (id) => `game-${id}`;
+const MANIFEST_URL = `/_next/static/offline/${V}.json`;
+const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
+
+/* ---------- yordamchilar ---------- */
+
+async function readMeta(key, fallback) {
+  const c = await caches.open(META);
+  const r = await c.match(`/__meta/${key}`);
+  if (!r) return fallback;
+  try {
+    return await r.json();
+  } catch {
+    return fallback;
+  }
+}
+
+async function writeMeta(key, value) {
+  const c = await caches.open(META);
+  await c.put(`/__meta/${key}`, new Response(JSON.stringify(value), { headers: { "content-type": "application/json" } }));
+}
+
+let manifestPromise = null;
+function getManifest() {
+  if (!manifestPromise)
+    manifestPromise = (async () => {
+      const c = await caches.open(META);
+      const cached = await c.match(`/__meta/manifest-${V}`);
+      if (cached) return cached.json();
+      const r = await fetch(MANIFEST_URL, { cache: "no-store" });
+      if (!r.ok) throw new Error("manifest");
+      await c.put(`/__meta/manifest-${V}`, r.clone());
+      return r.json();
+    })().catch((e) => {
+      manifestPromise = null;
+      throw e;
+    });
+  return manifestPromise;
+}
+
+async function broadcast(msg) {
+  const all = await self.clients.matchAll({ includeUncontrolled: true, type: "window" });
+  all.forEach((c) => c.postMessage(msg));
+}
+
+/** Ro'yxatni parallel (6 tadan) keshga yozadi. Xato bergan fayllar soni qaytadi. */
+async function cacheAll(cacheName, urls, onStep) {
+  const cache = await caches.open(cacheName);
+  let i = 0, failed = 0, done = 0;
+  const worker = async () => {
+    while (i < urls.length) {
+      const url = urls[i++];
+      try {
+        const r = await fetch(url, { cache: "no-cache" });
+        if (r.ok) await cache.put(url, r);
+        else failed++;
+      } catch {
+        failed++;
+      }
+      done++;
+      if (onStep) onStep(done, urls.length);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(6, urls.length) }, worker));
+  return failed;
+}
+
+/* ---------- o'rnatish va faollashish ---------- */
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    (async () => {
+      let m;
+      try {
+        m = await getManifest();
+      } catch {
+        return; // manifest yo'q (masalan dev rejimda) — oddiy tarmoq bilan ishlaymiz
+      }
+      await cacheAll(SHELL, [...m.shell.files, ...m.shell.pages]);
+      // yuklangan o'yinlarning sahifalari yangi chunklarga bog'langan, shuning uchun yangidan olinadi
+      const downloaded = await readMeta("games", {});
+      const pages = Object.keys(downloaded).flatMap((id) => (m.games[id] ? m.games[id].pages : []));
+      if (pages.length) await cacheAll(SHELL, pages);
+      // birinchi o'rnatishda kutish shart emas
+      if (!self.registration.active) self.skipWaiting();
+    })(),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((k) => k.startsWith("shell-") && k !== SHELL).map((k) => caches.delete(k)));
+      // eski sahifalar eski chunklarga ishora qiladi
+      await caches.delete(RUNTIME);
+      const metaCache = await caches.open(META);
+      for (const r of await metaCache.keys()) {
+        const p = new URL(r.url).pathname;
+        if (p.startsWith("/__meta/manifest-") && p !== `/__meta/manifest-${V}`) await metaCache.delete(r);
+      }
+      await self.clients.claim();
+      refreshGames();
+    })(),
+  );
+});
+
+/** Yangi versiyada yuklangan o'yinlarning o'zgargan fayllarini yangilaydi va yangi o'yinlarni belgilaydi. */
+async function refreshGames() {
+  let m;
+  try {
+    m = await getManifest();
+  } catch {
+    return;
+  }
+  const known = await readMeta("known", null);
+  const ids = Object.keys(m.games);
+  if (known) {
+    const fresh = ids.filter((id) => !known.includes(id));
+    const prevNew = await readMeta("new", []);
+    await writeMeta("new", [...new Set([...prevNew, ...fresh])]);
+  }
+  await writeMeta("known", ids);
+
+  const downloaded = await readMeta("games", {});
+  for (const id of Object.keys(downloaded)) {
+    const g = m.games[id];
+    if (!g) continue;
+    const old = downloaded[id].files || {};
+    const changed = Object.keys(g.files).filter((u) => old[u] !== g.files[u]);
+    const removed = Object.keys(old).filter((u) => !(u in g.files));
+    if (!changed.length && !removed.length) continue;
+    await broadcast({ type: "dl-progress", id, done: 0, total: changed.length, updating: true });
+    const failed = await cacheAll(GAME(id), changed, (done, total) => broadcast({ type: "dl-progress", id, done, total, updating: true }));
+    const cache = await caches.open(GAME(id));
+    await Promise.all(removed.map((u) => cache.delete(u)));
+    if (!failed) {
+      downloaded[id] = { files: g.files, bytes: g.bytes, at: Date.now() };
+      await writeMeta("games", downloaded);
+    }
+  }
+  await broadcast({ type: "status", ...(await status()) });
+}
+
+/* ---------- yuklab olish ---------- */
+
+const running = new Set();
+
+async function download(id) {
+  if (running.has(id)) return;
+  running.add(id);
+  try {
+    const m = await getManifest();
+    const g = m.games[id];
+    if (!g) throw new Error("o'yin topilmadi");
+    const urls = Object.keys(g.files);
+    const total = urls.length + g.pages.length;
+    await broadcast({ type: "dl-progress", id, done: 0, total });
+    const failed = await cacheAll(GAME(id), urls, (done) => broadcast({ type: "dl-progress", id, done, total }));
+    await cacheAll(SHELL, g.pages);
+    if (failed > Math.max(2, urls.length * 0.02)) throw new Error(`${failed} ta fayl yuklanmadi`);
+    const downloaded = await readMeta("games", {});
+    downloaded[id] = { files: g.files, bytes: g.bytes, at: Date.now() };
+    await writeMeta("games", downloaded);
+    const fresh = (await readMeta("new", [])).filter((x) => x !== id);
+    await writeMeta("new", fresh);
+    await broadcast({ type: "dl-done", id });
+  } catch (e) {
+    await broadcast({ type: "dl-error", id, message: String((e && e.message) || e) });
+  } finally {
+    running.delete(id);
+    await broadcast({ type: "status", ...(await status()) });
+  }
+}
+
+async function remove(id) {
+  await caches.delete(GAME(id));
+  const downloaded = await readMeta("games", {});
+  delete downloaded[id];
+  await writeMeta("games", downloaded);
+  await broadcast({ type: "status", ...(await status()) });
+}
+
+async function status() {
+  let sizes = {};
+  let ready = false;
+  try {
+    const m = await getManifest();
+    ready = true;
+    for (const [id, g] of Object.entries(m.games)) sizes[id] = g.bytes;
+  } catch {
+    /* manifest yo'q */
+  }
+  const downloaded = await readMeta("games", {});
+  const games = {};
+  for (const [id, d] of Object.entries(downloaded)) games[id] = { bytes: d.bytes, at: d.at };
+  return { version: V, ready, sizes, games, fresh: await readMeta("new", []), busy: [...running] };
+}
+
+self.addEventListener("message", (event) => {
+  const msg = event.data || {};
+  if (msg.type === "skip-waiting") self.skipWaiting();
+  else if (msg.type === "download") event.waitUntil(download(msg.id));
+  else if (msg.type === "remove") event.waitUntil(remove(msg.id));
+  else if (msg.type === "status") event.waitUntil(status().then((s) => event.source && event.source.postMessage({ type: "status", ...s })));
+  else if (msg.type === "seen-new") event.waitUntil(writeMeta("new", []));
+});
+
+/* ---------- so'rovlar ---------- */
+
+async function fromCaches(request, ignoreSearch = false) {
+  return caches.match(request, { ignoreSearch, ignoreVary: true });
+}
+
+async function networkFirstPage(request) {
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 6000);
+    const r = await fetch(request, { signal: ctrl.signal });
+    clearTimeout(t);
+    if (r.ok && r.type === "basic") {
+      const c = await caches.open(RUNTIME);
+      c.put(request.url.split("?")[0], r.clone());
+    }
+    return r;
+  } catch {
+    const url = new URL(request.url);
+    const hit = (await fromCaches(url.pathname)) || (await fromCaches(request, true));
+    if (hit) return hit;
+    const off = await fromCaches("/offline");
+    return off || new Response("<h1>Internet yo'q</h1>", { status: 503, headers: { "content-type": "text/html; charset=utf-8" } });
+  }
+}
+
+async function cacheFirst(request, store) {
+  const hit = await fromCaches(request);
+  if (hit) return hit;
+  const r = await fetch(request);
+  if (store && r.ok) {
+    const c = await caches.open(RUNTIME);
+    c.put(request, r.clone());
+  }
+  return r;
+}
+
+async function networkWithFallback(request) {
+  try {
+    return await fetch(request);
+  } catch {
+    const hit = await fromCaches(request);
+    if (hit) return hit;
+    throw new Error("offline");
+  }
+}
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+
+  if (FONT_HOSTS.includes(url.hostname)) {
+    event.respondWith(cacheFirst(req, true));
+    return;
+  }
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname === "/sw.js" || url.pathname.startsWith("/_next/static/offline/")) return;
+
+  // Next.js RSC so'rovlari: internet bo'lmasa xato qaytadi, Next o'zi sahifani to'liq yuklaydi
+  if (req.headers.get("RSC") || url.searchParams.has("_rsc")) {
+    event.respondWith(fetch(req).catch(() => Response.error()));
+    return;
+  }
+  if (req.mode === "navigate") {
+    event.respondWith(networkFirstPage(req));
+    return;
+  }
+  if (url.pathname.startsWith("/_next/static/")) {
+    event.respondWith(cacheFirst(req, true));
+    return;
+  }
+  // o'yin fayllari: avval yuklangan nusxa (internetsiz ishlashi va tezligi uchun)
+  if (url.pathname.startsWith("/arcade/") || url.pathname.startsWith("/party/") || url.pathname.startsWith("/covers/") || url.pathname.startsWith("/icons/")) {
+    event.respondWith(cacheFirst(req, false));
+    return;
+  }
+  event.respondWith(networkWithFallback(req));
+});

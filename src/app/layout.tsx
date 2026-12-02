@@ -6,6 +6,9 @@ import { StoreProvider } from "@/lib/store";
 export const metadata: Metadata = {
   title: { default: "INFINITY GAMES", template: "%s · INFINITY GAMES" },
   description: "Play beyond limits. Ikki kishilik va offline HTML5 o'yinlar markazi.",
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "Infinity", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {

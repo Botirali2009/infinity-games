@@ -1,13 +1,14 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-
-type DlState = { s: "dl" | "done"; p: number };
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { download, pwa, removeDownload as pwaRemove, type DlState, type PwaState } from "./pwa";
 
 interface Store {
   favs: string[];
   recent: string[];
   downloads: Record<string, DlState>;
+  /** PWA: offline, yangilanish, o'rnatish holati */
+  pwa: PwaState;
   settings: { sound: boolean; big: boolean; still: boolean };
   toggleFav: (id: string) => void;
   pushRecent: (id: string) => void;
@@ -47,16 +48,13 @@ const write = (k: string, v: unknown) => {
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [favs, setFavs] = useState<string[]>(["2048", "hexgl"]);
   const [recent, setRecent] = useState<string[]>(["hexgl", "2048", "hextris", "clumsy-bird"]);
-  // Demo: offline yuklash hali ulanmagan, holatlar soxta.
-  const [downloads, setDownloads] = useState<Record<string, DlState>>({
-    "2048": { s: "done", p: 100 },
-    tetris: { s: "done", p: 100 },
-  });
+  // Offline yuklashlar service worker orqali (src/lib/pwa.ts, public/sw.js)
+  const pwaState = useSyncExternalStore(pwa.subscribe, pwa.get, pwa.getServer);
+  const downloads = pwaState.downloads;
   const [settings, setSettings] = useState({ sound: true, big: false, still: false });
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [modal, setModal] = useState<ModalState>(null);
   const loaded = useRef(false);
-  const timers = useRef<Record<string, ReturnType<typeof setInterval>>>({});
 
   useEffect(() => {
     setFavs((f) => read("ig_favs", f));
@@ -71,42 +69,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     document.body.classList.toggle("big", settings.big);
     document.body.classList.toggle("still", settings.still);
   }, [settings]);
-  useEffect(() => {
-    const t = timers.current;
-    return () => Object.values(t).forEach(clearInterval);
-  }, []);
 
   const toast = useCallback((msg: string) => {
     setToastMsg(msg);
     window.setTimeout(() => setToastMsg((m) => (m === msg ? null : m)), 2600);
   }, []);
+  useEffect(() => {
+    if (pwaState.error) toast(`Yuklanmadi: ${pwaState.error.message}`);
+  }, [pwaState.error, toast]);
 
-  const startDownload = useCallback((id: string) => {
-    setDownloads((d) => (d[id] ? d : { ...d, [id]: { s: "dl", p: 0 } }));
-    if (timers.current[id]) return;
-    timers.current[id] = setInterval(() => {
-      setDownloads((d) => {
-        const cur = d[id];
-        if (!cur || cur.s !== "dl") {
-          clearInterval(timers.current[id]);
-          delete timers.current[id];
-          return d;
-        }
-        const p = Math.min(100, cur.p + 8);
-        if (p >= 100) {
-          clearInterval(timers.current[id]);
-          delete timers.current[id];
-        }
-        return { ...d, [id]: { s: p >= 100 ? "done" : "dl", p } };
-      });
-    }, 350);
-  }, []);
+  const startDownload = useCallback((id: string) => download(id), []);
 
   const value = useMemo<Store>(
     () => ({
       favs,
       recent,
       downloads,
+      pwa: pwaState,
       settings,
       modal,
       toast,
@@ -114,19 +93,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       openModal: setModal,
       toggleFav: (id) => setFavs((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id])),
       pushRecent: (id) => setRecent((r) => [id, ...r.filter((x) => x !== id)].slice(0, 8)),
-      removeDownload: (id) =>
-        setDownloads((d) => {
-          const n = { ...d };
-          delete n[id];
-          return n;
-        }),
+      removeDownload: (id) => pwaRemove(id),
       setSetting: (k, v) => setSettings((s) => ({ ...s, [k]: v })),
       clearLocal: () => {
         setFavs([]);
         setRecent([]);
       },
     }),
-    [favs, recent, downloads, settings, modal, toast, startDownload],
+    [favs, recent, downloads, pwaState, settings, modal, toast, startDownload],
   );
 
   return (

@@ -497,3 +497,15 @@ body.still *{animation:none!important;transition:none!important}
 .party-rotate span{color:var(--muted);font-size:14px}
 .party-phone{width:34px;height:58px;border:4px solid #fff;border-radius:8px;animation:party-turn 1.6s ease-in-out infinite}
 @keyframes party-turn{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+
+/* PWA: tepadagi ikonkalar */
+.top-acts{margin-left:auto;display:flex;align-items:center;gap:8px}
+.top-acts + .chip-user{margin-left:0}
+.ta-ic{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line2);color:var(--text);cursor:pointer;padding:0}
+.ta-ic .i{width:20px;height:20px}
+.ta-ic:hover{background:rgba(255,255,255,.1)}
+.ta-ic.upd{color:#7fe3a0;border-color:rgba(127,227,160,.45)}
+.ta-ic.upd .dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:#3fe07f;box-shadow:0 0 0 3px rgba(10,14,24,.9);animation:taPulse 1.6s infinite}
+.ta-ic.off{color:#ffb74a;border-color:rgba(255,183,74,.4);cursor:default}
+@keyframes taPulse{50%{transform:scale(1.35)}}
+body.still .ta-ic.upd .dot{animation:none}
