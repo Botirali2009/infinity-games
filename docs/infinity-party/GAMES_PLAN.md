@@ -32,13 +32,13 @@ Holat belgilari: **tayyor** · **assetsiz qilsa bo'ladi** (mavjud rasmlar/chizis
 | Gold Rush (TAYYOR) | tanga va oltin yig'ish, bombalardan qochish (tepa) | tanga, yulduz, bomba |
 | Laser Trap (TAYYOR) | aylanuvchi lazerlar orolchada, tegsang chiqasan | orolcha, chizilgan nur |
 | Hot Floor (Color Run) (TAYYOR) | faqat o'z rangingdagi plitkada turish mumkin, ranglar almashadi | bo'yoq plitkalari |
-| Shrinking Arena | arena asta kichrayadi + Sumo zarba | orolcha |
+| Shrinking Arena (TAYYOR) | arena asta kichrayadi + Sumo zarba | orolcha |
 | Speed Tap | tugmani tez bosib poyga | yon personaj, trek |
 | Air Hockey (TAYYOR) | 2–4 kishi, shayba (tepa) | chizilgan stol |
 | Magnets | magnit bilan metall sharlar, bombalardan qoch | chizilgan |
 | Treasure Hunt (TAYYOR) | qutilarni ochib xazina topish, ba'zisida bomba | quti, tanga, bomba |
 | Zombie Chase (TAYYOR) | bitta o'yinchi "zombi", tekkanini yuqtiradi | personajlar (yashil rang filtri) |
-| Falling Blocks | tepadan tushayotgan bloklardan qochish (yon) | platforma bloklari |
+| Falling Blocks (TAYYOR) | tepadan tushayotgan bloklardan qochish (yon) | platforma bloklari |
 
 ### Asset kerak
 | O'yin | G'oya | Kerakli rasmlar |

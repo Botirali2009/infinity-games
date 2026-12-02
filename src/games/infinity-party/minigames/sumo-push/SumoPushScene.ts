@@ -43,9 +43,20 @@ export class SumoPushScene extends MatchScene {
   private ws: Wrestler[] = [];
   private timer!: Phaser.GameObjects.Text;
 
-  constructor() {
-    super("SumoPush");
+  /** Shrinking Arena shu sahnani meros qiladi: boshqa kalit, 1 jon, kichrayuvchi radius. */
+  protected startLives = LIVES;
+
+  constructor(key = "SumoPush") {
+    super(key);
   }
+
+  /** Orolchaning hozirgi xavfsiz radiusi. */
+  protected radius() {
+    return ISLAND.r;
+  }
+
+  /** Har kadr (merosxo'r uchun). */
+  protected onFrame() {}
 
   create() {
     this.ws = [];
@@ -67,7 +78,7 @@ export class SumoPushScene extends MatchScene {
         .text(hx, hy, "", { fontFamily: FONT, fontSize: "16px", fontStyle: "900", color: "#ffffff", backgroundColor: "#1a1033dd", padding: { x: 10, y: 5 } })
         .setOrigin(0.5)
         .setDepth(100);
-      const w: Wrestler = { seat, p, lives: LIVES, knockouts: 0, out: false, outAt: 0, falling: false, dashUntil: 0, nextDash: 0, lastHitBy: null, hud };
+      const w: Wrestler = { seat, p, lives: this.startLives, knockouts: 0, out: false, outAt: 0, falling: false, dashUntil: 0, nextDash: 0, lastHitBy: null, hud };
       if (!seat.human) w.bot = { next: 0, plan: { x: 0, y: 0, dash: false }, skill: botSkill(this.cfg, seat.index) };
       this.ws.push(w);
       this.refresh(w);
@@ -150,7 +161,7 @@ export class SumoPushScene extends MatchScene {
         }
         // qaytish: orolcha markaziga yaqin, bo'sh joyga
         const a = Math.random() * Math.PI * 2;
-        w.p.body.reset(ISLAND.x + Math.cos(a) * 60, ISLAND.y + Math.sin(a) * 50);
+        w.p.body.reset(ISLAND.x + Math.cos(a) * Math.min(60, this.radius() * 0.4), ISLAND.y + Math.sin(a) * Math.min(50, this.radius() * 0.35));
         w.p.rig.setScale(1).setAlpha(1);
         w.p.frozen = false;
         w.falling = false;
@@ -169,7 +180,7 @@ export class SumoPushScene extends MatchScene {
     const me = w.p;
     const dc = Math.hypot(me.x - ISLAND.x, (me.y - ISLAND.y) * 1.15);
     // chetga yaqin bo'lsa avval markazga qaytadi
-    if (dc > ISLAND.r * 0.72) {
+    if (dc > this.radius() * 0.72) {
       const a = Math.atan2(ISLAND.y - me.y, ISLAND.x - me.x);
       return (bot.plan = { x: Math.cos(a), y: Math.sin(a), dash: false });
     }
@@ -208,9 +219,10 @@ export class SumoPushScene extends MatchScene {
       w.p.update(time, dt, dir);
       // orolchadan tushdimi (ellips: tepadan qaraganda biroz yassi)
       const dx = w.p.x - ISLAND.x, dy = (w.p.y - ISLAND.y) * 1.12;
-      if (live && Math.hypot(dx, dy) > ISLAND.r) this.fall(w);
+      if (live && Math.hypot(dx, dy) > this.radius()) this.fall(w);
     }
     if (!live) return;
+    this.onFrame();
     const left = Math.max(0, ROUND_MS - this.elapsed());
     const s = Math.ceil(left / 1000);
     this.timer.setText(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`).setColor(s <= 10 ? "#ff6b6b" : "#ffffff");

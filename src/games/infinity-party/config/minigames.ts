@@ -20,7 +20,9 @@ export type MiniGameId =
   | "hot-floor"
   | "zombie-chase"
   | "air-hockey"
-  | "treasure-hunt";
+  | "treasure-hunt"
+  | "shrinking-arena"
+  | "falling-blocks";
 export type View = "side" | "top-down";
 export type MiniGameStatus = "planned" | "in-progress" | "ready";
 
@@ -56,6 +58,8 @@ export const MINI_GAMES: readonly MiniGameDef[] = [
   { id: "zombie-chase", order: 18, title: "ZOMBIE CHASE", view: "top-down", players: { min: 1, max: 4 }, summary: "Bitta o'yinchi zombi: tekkanini yuqtiradi. Qutilar orasida qoch va omon qol.", status: "ready" },
   { id: "air-hockey", order: 19, title: "AIR HOCKEY", view: "top-down", players: { min: 1, max: 4 }, summary: "2 ga 2 havo xokkeyi: P1 va P3 chapda, P2 va P4 o'ngda. 5 gol.", status: "ready" },
   { id: "treasure-hunt", order: 20, title: "TREASURE HUNT", view: "top-down", players: { min: 1, max: 4 }, summary: "Sandiqlarni och: tanga, yulduz yoki bomba chiqadi. Eng ko'p ochko yutadi.", status: "ready" },
+  { id: "shrinking-arena", order: 21, title: "SHRINKING ARENA", view: "top-down", players: { min: 1, max: 4 }, summary: "Sumo qoidalari, lekin orolcha asta kichrayadi. Qizil chiziqdan chiqma. 3 jon.", status: "ready" },
+  { id: "falling-blocks", order: 22, title: "FALLING BLOCKS", view: "side", players: { min: 1, max: 2 }, summary: "Tepadan qutilar tushib taxlanadi. Miltillagan joy ostida turma. 3 jon.", status: "ready" },
 ] as const;
 
 export const getMiniGame = (id: MiniGameId) => MINI_GAMES.find((g) => g.id === id)!;

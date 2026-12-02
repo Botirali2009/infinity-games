@@ -300,6 +300,38 @@ def extra():
     put(c, char_top("mint", 60), 320, 160, -20)
     save(c, "treasure-hunt")
 
+    # SHRINKING ARENA: orolcha, qizil kichrayuvchi doira
+    c = cover("assets/bg.jpg", 0.4).filter(ImageFilter.GaussianBlur(3))
+    put(c, fit(img("td/sumo/arena.png"), h=H - 20), W // 2, H // 2, shadow=False)
+    ov = Image.new("RGBA", (W, H))
+    d = ImageDraw.Draw(ov)
+    d.rectangle([0, 0, W, H], fill=(18, 6, 31, 150))
+    d.ellipse([W // 2 - 95, H // 2 - 85, W // 2 + 95, H // 2 + 85], fill=(0, 0, 0, 0))
+    c.alpha_composite(ov)
+    inner = cover("assets/bg.jpg", 0.4).filter(ImageFilter.GaussianBlur(3))
+    put(inner, fit(img("td/sumo/arena.png"), h=H - 20), W // 2, H // 2, shadow=False)
+    mask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(mask).ellipse([W // 2 - 95, H // 2 - 85, W // 2 + 95, H // 2 + 85], fill=255)
+    c.paste(inner, (0, 0), mask)
+    ImageDraw.Draw(c).ellipse([W // 2 - 95, H // 2 - 85, W // 2 + 95, H // 2 + 85], outline=(255, 59, 59, 255), width=5)
+    put(c, char_top("blaze", 56), W // 2 - 40, H // 2, 0)
+    put(c, char_top("ray", 56), W // 2 + 40, H // 2 - 10, 180)
+    save(c, "shrinking-arena")
+
+    # FALLING BLOCKS: osmon, yer, taxlangan qutilar, tushayotgan quti
+    c = cover("assets/bg.jpg", 0.5)
+    ground = fit(img("assets/ground_m.png"), h=50)
+    for x in range(0, W, ground.width):
+        c.alpha_composite(ground, (x, H - 50))
+    for col, h in ((1, 2), (2, 1), (5, 3), (6, 1)):
+        for k in range(h):
+            put(c, fit(img("assets/crate.png" if k % 2 == 0 else "assets/metal.png"), h=44).resize((44, 44)), col * 46 + 60, H - 72 - k * 44, shadow=False)
+    ImageDraw.Draw(c).rectangle([180, 140, 224, 184], outline=(255, 59, 59, 255), width=4)
+    put(c, fit(img("assets/crate.png"), h=44).resize((44, 44)), 202, 60)
+    put(c, fit(img("characters/bolt/body.png"), h=64), 202, H - 88)
+    put(c, fit(img("characters/mint/body.png"), h=64), 410, H - 88)
+    save(c, "falling-blocks")
+
 
 if __name__ == "__main__":
     main()

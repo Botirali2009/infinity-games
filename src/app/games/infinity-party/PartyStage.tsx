@@ -98,7 +98,7 @@ export default function PartyStage() {
           <button className="btn" onClick={goBack}><Icon name="back" /> Orqaga</button>
           <div>
             <div className="ttl">Infinity Party</div>
-            <div className="muted" style={{ fontSize: 13, fontWeight: 600 }}>20 mini-o‘yin · 1–4 o‘yinchi</div>
+            <div className="muted" style={{ fontSize: 13, fontWeight: 600 }}>22 mini-o‘yin · 1–4 o‘yinchi</div>
           </div>
         </div>
         <div className="row">
