@@ -125,6 +125,28 @@ function start() {
     set({ canInstall: false, standalone: true });
   });
 
+  // sayt yangilangan paytda eski sahifa yangi chunkni topa olmasa — bir marta qayta yuklaymiz
+  const chunkFail = (msg: string) => {
+    if (!/ChunkLoadError|Loading chunk|dynamically imported module/i.test(msg)) return;
+    try {
+      if (sessionStorage.getItem("ig_reloaded")) return;
+      sessionStorage.setItem("ig_reloaded", "1");
+    } catch {
+      return;
+    }
+    window.location.reload();
+  };
+  window.addEventListener("error", (e) => chunkFail(`${e.message} ${(e.error as Error | undefined)?.name ?? ""}`));
+  window.addEventListener("unhandledrejection", (e) => chunkFail(String((e.reason as Error | undefined)?.name ?? "") + " " + String((e.reason as Error | undefined)?.message ?? e.reason)));
+  // muvaffaqiyatli yuklangach bayroqni tozalaymiz (keyingi yangilanishda yana ishlasin)
+  window.setTimeout(() => {
+    try {
+      sessionStorage.removeItem("ig_reloaded");
+    } catch {
+      /* e'tiborsiz */
+    }
+  }, 10000);
+
   if (!("serviceWorker" in navigator) || process.env.NODE_ENV !== "production") return;
   const v = process.env.NEXT_PUBLIC_BUILD_ID ?? "dev";
   navigator.serviceWorker.addEventListener("message", onMessage);

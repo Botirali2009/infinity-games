@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { join, relative, sep } from "node:path";
 
 const root = process.cwd();
-const next = join(root, ".next");
+const next = join(root, process.env.NEXT_DIST_DIR || ".next");
 const pub = join(root, "public");
 const buildId = readFileSync(join(next, "BUILD_ID"), "utf8").trim();
 

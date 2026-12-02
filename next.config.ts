@@ -21,6 +21,8 @@ const BUILD_ID = (process.env.IG_BUILD_ID ||= buildId());
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // VPS'da yangi versiya alohida papkada build qilinadi (deploy/vps/update.sh), keyin almashtiriladi
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   generateBuildId: () => BUILD_ID,
   env: { NEXT_PUBLIC_BUILD_ID: BUILD_ID },
   async headers() {

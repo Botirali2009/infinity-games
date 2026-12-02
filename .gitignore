@@ -11,3 +11,5 @@ npm-debug.log*
 .vps-host
 server/party-server/data/
 .auto-update.log
+.next-build/
+.next-old/
