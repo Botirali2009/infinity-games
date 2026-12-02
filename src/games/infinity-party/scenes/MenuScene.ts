@@ -10,11 +10,15 @@ const CARD_H = 180;
 const GAP_X = 34;
 const GAP_Y = 22;
 const TOP = 112;
+const PER_PAGE = 9;
 
 /** Bosh sahifa: mini-o'yinlar kartochkalari (rasm, nom, nechta o'yinchi). Tanlangani Setup'ga o'tadi. */
 export class MenuScene extends Phaser.Scene {
   private sel = 0;
-  private cards: { def: MiniGameDef; c: Phaser.GameObjects.Container; frame: Phaser.GameObjects.Rectangle }[] = [];
+  private cards: { def: MiniGameDef; c: Phaser.GameObjects.Container; frame: Phaser.GameObjects.Rectangle; index: number }[] = [];
+  private page = -1;
+  private dots: Phaser.GameObjects.Arc[] = [];
+  private arrows: Phaser.GameObjects.Container[] = [];
   private last?: MatchConfig;
 
   constructor() {
@@ -23,6 +27,9 @@ export class MenuScene extends Phaser.Scene {
 
   init(data?: Partial<MatchConfig>) {
     this.cards = [];
+    this.dots = [];
+    this.arrows = [];
+    this.page = -1;
     if (data?.humans) this.last = data as MatchConfig;
     const i = MINI_GAMES.findIndex((g) => g.id === data?.game);
     if (i >= 0) this.sel = i;
@@ -34,13 +41,19 @@ export class MenuScene extends Phaser.Scene {
       .text(640, 54, "INFINITY PARTY", { fontFamily: FONT, fontSize: "54px", fontStyle: "900", color: "#ffc93c", stroke: "#3d2280", strokeThickness: 12 })
       .setOrigin(0.5);
 
-    const totalW = COLS * CARD_W + (COLS - 1) * GAP_X;
-    MINI_GAMES.forEach((g, i) => {
-      const col = i % COLS, row = Math.floor(i / COLS);
-      const x = 640 - totalW / 2 + CARD_W / 2 + col * (CARD_W + GAP_X);
-      const y = TOP + CARD_H / 2 + row * (CARD_H + GAP_Y);
-      this.cards.push(this.card(g, x, y, i));
-    });
+    // sahifalar: o'q tugmalari va nuqtalar
+    const pages = Math.ceil(MINI_GAMES.length / PER_PAGE);
+    for (const side of [-1, 1]) {
+      const x = side < 0 ? 68 : 1212;
+      const c = this.add.container(x, 400).setDepth(5);
+      const bg = this.add.circle(0, 0, 30, 0x1a1033, 0.92).setStrokeStyle(3, 0x9b5cff);
+      const a = this.add.graphics();
+      a.lineStyle(5, 0xffffff).beginPath().moveTo(-side * 6, -11).lineTo(side * 6, 0).lineTo(-side * 6, 11).strokePath();
+      c.add([bg, a]);
+      bg.setInteractive({ useHandCursor: true }).on("pointerup", () => this.select(Phaser.Math.Clamp((this.page + side) * PER_PAGE, 0, MINI_GAMES.length - 1)));
+      this.arrows.push(c);
+    }
+    for (let i = 0; i < pages; i++) this.dots.push(this.add.circle(640 + (i - (pages - 1) / 2) * 24, 705, 7, 0x5a33a8));
 
     const kb = this.input.keyboard!;
     const move = (dx: number, dy: number) => {
@@ -87,20 +100,41 @@ export class MenuScene extends Phaser.Scene {
     img.setInteractive({ useHandCursor: ready });
     img.on("pointerover", () => this.select(i));
     img.on("pointerup", () => this.open(i));
-    return { def: g, c, frame };
+    return { def: g, c, frame, index: i };
+  }
+
+  private renderPage(p: number) {
+    this.page = p;
+    this.cards.forEach((k) => k.c.destroy());
+    this.cards = [];
+    const totalW = COLS * CARD_W + (COLS - 1) * GAP_X;
+    MINI_GAMES.slice(p * PER_PAGE, (p + 1) * PER_PAGE).forEach((g, k) => {
+      const i = p * PER_PAGE + k;
+      const col = k % COLS, row = Math.floor(k / COLS);
+      const x = 640 - totalW / 2 + CARD_W / 2 + col * (CARD_W + GAP_X);
+      const y = TOP + CARD_H / 2 + row * (CARD_H + GAP_Y);
+      this.cards.push(this.card(g, x, y, i));
+    });
+    const pages = Math.ceil(MINI_GAMES.length / PER_PAGE);
+    this.dots.forEach((d, i) => d.setFillStyle(i === p ? 0xffc93c : 0x5a33a8));
+    this.arrows[0]?.setVisible(p > 0);
+    this.arrows[1]?.setVisible(p < pages - 1);
   }
 
   private select(i: number) {
     this.sel = i;
-    this.cards.forEach((k, j) => {
-      const on = j === i;
+    const p = Math.floor(i / PER_PAGE);
+    if (p !== this.page) this.renderPage(p);
+    this.cards.forEach((k) => {
+      const on = k.index === i;
       k.frame.setStrokeStyle(on ? 6 : 4, on ? 0xffc93c : 0x3d2280);
       k.c.setScale(on ? 1.04 : 1).setDepth(on ? 2 : 1);
     });
   }
 
   private open(i: number) {
-    const k = this.cards[i];
+    const k = this.cards.find((c) => c.index === i);
+    if (!k) return;
     if (k.def.status !== "ready" || !SCENE_OF[k.def.id]) {
       this.tweens.add({ targets: k.c, x: k.c.x + 8, duration: 50, yoyo: true, repeat: 2 });
       return;

@@ -9,7 +9,12 @@ export type MiniGameId =
   | "micro-rally"
   | "color-rush"
   | "sumo-push"
-  | "bomb-tag";
+  | "bomb-tag"
+  | "floor-fall"
+  | "meteor-rain"
+  | "snake-arena"
+  | "lava-rise"
+  | "snow-brawl";
 export type View = "side" | "top-down";
 export type MiniGameStatus = "planned" | "in-progress" | "ready";
 
@@ -34,6 +39,11 @@ export const MINI_GAMES: readonly MiniGameDef[] = [
   { id: "color-rush", order: 7, title: "COLOR RUSH", view: "top-down", players: { min: 1, max: 4 }, summary: "Yurgan joyingni o'z rangingga bo'ya, eng katta maydon yutadi.", status: "ready" },
   { id: "sumo-push", order: 8, title: "SUMO PUSH", view: "top-down", players: { min: 1, max: 4 }, summary: "Raqiblarni orolchadan itarib tushir. Zarba: Space yoki joystikni oxirigacha tortish. 3 jon.", status: "ready" },
   { id: "bomb-tag", order: 9, title: "BOMB TAG", view: "top-down", players: { min: 1, max: 4 }, summary: "Bombani boshqaga o'tkaz, portlaganda qo'lingda bo'lmasin.", status: "ready" },
+  { id: "floor-fall", order: 10, title: "FLOOR FALL", view: "top-down", players: { min: 1, max: 4 }, summary: "Ustidan o'tgan plitka tushib ketadi. Bir joyda turma, teshikka tushma — oxirgi qolgan yutadi.", status: "ready" },
+  { id: "meteor-rain", order: 11, title: "METEOR RAIN", view: "top-down", players: { min: 1, max: 4 }, summary: "Osmondan bomba yog'adi: qizil doiradan qoch. 3 jon, yomg'ir tobora kuchayadi.", status: "ready" },
+  { id: "snake-arena", order: 12, title: "SNAKE ARENA", view: "top-down", players: { min: 1, max: 4 }, summary: "Ilon bo'lib tanga ye, uzay. Devorga yoki boshqa ilonga tegsang — chiqasan.", status: "ready" },
+  { id: "lava-rise", order: 13, title: "LAVA RISE", view: "side", players: { min: 1, max: 2 }, summary: "Pastdan lava ko'tariladi: platformalar bo'ylab cho'qqiga birinchi chiq.", status: "ready" },
+  { id: "snow-brawl", order: 14, title: "SNOW BRAWL", view: "top-down", players: { min: 1, max: 4 }, summary: "Qorbo'ron: qutilar ortiga yashirin, qor to'pi ot. Eng ko'p tekkizgan yutadi.", status: "ready" },
 ] as const;
 
 export const getMiniGame = (id: MiniGameId) => MINI_GAMES.find((g) => g.id === id)!;

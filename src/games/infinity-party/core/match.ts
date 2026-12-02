@@ -47,6 +47,11 @@ export const SCENE_OF: Partial<Record<MiniGameId, string>> = {
   "bomb-tag": "BombTag",
   "micro-rally": "MicroRally",
   "mini-football": "MiniFootball",
+  "floor-fall": "FloorFall",
+  "meteor-rain": "MeteorRain",
+  "snake-arena": "SnakeArena",
+  "lava-rise": "LavaRise",
+  "snow-brawl": "SnowBrawl",
 };
 
 /** Joystikdan keladigan holat: tugmalar va analog yo'nalish (-1..1). */

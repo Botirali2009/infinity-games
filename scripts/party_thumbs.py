@@ -139,5 +139,81 @@ def main():
         save(c, name)
 
 
+def extra():
+    from PIL import ImageDraw
+
+    # FLOOR FALL: osmon ustida plitkalar, ba'zilari tushgan
+    c = cover("assets/bg.jpg", 0.4).filter(ImageFilter.GaussianBlur(2))
+    import random
+
+    random.seed(3)
+    for r in range(4):
+        for col in range(7):
+            if random.random() < 0.22:
+                continue
+            key = "td/paint/tile_red.png" if random.random() < 0.15 else ("td/paint/tile.png" if (r + col) % 2 else "td/paint/tile_blue.png")
+            put(c, fit(img(key), h=62), 50 + col * 64, 60 + r * 64, shadow=False)
+    put(c, char_top("bolt", 70), 180, 120, -20)
+    put(c, char_top("ray", 66), 340, 190, 150)
+    save(c, "floor-fall")
+
+    # METEOR RAIN: qum, qizil doiralar, bomba va portlash
+    c = tiled("td/tiles/sand.png")
+    ov = Image.new("RGBA", (W, H))
+    d = ImageDraw.Draw(ov)
+    for x, y in ((150, 110), (330, 200)):
+        d.ellipse([x - 55, y - 55, x + 55, y + 55], outline=(255, 59, 59, 255), width=5, fill=(255, 59, 59, 60))
+    c.alpha_composite(ov)
+    put(c, fit(img("td/sumo/bomb.png"), h=70), 150, 80)
+    put(c, fit(img("td/tank/boom.png"), h=150), 330, 190, shadow=False)
+    put(c, char_top("blaze", 66), 240, 150, 30)
+    put(c, char_top("mint", 62), 90, 230, -40)
+    save(c, "meteor-rain")
+
+    # SNAKE ARENA: o't, ilon (doiralar) va tangalar
+    c = tiled("td/tiles/grass.png")
+    d = ImageDraw.Draw(c)
+    import math
+
+    for k, (col, ox, oy, ph) in enumerate((((23, 105, 255), 60, 200, 0.0), ((240, 68, 82), 120, 80, 2.0))):
+        pts = [(ox + i * 16, oy + math.sin(i / 3 + ph) * 26) for i in range(18)]
+        for x, y in reversed(pts):
+            d.ellipse([x - 13, y - 9, x + 13, y + 17], fill=(0, 0, 0, 50))
+            d.ellipse([x - 13, y - 13, x + 13, y + 13], fill=col + (255,))
+        hx, hy = pts[-1]
+        head = fit(img(f"td/char_{'bolt' if k == 0 else 'ray'}/body.png"), h=40).rotate(-90, expand=True)
+        put(c, head, int(hx) + 8, int(hy), shadow=False)
+    for x, y in ((380, 70), (420, 230), (250, 260), (90, 60)):
+        put(c, fit(img("assets/coin.png"), h=30), x, y)
+    save(c, "snake-arena")
+
+    # LAVA RISE: osmon, platformalar, lava
+    c = cover("assets/bg.jpg", 0.7)
+    for x, y, k in ((120, 230, "plank"), (300, 170, "metal"), (160, 100, "plank"), (380, 60, "metal")):
+        put(c, fit(img(f"assets/{k}.png"), w=150), x, y)
+    lava = Image.new("RGBA", (W, 90), (215, 38, 30, 255))
+    d = ImageDraw.Draw(lava)
+    for x in range(0, W, 40):
+        d.ellipse([x - 10, -18, x + 40, 22], fill=(255, 122, 26, 255))
+    c.alpha_composite(lava, (0, H - 70))
+    put(c, fit(img("characters/blaze/body.png"), h=74), 300, 120)
+    put(c, fit(img("characters/bolt/body.png"), h=74), 130, 190)
+    save(c, "lava-rise")
+
+    # SNOW BRAWL: qorli maydon, qutilar, qor to'plari
+    c = tiled("td/tiles/sand.png")
+    white = Image.new("RGBA", (W, H), (236, 246, 255, 215))
+    c.alpha_composite(white)
+    for x, y in ((240, 110), (240, 190)):
+        put(c, fit(img("td/tank/crate.png"), h=62), x, y)
+    put(c, char_top("bolt", 70), 110, 150, 90)
+    put(c, char_top("mint", 70), 380, 150, -90)
+    d = ImageDraw.Draw(c)
+    for x, y in ((170, 145), (320, 120), (345, 200)):
+        d.ellipse([x - 11, y - 11, x + 11, y + 11], fill=(255, 255, 255, 255), outline=(188, 216, 240, 255), width=3)
+    save(c, "snow-brawl")
+
+
 if __name__ == "__main__":
     main()
+    extra()
