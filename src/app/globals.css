@@ -535,7 +535,7 @@ body.still .ta-ic.upd .dot{animation:none}
 .ol-offline p{margin:4px 0 0;font-size:13.5px}
 .ol-grid{display:grid;grid-template-columns:1fr 320px;gap:18px;align-items:start}
 .ol-main{min-width:0}
-.ol-card{background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.ol-card{min-width:0;background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:var(--r);padding:18px}
 .ol-card h3{font-family:var(--display);font-size:20px;text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px}
 .ol-input{width:100%;min-height:44px;background:rgba(0,0,0,.25);border:1px solid var(--line2);border-radius:12px;color:var(--text);font:600 15px var(--body);padding:0 14px;outline:none}
 .ol-input:focus{border-color:var(--p1)}
@@ -561,7 +561,7 @@ body.still .ol-hero-chars img{animation:none}
 .ol-otp input:focus{border-color:var(--p2);box-shadow:0 0 0 3px rgba(139,114,248,.25)}
 
 /* xona */
-.ol-room{display:flex;flex-direction:column;gap:14px}
+.ol-room{display:flex;flex-direction:column;gap:14px;min-width:0}
 .ol-roombar{display:flex;align-items:center;gap:8px}
 .ol-code{display:flex;flex-direction:column;line-height:1;margin-right:6px}
 .ol-code small{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
@@ -617,7 +617,7 @@ body.still .ol-hero-img{animation:none}
 .ol-seg button{min-height:30px;padding:0 12px;border:0;border-radius:9px;background:none;color:var(--muted);font:800 12.5px var(--body);cursor:pointer}
 .ol-seg button.on{background:var(--p1);color:#fff}
 .ol-seg button[disabled]:not(.on){cursor:default}
-.ol-games{display:grid;grid-auto-flow:column;grid-auto-columns:132px;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.ol-games{display:grid;max-width:100%;grid-auto-flow:column;grid-auto-columns:132px;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
 .ol-game{display:flex;flex-direction:column;gap:5px;padding:0;background:none;border:0;color:var(--text);cursor:pointer;scroll-snap-align:start;text-align:left}
 .ol-game img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:12px;border:2px solid transparent}
 .ol-game span{font:800 13px/1.1 var(--display);text-transform:uppercase;letter-spacing:.3px}
@@ -684,7 +684,7 @@ body.still .ol-hero-img{animation:none}
 .inv-bar{position:absolute;left:0;bottom:0;height:3px;background:var(--p1);transition:width .5s linear}
 
 @media (max-width:1100px){
-  .ol-grid{grid-template-columns:1fr}
+  .ol-grid{grid-template-columns:minmax(0,1fr)}
   .ol-side{display:none;position:fixed;inset:0;z-index:55;padding:16px;background:rgba(5,8,15,.6);backdrop-filter:blur(4px)}
   .ol-grid.panel-open .ol-side{display:block}
   .ol-friends{max-width:420px;margin-left:auto;height:100%;max-height:none;background:var(--surface)}
@@ -693,12 +693,12 @@ body.still .ol-hero-img{animation:none}
 @media (max-width:760px){
   .ol-title h1{font-size:26px}
   .ol-profile .t b{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .ol-actions,.ol-lower{grid-template-columns:1fr}
+  .ol-actions,.ol-lower{grid-template-columns:minmax(0,1fr)}
   .ol-hero h2{font-size:30px}
   .ol-pads{grid-template-columns:repeat(2,1fr);padding:18px 10px 4px}
   .ol-pad{min-height:200px}
   .ol-code b{font-size:28px;letter-spacing:3px}
-  .ol-go{flex-direction:column;align-items:stretch;gap:8px;text-align:center}
+  .ol-go{flex-direction:column;align-items:stretch;gap:8px;text-align:center;bottom:calc(86px + env(safe-area-inset-bottom))}
   .ol-big{width:100%}
   .ol-otp input{font-size:22px}
   .ol-notices{bottom:150px}
