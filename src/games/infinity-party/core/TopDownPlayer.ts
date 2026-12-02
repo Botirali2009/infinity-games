@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import type { CharacterDef } from "../config/characters";
+import { TD_RIG } from "../config/td-rig.generated";
 import { FONT } from "../ui/button";
 
 /**
@@ -18,6 +19,8 @@ export class TopDownPlayer {
   facing = -Math.PI / 2;
   stunUntil = 0;
   frozen = true;
+  /** qo'lida narsa ko'tarib turibdi: qo'llar oldinga cho'zilgan */
+  holding = false;
 
   private torso: Phaser.GameObjects.Image;
   private gloveL: Phaser.GameObjects.Image;
@@ -41,8 +44,9 @@ export class TopDownPlayer {
     this.body.setMaxVelocity(600, 600);
 
     const k = `td-${def.id}`;
-    const bodyTex = scene.textures.get(`${k}-body`).getSourceImage() as HTMLImageElement;
-    this.bodyScale = size / bodyTex.width;
+    // shar o'lchami bo'yicha: quloqchin yoki kepka personajni kichraytirib yubormaydi
+    const m = TD_RIG[def.id];
+    this.bodyScale = size / 2 / m.r;
     const gTex = scene.textures.get(`${k}-glove`).getSourceImage() as HTMLImageElement;
     const sTex = scene.textures.get(`${k}-shoe`).getSourceImage() as HTMLImageElement;
     const gs = (size * 0.42) / gTex.width;
@@ -52,8 +56,8 @@ export class TopDownPlayer {
     this.shoeR = scene.add.image(size * 0.2, 0, `${k}-shoe`).setScale(ss);
     this.gloveL = scene.add.image(-size * 0.55, 0, `${k}-glove`).setScale(gs).setFlipX(true);
     this.gloveR = scene.add.image(size * 0.55, 0, `${k}-glove`).setScale(gs);
-    this.torso = scene.add.image(0, 0, `${k}-body`).setScale(this.bodyScale);
-    this.rig = scene.add.container(x, y, [this.shoeL, this.shoeR, this.gloveL, this.gloveR, this.torso]).setDepth(20);
+    this.torso = scene.add.image(0, 0, `${k}-body`).setOrigin(m.cx / m.w, m.cy / m.h).setScale(this.bodyScale);
+    this.rig = scene.add.container(x, y, [this.shoeL, this.shoeR, this.torso, this.gloveL, this.gloveR]).setDepth(20);
     this.rig.setData("size", size);
 
     this.label = scene.add
@@ -100,8 +104,13 @@ export class TopDownPlayer {
     // mahalliy koordinatalar: -y = oldinga
     this.shoeL.setPosition(-size * 0.2, size * 0.36 - step);
     this.shoeR.setPosition(size * 0.2, size * 0.36 + step);
-    this.gloveL.setPosition(-size * 0.55, -size * 0.02 + step * 0.7);
-    this.gloveR.setPosition(size * 0.55, -size * 0.02 - step * 0.7);
+    if (this.holding) {
+      this.gloveL.setPosition(-size * 0.32, -size * 0.58 + step * 0.15);
+      this.gloveR.setPosition(size * 0.32, -size * 0.58 - step * 0.15);
+    } else {
+      this.gloveL.setPosition(-size * 0.55, -size * 0.02 + step * 0.7);
+      this.gloveR.setPosition(size * 0.55, -size * 0.02 - step * 0.7);
+    }
     const breathe = moving ? Math.abs(s) * 0.04 : Math.sin(time / 300) * 0.015;
     this.torso.setScale(this.bodyScale * (1 + breathe));
 

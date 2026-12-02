@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { botSkill } from "../../core/match";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { FONT } from "../../ui/button";
 
@@ -159,13 +160,20 @@ export class TankBattleScene extends MatchScene {
     const out = this.add.image(hx, hy, "td-tank-scorch").setDepth(102).setAlpha(0.85).setVisible(false);
     out.setScale(40 / out.width);
     const hud = { name, hearts, kills, out };
+    if (seat.human) {
+      const key = this.sys.game.device.input.touch ? "avto otadi" : ["Space", "Enter", "U", "Num 0"][seat.human - 1];
+      this.add
+        .text(hx, hy + (hy > 360 ? -26 : 26), `otish: ${key}`, { fontFamily: FONT, fontSize: "12px", fontStyle: "900", color: "#ffffff", backgroundColor: "#1a1033cc", padding: { x: 6, y: 2 } })
+        .setOrigin(0.5)
+        .setDepth(101);
+    }
     // boshlanishda markazga qaragan holda
     const angle = Math.atan2(360 - at.y, 640 - at.x);
     const t: Tank = {
       seat, zone, body, hull, turret, shieldFx, label, angle, spawn: { ...at }, lives: LIVES, kills: 0, alive: true, outAt: 0,
       invulnUntil: 0, nextShot: 0, shield: 0, speedUntil: 0, tripleUntil: 0, hud,
     };
-    if (!seat.human) t.bot = { next: 0, path: [], goal: null, skill: [0.85, 0.7, 0.55][seat.index % 3], dir: { x: 0, y: 0 } };
+    if (!seat.human) t.bot = { next: 0, path: [], goal: null, skill: botSkill(this.cfg, seat.index), dir: { x: 0, y: 0 } };
     this.tanks.push(t);
     this.refreshHud(t);
   }
@@ -182,7 +190,8 @@ export class TankBattleScene extends MatchScene {
     if (time < t.nextShot || !t.alive) return;
     // botlar sekinroq otadi, boshida 3 soniya hech kim otmaydi
     if (this.elapsed() < 3000) return;
-    t.nextShot = time + (t.seat.human ? 600 : 1150 - t.bot!.skill * 250);
+    const d = this.cfg.difficulty ?? "medium";
+    t.nextShot = time + (t.seat.human ? 600 : d === "easy" ? 1600 : d === "medium" ? 1150 : 850);
     const angles = time < t.tripleUntil ? [-0.22, 0, 0.22] : [0];
     for (const da of angles) {
       const a = t.angle + da;
@@ -260,9 +269,9 @@ export class TankBattleScene extends MatchScene {
       return;
     }
     this.refreshHud(t);
-    // qayta tug'ilish: o'z burchagida, 2.5 s daxlsiz
+    // qayta tug'ilish: o'z burchagida, 3 s daxlsiz (botlar bu vaqtda nishonga olmaydi)
     t.body.reset(t.spawn.x, t.spawn.y);
-    t.invulnUntil = time + 2500;
+    t.invulnUntil = time + 3000;
     t.speedUntil = t.tripleUntil = 0;
   }
 
@@ -317,22 +326,33 @@ export class TankBattleScene extends MatchScene {
     const bot = t.bot!;
     const me = t.body.center;
     let fire = false;
+    const diff = this.cfg.difficulty ?? "medium";
     if (time >= bot.next) {
-      bot.next = time + 450 + Math.random() * 300;
-      const enemies = this.tanks.filter((o) => o !== t && o.alive);
-      // yaqin bonus bo'lsa, avval o'sha
+      bot.next = time + (diff === "easy" ? 800 : diff === "medium" ? 600 : 450) + Math.random() * 300;
+      // qayta tug'ilgan (himoyalangan) tankni nishonga olmaydi
+      const enemies = this.tanks.filter((o) => o !== t && o.alive && time > o.invulnUntil);
+      const dist = (o: Tank) => Math.hypot(o.body.center.x - me.x, o.body.center.y - me.y);
+      // oson/o'rta: faqat ko'rib turgan (devor ortida emas) va yaqin dushmanni biladi; qiyin: hammani
+      const sight = diff === "easy" ? 340 : diff === "medium" ? 520 : Infinity;
+      const known = enemies.filter((o) => diff === "hard" || (dist(o) < sight && this.clearShot(me.x, me.y, o.body.center.x, o.body.center.y)));
+      known.sort((a, b) => dist(a) - dist(b));
+      if (!bot.goal || !known.includes(bot.goal) || Math.random() < 0.15) bot.goal = (Math.random() < 0.7 ? known[0] : Phaser.Utils.Array.GetRandom(known)) ?? null;
       const power = this.powers.find((p) => Math.hypot(p.x - me.x, p.y - me.y) < 260);
-      // nishon: odatda eng yaqini, ba'zan boshqasi (hamma bitta o'yinchiga yopishmasligi uchun)
-      if (!bot.goal || !bot.goal.alive || Math.random() < 0.15) {
-        enemies.sort((a, b) => Math.hypot(a.body.center.x - me.x, a.body.center.y - me.y) - Math.hypot(b.body.center.x - me.x, b.body.center.y - me.y));
-        bot.goal = (Math.random() < 0.7 ? enemies[0] : Phaser.Utils.Array.GetRandom(enemies)) ?? null;
+      let target: { x: number; y: number } | null = power ?? (bot.goal ? bot.goal.body.center : null);
+      if (!target) {
+        // hech kimni ko'rmayapti: xaritada aylanib yuradi
+        if (!bot.path.length) {
+          for (let k = 0; k < 20; k++) {
+            const c = Phaser.Math.Between(1, COLS - 2), r = Phaser.Math.Between(1, ROWS - 2);
+            if (!this.blocked(c, r)) {
+              target = { x: c * CELL + CELL / 2, y: OY + r * CELL + CELL / 2 };
+              break;
+            }
+          }
+        }
       }
-      const target = power ?? (bot.goal ? bot.goal.body.center : null);
-      bot.path = target ? this.path(this.cellOf(me.x, me.y), this.cellOf(target.x, target.y)) : [];
-      if (!bot.path.length && bot.goal) {
-        // to'g'ridan yo'l yo'q: oldidagi devorni otib ochadi
-        fire = true;
-      }
+      if (target) bot.path = this.path(this.cellOf(me.x, me.y), this.cellOf(target.x, target.y));
+      if (!bot.path.length && bot.goal) fire = true; // yo'l yo'q: oldidagi devorni otib ochadi
     }
     // keyingi katakka yur
     let dir = { x: 0, y: 0 };
@@ -345,13 +365,15 @@ export class TankBattleScene extends MatchScene {
     }
     // ko'rinib turgan dushmanga o'q uzish: yo'nalish to'g'ri kelsa
     const g = bot.goal;
+    const aimTol = diff === "easy" ? 0.12 : diff === "medium" ? 0.18 : 0.25;
+    const fireChance = diff === "easy" ? 0.2 : diff === "medium" ? 0.45 : 0.75;
     if (g && g.alive && time > g.invulnUntil) {
       const a = Math.atan2(g.body.center.y - me.y, g.body.center.x - me.x);
       const dist = Math.hypot(g.body.center.x - me.x, g.body.center.y - me.y);
       if (dist < 520 && this.clearShot(me.x, me.y, g.body.center.x, g.body.center.y)) {
         // nishonga burilib oladi (harakatni to'xtatib)
         if (Math.random() < bot.skill) dir = { x: Math.cos(a) * 0.35, y: Math.sin(a) * 0.35 };
-        if (Math.abs(Phaser.Math.Angle.Wrap(a - t.angle)) < 0.18) fire = Math.random() < 0.25 + bot.skill * 0.35;
+        if (Math.abs(Phaser.Math.Angle.Wrap(a - t.angle)) < aimTol) fire = Math.random() < fireChance;
       }
     }
     // oldida buziladigan devor bo'lsa otadi

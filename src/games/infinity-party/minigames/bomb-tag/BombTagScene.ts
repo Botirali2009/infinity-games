@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { botSkill } from "../../core/match";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { TopDownPlayer } from "../../core/TopDownPlayer";
 import { FONT } from "../../ui/button";
@@ -48,7 +49,7 @@ export class BombTagScene extends MatchScene {
       const p = new TopDownPlayer(this, seat.def, x, y, tag, 56);
       p.speed = 235;
       const r: Runner = { seat, p, out: false, outRound: 0, holdMs: 0 };
-      if (!seat.human) r.bot = { next: 0, plan: { x: 0, y: 0 }, skill: [0.85, 0.7, 0.55][seat.index % 3], wander: Math.random() * 6 };
+      if (!seat.human) r.bot = { next: 0, plan: { x: 0, y: 0 }, skill: botSkill(this.cfg, seat.index), wander: Math.random() * 6 };
       this.rs.push(r);
     });
     for (let i = 0; i < this.rs.length; i++)

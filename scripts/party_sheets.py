@@ -24,7 +24,10 @@ SHEETS = {
         ("pen_blue", 610, 397), ("pen_red", 829, 397), ("pen_yellow", 1052, 397), ("pen_green", 1276, 397),
         ("log", 1503, 412), ("hay", 1740, 420), ("feathers", 1950, 420),
     ]),
-    "char": ("bolt_top.png", 0, 6, [("body", 72, 94), ("glove", 668, 216), ("shoe", 1038, 204), ("full", 1414, 52)]),
+    "char_bolt": ("bolt_top.png", 0, 6, [("body", 72, 94), ("glove", 668, 216), ("shoe", 1038, 204), ("full", 1414, 52)]),
+    "char_ray": ("ray_top.png", 0, 6, [("body", 60, 110), ("glove", 700, 240), ("shoe", 1080, 200), ("full", 1450, 90)]),
+    "char_blaze": ("blaze_top.png", 0, 6, [("body", 40, 70), ("glove", 700, 240), ("shoe", 1080, 200), ("full", 1450, 40)]),
+    "char_mint": ("mint_top.png", 0, 6, [("body", 90, 70), ("glove", 700, 240), ("shoe", 1080, 200), ("full", 1450, 40)]),
     "tank": ("tank_sheet.png", 142, 10, [
         ("hull_blue", 50, 51), ("hull_red", 292, 51), ("hull_yellow", 529, 51), ("hull_green", 767, 51),
         ("tur_blue", 53, 341), ("tur_red", 261, 341), ("tur_yellow", 471, 341), ("tur_green", 679, 341),
@@ -47,8 +50,7 @@ SHEETS = {
     "rtiles": ("rally_tiles.png", 0, 6, [("straight", 32, 109), ("curve", 568, 108), ("grass", 1103, 108), ("sand", 1641, 108)]),
 }
 
-# tepadan ko'rinadigan personaj ranglari (Bolt'dan qayta bo'yaladi, aksessuar qatlami kelguncha)
-COLORS = {"ray": "#F04452", "blaze": "#FFCC00", "mint": "#22CC4D"}
+TS = ROOT / "src" / "games" / "infinity-party" / "config" / "td-rig.generated.ts"
 
 
 def load(path: Path, bg_alpha: int) -> np.ndarray:
@@ -115,16 +117,26 @@ def main():
         im = Image.open(p)
         w, h = im.size
         im.crop((int(w * 0.08), int(h * 0.08), int(w * 0.92), int(h * 0.92))).resize((256, 256), Image.LANCZOS).save(p, optimize=True)
-    # personajlar: char/ dagi Bolt → bolt/, qolganlari qayta bo'yaladi
-    cdir = OUT / "char"
-    for cid in ("bolt", *COLORS):
-        d = OUT / f"char_{cid}"
-        d.mkdir(exist_ok=True)
-        for part in ("body", "glove", "shoe"):
-            if cid == "bolt":
-                Image.open(cdir / f"{part}.png").save(d / f"{part}.png", optimize=True)
-            else:
-                recolor(cdir / f"{part}.png", d / f"{part}.png", COLORS[cid])
+    # personajlar: shar markazi va radiusi (pastki yoy bo'yicha) — aksessuarlar o'lchamni buzmasligi uchun
+    import json
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).parent))
+    from party_slice import HUES, fit_sphere
+
+    metrics = {}
+    for cid in ("bolt", "ray", "blaze", "mint"):
+        b = np.array(Image.open(OUT / f"char_{cid}" / "body.png").convert("RGBA"))
+        # tepadan ko'rinishda sariqning soyasi to'q sariqqa yaqin: oraliq kengroq
+        hue = (28, 62) if cid == "blaze" else HUES[cid]
+        cx, cy, r = fit_sphere(b, hue)
+        metrics[cid] = {"w": b.shape[1], "h": b.shape[0], "cx": round(cx, 1), "cy": round(cy, 1), "r": round(r, 1)}
+        print(cid, metrics[cid])
+    TS.write_text(
+        "// scripts/party_sheets.py tomonidan yaratilgan. Qo'lda o'zgartirmang.\n"
+        "// Tepadan ko'rinadigan tana: rasm o'lchami va shar markazi/radiusi (piksel).\n"
+        f"export const TD_RIG = {json.dumps(metrics, indent=2)} as const;\n"
+    )
     print("ok")
 
 

@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { botSkill } from "../../core/match";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { TopDownPlayer } from "../../core/TopDownPlayer";
 import { FONT } from "../../ui/button";
@@ -67,7 +68,7 @@ export class SumoPushScene extends MatchScene {
         .setOrigin(0.5)
         .setDepth(100);
       const w: Wrestler = { seat, p, lives: LIVES, knockouts: 0, out: false, outAt: 0, falling: false, dashUntil: 0, nextDash: 0, lastHitBy: null, hud };
-      if (!seat.human) w.bot = { next: 0, plan: { x: 0, y: 0, dash: false }, skill: [0.85, 0.7, 0.55][seat.index % 3] };
+      if (!seat.human) w.bot = { next: 0, plan: { x: 0, y: 0, dash: false }, skill: botSkill(this.cfg, seat.index) };
       this.ws.push(w);
       this.refresh(w);
     });

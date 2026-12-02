@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { botSkill } from "../../core/match";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { Runner, type InputState } from "../../core/Runner";
 import { FONT } from "../../ui/button";
@@ -10,8 +11,11 @@ import { FONT } from "../../ui/button";
  */
 
 const GROUND = 612;
-const GOAL_W = 118;
-const BAR_Y = 400;
+// darvoza rasmi: kenglik va balandlik; old ustun rasmning 86% kengligida, to'sin 8% balandligida
+const GOAL_IMG_W = 180;
+const GOAL_IMG_H = 230;
+const GOAL_W = Math.round(GOAL_IMG_W * 0.86); // darvoza chizig'i (old ustun)
+const BAR_Y = Math.round(GROUND + 8 - GOAL_IMG_H + GOAL_IMG_H * 0.09);
 const WIN_GOALS = 5;
 const ROUND_MS = 90_000;
 const BALL_R = 22;
@@ -54,19 +58,22 @@ export class MiniFootballScene extends MatchScene {
     field.setDisplaySize(1300, 130);
 
     // darvozalar: rasm o'ngga qaragan → chap darvoza, o'ngi aks ettirilgan
-    const gL = this.add.image(0, GROUND + 8, "td-football-goal").setOrigin(0, 1).setDepth(8);
-    gL.setScale((GROUND + 8 - BAR_Y + 24) / gL.height);
-    const gR = this.add.image(1280, GROUND + 8, "td-football-goal").setOrigin(1, 1).setFlipX(true).setDepth(8);
-    gR.setScale(gL.scale);
+    this.add.image(0, GROUND + 8, "td-football-goal").setOrigin(0, 1).setDepth(8).setDisplaySize(GOAL_IMG_W, GOAL_IMG_H);
+    this.add.image(1280, GROUND + 8, "td-football-goal").setOrigin(1, 1).setFlipX(true).setDepth(8).setDisplaySize(GOAL_IMG_W, GOAL_IMG_H);
 
+    // yer — hammaga; to'sinlar — faqat to'p uchun; darvoza ichiga o'yinchilar kirmaydi
     const solids = this.physics.add.staticGroup();
-    const add = (x: number, y: number, w: number, h: number) => {
+    const bars = this.physics.add.staticGroup();
+    const keepOut = this.physics.add.staticGroup();
+    const add = (g: Phaser.Physics.Arcade.StaticGroup, x: number, y: number, w: number, h: number) => {
       const r = this.add.rectangle(x + w / 2, y + h / 2, w, h).setVisible(false);
-      solids.add(r);
+      g.add(r);
     };
-    add(-50, GROUND, 1380, 200); // yer
-    add(0, BAR_Y - 6, GOAL_W, 12); // chap ustun (to'sin)
-    add(1280 - GOAL_W, BAR_Y - 6, GOAL_W, 12); // o'ng to'sin
+    add(solids, -50, GROUND, 1380, 200);
+    add(bars, 0, BAR_Y - 6, GOAL_W, 12);
+    add(bars, 1280 - GOAL_W, BAR_Y - 6, GOAL_W, 12);
+    add(keepOut, 0, -300, GOAL_W - 30, GROUND + 300);
+    add(keepOut, 1280 - GOAL_W + 30, -300, GOAL_W - 30, GROUND + 300);
 
     this.ball = this.physics.add.image(640, 260, "td-football-ball").setDepth(15);
     this.ball.setScale((BALL_R * 2) / this.ball.width);
@@ -74,6 +81,7 @@ export class MiniFootballScene extends MatchScene {
     bb.setCircle(this.ball.width / 2).setBounce(0.72).setCollideWorldBounds(true).setMaxVelocity(1100, 1300);
     bb.setDragX(60);
     this.physics.add.collider(this.ball, solids);
+    this.physics.add.collider(this.ball, bars);
 
     const seats = this.seats(4);
     seats.forEach((seat) => {
@@ -83,8 +91,9 @@ export class MiniFootballScene extends MatchScene {
       const r = new Runner(this, seat.def, home, GROUND - 41, tag);
       r.facing = team === 0 ? 1 : -1;
       this.physics.add.collider(r.zone, solids);
+      this.physics.add.collider(r.zone, keepOut);
       const pl: Player = { seat, r, team, home };
-      if (!seat.human) pl.bot = { skill: [0.85, 0.7, 0.55][seat.index % 3], jumpUntil: 0 };
+      if (!seat.human) pl.bot = { skill: botSkill(this.cfg, seat.index), jumpUntil: 0 };
       this.players.push(pl);
     });
 

@@ -26,7 +26,7 @@ export interface MiniGameDef {
 
 export const MINI_GAMES: readonly MiniGameDef[] = [
   { id: "crazy-run", order: 1, title: "CRAZY RUN", view: "side", players: { min: 1, max: 2 }, summary: "Bolg'alar, tikanlar va harakatlanuvchi platformalar orqali marraga birinchi yet.", status: "ready" },
-  { id: "chicken-catch", order: 2, title: "CHICKEN CATCH", view: "top-down", players: { min: 1, max: 4 }, summary: "Tovuqlarni tutib o'z qo'rangga olib bor. Oltin tovuq 3 ball. Raqibni turtib tovuqlarini tushir.", status: "ready" },
+  { id: "chicken-catch", order: 2, title: "CHICKEN CATCH", view: "top-down", players: { min: 1, max: 4 }, summary: "Arenadagi tovuqlarni birma-bir qo'lda ko'tarib o'z qo'rangga olib bor. Oltin tovuq 3 ball. Raqibni turtsang, tovug'i qochadi. Hammasi tutilsa yoki 2 daqiqada tugaydi.", status: "ready" },
   { id: "tank-battle", order: 3, title: "TANK BATTLE", view: "top-down", players: { min: 1, max: 4 }, summary: "Devorlarni buz, bonus yig', oxirgi qolgan tank yutadi.", status: "ready" },
   { id: "bounce-arena", order: 4, title: "BOUNCE ARENA", view: "side", players: { min: 1, max: 2 }, summary: "Batutlarda sakrab tanga yig'. Raqibning boshiga tushsang, u tanga yo'qotadi.", status: "ready" },
   { id: "mini-football", order: 5, title: "MINI FOOTBALL", view: "side", players: { min: 1, max: 2 }, summary: "Bosh bilan futbol 2v2: P1 chap jamoada, P2 o'ng jamoada. 5 gol yoki 90 soniya.", status: "ready" },

@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import { CHARACTERS, getCharacter, type CharacterId } from "../../config/characters";
-import { countdown, HumanInput, pauseButton, showPause, showResults, type MatchConfig } from "../../core/match";
+import { countdown, HumanInput, pauseButton, showPause, showResults, type MatchConfig, botSkill } from "../../core/match";
 import { Runner } from "../../core/Runner";
 import { FONT } from "../../ui/button";
 import { Bot, type BotWorld, type Surface } from "./bot";
@@ -222,7 +222,7 @@ export class CrazyRunScene extends Phaser.Scene {
       this.physics.add.collider(runner.zone, this.groundGroup);
       for (const m of this.movers) this.physics.add.collider(runner.zone, m.rect);
       const entrant: Entrant = { runner, human: e.human, place: null };
-      if (!e.human) entrant.bot = new Bot(runner, world, [0.85, 0.7, 0.55][i % 3]);
+      if (!e.human) entrant.bot = new Bot(runner, world, botSkill(this.cfg, i));
       this.entrants.push(entrant);
     });
 

@@ -7,8 +7,12 @@ import { button, FONT } from "../ui/button";
 import type { InputState } from "./Runner";
 
 /** Har bir mini-o'yinga menyudan keladigan sozlama. */
+export type Difficulty = "easy" | "medium" | "hard";
+
 export interface MatchConfig {
   game: MiniGameId;
+  /** botlar qiyinligi */
+  difficulty: Difficulty;
   /** bitta qurilmadagi odamlar (1–4), har birining personaji; qolganlarini botlar to'ldiradi */
   humans: CharacterId[];
   /** yon ko'rinishli o'yinlar uchun qisqartmalar (humans dan hosil qilinadi) */
@@ -17,10 +21,18 @@ export interface MatchConfig {
   p2: CharacterId;
 }
 
-export function makeConfig(game: MiniGameId, humans: CharacterId[]): MatchConfig {
+export function makeConfig(game: MiniGameId, humans: CharacterId[], difficulty: Difficulty = "medium"): MatchConfig {
   const p2 = humans[1] ?? CHARACTER_IDS.find((c) => c !== humans[0])!;
-  return { game, humans, mode: humans.length > 1 ? "duo" : "solo", p1: humans[0], p2 };
+  return { game, humans, difficulty, mode: humans.length > 1 ? "duo" : "solo", p1: humans[0], p2 };
 }
+
+/** Bot mahorati (0..1): qiyinlik va bot tartib raqamiga qarab. */
+const SKILL: Record<Difficulty, number[]> = {
+  easy: [0.42, 0.36, 0.3],
+  medium: [0.68, 0.6, 0.52],
+  hard: [0.92, 0.86, 0.8],
+};
+export const botSkill = (cfg: Pick<MatchConfig, "difficulty">, i: number) => SKILL[cfg.difficulty ?? "medium"][i % 3];
 
 const CHARACTER_IDS: CharacterId[] = ["bolt", "ray", "blaze", "mint"];
 

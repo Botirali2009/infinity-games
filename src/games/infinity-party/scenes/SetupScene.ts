@@ -3,15 +3,20 @@ import { CHARACTERS, type CharacterId } from "../config/characters";
 import { CONTROLS, SLOT_KEYS } from "../config/controls";
 import { getMiniGame, type MiniGameId } from "../config/minigames";
 import { RIG_METRICS } from "../config/rig.generated";
-import { makeConfig, SCENE_OF, type MatchConfig } from "../core/match";
+import { makeConfig, SCENE_OF, type Difficulty, type MatchConfig } from "../core/match";
 import { button, FONT } from "../ui/button";
 import { backdrop } from "./MenuScene";
 
 const SLOT_POS = [
-  { x: 790, y: 300 },
-  { x: 1080, y: 300 },
-  { x: 790, y: 505 },
-  { x: 1080, y: 505 },
+  { x: 790, y: 312 },
+  { x: 1080, y: 312 },
+  { x: 790, y: 514 },
+  { x: 1080, y: 514 },
+];
+const DIFFS: { id: Difficulty; label: string }[] = [
+  { id: "easy", label: "OSON" },
+  { id: "medium", label: "O'RTA" },
+  { id: "hard", label: "QIYIN" },
 ];
 const SLOT_COLORS = [0x1769ff, 0xf04452, 0xffcc00, 0x22cc4d];
 
@@ -26,6 +31,8 @@ export class SetupScene extends Phaser.Scene {
   private slots: { c: Phaser.GameObjects.Container; body: Phaser.GameObjects.Image; name: Phaser.GameObjects.Text }[] = [];
   private countBtns: { bg: Phaser.GameObjects.Arc; t: Phaser.GameObjects.Text }[] = [];
   private botNote!: Phaser.GameObjects.Text;
+  private difficulty: Difficulty = "medium";
+  private diffBtns: { id: Difficulty; bg: Phaser.GameObjects.Rectangle; t: Phaser.GameObjects.Text }[] = [];
 
   constructor() {
     super("Setup");
@@ -35,6 +42,8 @@ export class SetupScene extends Phaser.Scene {
     this.gameId = data.game;
     this.slots = [];
     this.countBtns = [];
+    this.diffBtns = [];
+    if (data.difficulty) this.difficulty = data.difficulty;
     const max = getMiniGame(this.gameId).players.max;
     const humans = (data.humans ?? ["bolt"]).slice(0, max);
     this.count = Math.max(1, humans.length);
@@ -57,7 +66,11 @@ export class SetupScene extends Phaser.Scene {
     this.add.rectangle(320, 205, 480, 300).setStrokeStyle(4, 0xffc93c);
     this.add.text(320, 395, g.title, { fontFamily: FONT, fontSize: "36px", fontStyle: "900", color: "#ffc93c" }).setOrigin(0.5);
     this.add.text(320, 450, g.summary, { fontFamily: FONT, fontSize: "18px", fontStyle: "700", color: "#e6e2ff", align: "center", wordWrap: { width: 460 } }).setOrigin(0.5, 0);
-    const hint = g.view === "side"
+    const hint = g.id === "tank-battle"
+      ? "Yurish: P1 WASD · P2 o'qlar · P3 IJKL · P4 Num 8456\nOtish: P1 Space · P2 Enter · P3 U · P4 Num 0\nTelefon: joystik, tank o'zi otadi"
+      : g.id === "sumo-push"
+      ? "Yurish: P1 WASD · P2 o'qlar · P3 IJKL · P4 Num 8456\nZarba: P1 Space · P2 Enter · P3 U · P4 Num 0\nTelefon: joystikni oxirigacha torting"
+      : g.view === "side"
       ? "Klaviatura: P1 A/D + W yoki Space · P2 ←/→ + ↑ yoki Enter\nTelefon: joystik, yuqoriga tortish — sakrash"
       : "Klaviatura: P1 WASD · P2 o'qlar · P3 IJKL · P4 Num 8456\nTelefon: har kimga o'z burchagida joystik";
     this.add.text(320, 600, hint, { fontFamily: FONT, fontSize: "14px", fontStyle: "700", color: "#a8a2d8", align: "center", lineSpacing: 6 }).setOrigin(0.5);
@@ -71,16 +84,24 @@ export class SetupScene extends Phaser.Scene {
     bb.setInteractive({ useHandCursor: true }).on("pointerup", () => this.back());
 
     // o'ng: o'yinchilar soni
-    this.add.text(935, 72, "O'YINCHILAR", { fontFamily: FONT, fontSize: "20px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5);
+    this.add.text(935, 52, "O'YINCHILAR", { fontFamily: FONT, fontSize: "20px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5);
     const max = g.players.max;
     for (let n = 1; n <= max; n++) {
       const x = 935 + (n - (max + 1) / 2) * 76;
-      const bg = this.add.circle(x, 130, 30, 0x1a1033, 0.95).setStrokeStyle(4, 0x5a33a8).setInteractive({ useHandCursor: true });
-      const t = this.add.text(x, 130, String(n), { fontFamily: FONT, fontSize: "26px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5);
+      const bg = this.add.circle(x, 102, 28, 0x1a1033, 0.95).setStrokeStyle(4, 0x5a33a8).setInteractive({ useHandCursor: true });
+      const t = this.add.text(x, 102, String(n), { fontFamily: FONT, fontSize: "26px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5);
       bg.on("pointerup", () => this.setCount(n));
       this.countBtns.push({ bg, t });
     }
 
+    // botlar qiyinligi
+    DIFFS.forEach((d, k) => {
+      const x = 935 + (k - 1) * 130;
+      const bg = this.add.rectangle(x, 165, 118, 38, 0x1a1033, 0.95).setStrokeStyle(3, 0x5a33a8).setInteractive({ useHandCursor: true });
+      const t = this.add.text(x, 165, d.label, { fontFamily: FONT, fontSize: "16px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5);
+      bg.on("pointerup", () => this.setDifficulty(d.id));
+      this.diffBtns.push({ id: d.id, bg, t });
+    });
     for (let i = 0; i < 4; i++) this.slots.push(this.slot(i));
     this.botNote = this.add.text(935, 620, "", { fontFamily: FONT, fontSize: "14px", fontStyle: "700", color: "#a8a2d8" }).setOrigin(0.5);
 
@@ -92,12 +113,24 @@ export class SetupScene extends Phaser.Scene {
       CONTROLS[sk].left.forEach((k) => kb.on(`keydown-${k}`, () => this.cycle(i, -1)));
       CONTROLS[sk].right.forEach((k) => kb.on(`keydown-${k}`, () => this.cycle(i, 1)));
     });
+    kb.on("keydown-Q", () => this.setDifficulty(DIFFS[(DIFFS.findIndex((d) => d.id === this.difficulty) + 1) % 3].id));
     kb.on("keydown-ENTER", () => this.start());
     kb.on("keydown-SPACE", () => this.start());
     kb.on("keydown-ESC", () => this.back());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
 
     this.setCount(this.count);
+    this.setDifficulty(this.difficulty);
+  }
+
+  private setDifficulty(d: Difficulty) {
+    this.difficulty = d;
+    this.diffBtns.forEach((b) => {
+      const on = b.id === d;
+      const col = b.id === "easy" ? 0x22cc4d : b.id === "medium" ? 0xffc93c : 0xf04452;
+      b.bg.setFillStyle(on ? col : 0x1a1033, 0.95).setStrokeStyle(3, on ? 0xffffff : 0x5a33a8);
+      b.t.setColor(on ? "#1a1033" : "#ffffff");
+    });
   }
 
   private slot(i: number) {
@@ -151,17 +184,17 @@ export class SetupScene extends Phaser.Scene {
       s.c.setScale(active ? 1 : 0.94);
     });
     const bots = 4 - this.count;
-    this.botNote.setText(bots > 0 ? `Qolgan ${bots} ta joyni botlar egallaydi` : "Botsiz, faqat odamlar");
+    this.botNote.setText(bots > 0 ? `Qolgan ${bots} ta joyni botlar egallaydi · qiyinlik: Q` : "Botsiz, faqat odamlar");
   }
 
   private start() {
     const humans = this.picks.slice(0, this.count).map((k) => CHARACTERS[k].id) as CharacterId[];
     const key = SCENE_OF[this.gameId];
-    if (key) this.scene.start(key, makeConfig(this.gameId, humans));
+    if (key) this.scene.start(key, makeConfig(this.gameId, humans, this.difficulty));
   }
 
   private back() {
     const humans = this.picks.slice(0, this.count).map((k) => CHARACTERS[k].id) as CharacterId[];
-    this.scene.start("Menu", makeConfig(this.gameId, humans));
+    this.scene.start("Menu", makeConfig(this.gameId, humans, this.difficulty));
   }
 }

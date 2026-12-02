@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { botSkill } from "../../core/match";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { FONT } from "../../ui/button";
 
@@ -77,7 +78,7 @@ export class MicroRallyScene extends MatchScene {
       const tag = seat.human ? `P${seat.human}` : seat.def.name;
       const label = this.add.text(x, y, tag, { fontFamily: FONT, fontSize: "13px", fontStyle: "900", color: "#ffffff", stroke: seat.def.color, strokeThickness: 5 }).setOrigin(0.5, 1).setDepth(40);
       const k: Kart = { seat, zone, body, img, label, heading: Math.PI, speed: 0, idx: N - 1, lap: -1, finishedAt: null, spinUntil: 0, boostUntil: 0 };
-      if (!seat.human) k.bot = { skill: [0.97, 0.92, 0.87][i % 3], noise: Math.random() * 10 };
+      if (!seat.human) k.bot = { skill: 0.8 + botSkill(this.cfg, i) * 0.19, noise: Math.random() * 10 };
       this.karts.push(k);
     });
     for (let i = 0; i < this.karts.length; i++)

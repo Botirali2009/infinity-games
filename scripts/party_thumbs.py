@@ -53,9 +53,7 @@ def put(c: Image.Image, im: Image.Image, cx: int, cy: int, rot: float = 0, shado
 
 
 def char_top(cid: str, size=70) -> Image.Image:
-    if cid == "bolt":
-        return fit(img("td/char/full.png"), h=size)
-    return fit(img(f"td/char_{cid}/body.png"), h=round(size * 0.75))
+    return fit(img(f"td/char_{cid}/full.png"), h=size)
 
 
 def save(c: Image.Image, name: str):
@@ -86,6 +84,7 @@ def main():
         put(c, fit(img("td/chicken/chicken.png"), h=52), x, y, r)
     put(c, fit(img("td/chicken/gold.png"), h=56), 300, 175, 20)
     put(c, char_top("bolt", 74), 150, 200, -30)
+    put(c, char_top("blaze", 70), 340, 90, 40)
     save(c, "chicken-catch")
 
     c = tiled("td/tiles/dirt.png")
@@ -134,6 +133,7 @@ def main():
         put(c, fit(img("td/sumo/arena.png"), h=280), 240, 150)
         put(c, char_top("bolt", 70), 200, 150, 60)
         put(c, char_top("ray", 70), 290, 140, -120)
+        put(c, char_top("mint", 64), 250, 220, 160)
         if item:
             put(c, fit(img("td/sumo/bomb.png"), h=80), 300, 110, 15)
         save(c, name)

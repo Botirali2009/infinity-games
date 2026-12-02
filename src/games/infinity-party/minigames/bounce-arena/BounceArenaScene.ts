@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import { CHARACTERS, getCharacter, type CharacterId } from "../../config/characters";
-import { countdown, HumanInput, pauseButton, showPause, showResults, type MatchConfig } from "../../core/match";
+import { countdown, HumanInput, pauseButton, showPause, showResults, type MatchConfig, botSkill } from "../../core/match";
 import { Runner, type InputState } from "../../core/Runner";
 import { RIG_METRICS } from "../../config/rig.generated";
 import { FONT } from "../../ui/button";
@@ -16,6 +16,10 @@ const ROUND_MS = 60_000;
 const TRAMPOLINE_VY = -1250;
 const STOMP_VY = -760;
 const COINS_ON_FIELD = 4;
+const MAX_DROPPED = 3;
+const CONVEYOR_SPEED = 150;
+/** ko'k strelkali (metall) platformalar — konveyer, strelka yo'nalishida olib ketadi */
+const CONVEYOR = (i: number) => i % 2 === 1;
 
 const PLATFORMS = [
   { x: 290, y: 480, w: 240 },
@@ -54,6 +58,8 @@ interface Coin {
   y: number;
   value: number;
   sprite: Phaser.GameObjects.Container;
+  /** raqibdan tushgan tanga: olinganda o'rniga yangisi chiqmaydi */
+  dropped: boolean;
 }
 
 export class BounceArenaScene extends Phaser.Scene {
@@ -109,7 +115,7 @@ export class BounceArenaScene extends Phaser.Scene {
     this.add.tileSprite(0, FLOOR - 6, W, 89, "a-ground_m").setOrigin(0).setDepth(2);
     // platformalar
     PLATFORMS.forEach((p, i) => {
-      this.add.image(p.x + p.w / 2, p.y - 4, i % 2 ? "a-metal" : "a-plank").setOrigin(0.5, 0).setDisplaySize(p.w + 10, 38).setDepth(2);
+      this.add.image(p.x + p.w / 2, p.y - 4, CONVEYOR(i) ? "a-metal" : "a-plank").setOrigin(0.5, 0).setDisplaySize(p.w + 10, 38).setDepth(2);
     });
     // batutlar (prujinalar)
     for (const t of TRAMPOLINES) {
@@ -156,7 +162,7 @@ export class BounceArenaScene extends Phaser.Scene {
       runner.facing = xs[i] < W / 2 ? 1 : -1;
       this.physics.add.collider(runner.zone, solids);
       const p: Player = { runner, human: e.human, score: 0 };
-      if (!e.human) p.bot = new ArenaBot(p, () => this.coins, () => this.players, [0.85, 0.7, 0.55][i % 3]);
+      if (!e.human) p.bot = new ArenaBot(p, () => this.coins, () => this.players, botSkill(this.cfg, i));
       this.players.push(p);
     });
   }
@@ -179,7 +185,12 @@ export class BounceArenaScene extends Phaser.Scene {
 
   // ---------- tangalar ----------
   private spawnCoin(at?: { x: number; y: number }) {
-    const free = SPOTS.filter((s) => !this.coins.some((c) => Math.abs(c.x - s.x) < 50 && Math.abs(c.y - s.y) < 50));
+    if (!at && this.coins.filter((c) => !c.dropped).length >= COINS_ON_FIELD) return;
+    if (at && this.coins.filter((c) => c.dropped).length >= MAX_DROPPED) return;
+    // o'yinchi turgan joyga va boshqa tanga ustiga chiqmaydi
+    const free = SPOTS.filter(
+      (s) => !this.coins.some((c) => Math.abs(c.x - s.x) < 50 && Math.abs(c.y - s.y) < 50) && !this.players.some((p) => Math.hypot(p.runner.body.center.x - s.x, p.runner.body.center.y - s.y) < 110),
+    );
     const spot = at ?? Phaser.Utils.Array.GetRandom(free.length ? free : SPOTS);
     const star = !at && Math.random() < 0.12 && !this.coins.some((c) => c.value > 1);
     const value = star ? 3 : 1;
@@ -188,7 +199,7 @@ export class BounceArenaScene extends Phaser.Scene {
     const sprite = this.add.container(spot.x, spot.y, [img]).setDepth(8).setScale(0);
     this.tweens.add({ targets: sprite, scale: 1, duration: 220, ease: "Back.out" });
     this.tweens.add({ targets: sprite, y: spot.y - 8, duration: 700, yoyo: true, repeat: -1, ease: "Sine.inOut" });
-    this.coins.push({ x: spot.x, y: spot.y, value, sprite });
+    this.coins.push({ x: spot.x, y: spot.y, value, sprite, dropped: !!at });
   }
 
   private collect(p: Player, c: Coin) {
@@ -198,7 +209,7 @@ export class BounceArenaScene extends Phaser.Scene {
     const sp = this.add.image(c.x, c.y, "a-sparkle").setDepth(20).setScale(0.4);
     this.tweens.add({ targets: sp, scale: 0.9, alpha: 0, duration: 350, onComplete: () => sp.destroy() });
     this.floatText(c.x, c.y, `+${c.value}`, p.runner.def.color);
-    this.time.delayedCall(500, () => !this.ended && this.spawnCoin());
+    if (!c.dropped) this.time.delayedCall(700, () => !this.ended && this.spawnCoin());
   }
 
   private floatText(x: number, y: number, s: string, color: string) {
@@ -216,6 +227,13 @@ export class BounceArenaScene extends Phaser.Scene {
     for (const p of this.players) {
       const input = !this.running || this.ended ? idle : p.human ? this.human.read(p.human) : p.bot!.think(time);
       p.runner.update(time, dt, input);
+      // konveyer
+      const b = p.runner.body;
+      if (p.runner.grounded) {
+        PLATFORMS.forEach((pl, i) => {
+          if (CONVEYOR(i) && Math.abs(b.bottom - pl.y) < 6 && b.center.x > pl.x && b.center.x < pl.x + pl.w) b.position.x += CONVEYOR_SPEED * dt;
+        });
+      }
     }
     if (!this.running || this.ended) return;
 
@@ -246,7 +264,8 @@ export class BounceArenaScene extends Phaser.Scene {
       const ab = a.runner.body;
       if (ab.velocity.y < 120) continue;
       for (const v of this.players) {
-        if (v === a || time < v.runner.stunUntil) continue;
+        // urilgandan keyin 1.5 s qayta urib bo'lmaydi
+        if (v === a || time < v.runner.stunUntil + 800) continue;
         const vb = v.runner.body;
         const overX = Math.abs(ab.center.x - vb.center.x) < 38;
         const onHead = ab.bottom >= vb.top - 4 && ab.bottom <= vb.top + 24;

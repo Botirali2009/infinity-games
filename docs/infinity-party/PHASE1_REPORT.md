@@ -86,3 +86,11 @@ PHASE 2: Bolt rig'ini Phaser'ga o'tkazish (8 animatsiya), fizika bilan yugurish/
 - Bomb Tag: tegsang bomba o'tadi, fitil 9–15 s, portlaganda ushlagan chiqadi, raundlar oxirgi qolguncha.
 - Micro Rally: 22 katakli trassa (to'g'ri/burilish plitkalari), 3 davra, o'tda sekinlashish, tezlatkich, moy, botlar trassa bo'ylab.
 - Mini Football: yon ko'rinish, 2v2 (P1 chap, P2 o'ng jamoa), 5 gol yoki 90 s, to'p qisilib qolsa markazdan qayta.
+
+## Yangilanish: tuzatishlar (foydalanuvchi sinovidan)
+- Ray/Blaze/Mint tepadan ko'rinishli o'z rasmlari; shar markazi/radiusi `config/td-rig.generated.ts`.
+- Qiyinlik: Oson / O'rta / Qiyin (sozlash sahifasi, Q tugmasi) — barcha botlar `botSkill()`.
+- Tank: otish tugmalari sozlashda va o'yinda yozilgan; oson/o'rta botlar faqat ko'rib turgan dushmanni biladi; qayta tug'ilganda 3 s himoya va botlar nishonga olmaydi.
+- Chicken Catch: devorli arena (4 kirish), ochiq burchakli qo'ralar, 16+1 tovuq (ko'paymaydi), bitta tovuq qo'lda, hammasi tutilsa yoki 2 daqiqada tugaydi.
+- Bounce Arena: tanga cheksiz ko'payishi tuzatildi; ko'k strelkali platformalar konveyer.
+- Mini Football: darvoza rasmi va fizikasi mos; o'yinchilar darvoza ichiga kirmaydi; to'sin faqat to'p uchun.

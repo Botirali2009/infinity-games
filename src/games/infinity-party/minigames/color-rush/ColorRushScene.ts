@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { botSkill } from "../../core/match";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { TopDownPlayer } from "../../core/TopDownPlayer";
 import { FONT } from "../../ui/button";
@@ -69,7 +70,7 @@ export class ColorRushScene extends MatchScene {
         .setOrigin(0.5)
         .setDepth(100);
       const pt: Painter = { seat, p, count: 0, rollerUntil: 0, chip };
-      if (!seat.human) pt.bot = { next: 0, target: s, skill: [0.85, 0.7, 0.55][seat.index % 3] };
+      if (!seat.human) pt.bot = { next: 0, target: s, skill: botSkill(this.cfg, seat.index) };
       this.painters.push(pt);
     });
     for (let i = 0; i < this.painters.length; i++)

@@ -105,7 +105,7 @@ export class MenuScene extends Phaser.Scene {
       this.tweens.add({ targets: k.c, x: k.c.x + 8, duration: 50, yoyo: true, repeat: 2 });
       return;
     }
-    this.scene.start("Setup", { game: k.def.id as MiniGameId, humans: this.last?.humans ?? ["bolt"] });
+    this.scene.start("Setup", { game: k.def.id as MiniGameId, humans: this.last?.humans ?? ["bolt"], difficulty: this.last?.difficulty ?? "medium" });
   }
 }
 
