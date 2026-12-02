@@ -19,6 +19,8 @@ export interface MatchConfig {
   mode: "solo" | "duo";
   p1: CharacterId;
   p2: CharacterId;
+  /** turnir ichida bo'lsa: ketma-ketlik va ochkolar (core/tournament.ts) */
+  tour?: import("./tournament").Tour;
 }
 
 export function makeConfig(game: MiniGameId, humans: CharacterId[], difficulty: Difficulty = "medium"): MatchConfig {
@@ -57,6 +59,12 @@ export const SCENE_OF: Partial<Record<MiniGameId, string>> = {
   "treasure-hunt": "TreasureHunt",
   "shrinking-arena": "ShrinkingArena",
   "falling-blocks": "FallingBlocks",
+  "pirate-island": "PirateIsland",
+  "fishing": "Fishing",
+  "balloon-pop": "BalloonPop",
+  "whack-a-mole": "WhackAMole",
+  "rocket-rush": "RocketRush",
+  "basketball": "Basketball",
   "snake-arena": "SnakeArena",
   "lava-rise": "LavaRise",
   "snow-brawl": "SnowBrawl",

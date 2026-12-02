@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui";
@@ -98,10 +99,11 @@ export default function PartyStage() {
           <button className="btn" onClick={goBack}><Icon name="back" /> Orqaga</button>
           <div>
             <div className="ttl">Infinity Party</div>
-            <div className="muted" style={{ fontSize: 13, fontWeight: 600 }}>22 mini-o‘yin · 1–4 o‘yinchi</div>
+            <div className="muted" style={{ fontSize: 13, fontWeight: 600 }}>28 mini-o‘yin · 1–4 o‘yinchi</div>
           </div>
         </div>
         <div className="row">
+          <Link className="btn" href="/games/infinity-party/online"><Icon name="globe" /> Onlayn xona</Link>
           <button className="btn pri" onClick={fullscreen}><Icon name="expand" /> To&apos;liq ekran</button>
         </div>
       </div>

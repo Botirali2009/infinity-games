@@ -20,6 +20,15 @@ import { AirHockeyScene } from "../minigames/air-hockey/AirHockeyScene";
 import { TreasureHuntScene } from "../minigames/treasure-hunt/TreasureHuntScene";
 import { ShrinkingArenaScene } from "../minigames/shrinking-arena/ShrinkingArenaScene";
 import { FallingBlocksScene } from "../minigames/falling-blocks/FallingBlocksScene";
+import { PirateIslandScene } from "../minigames/pirate-island/PirateIslandScene";
+import { FishingScene } from "../minigames/fishing/FishingScene";
+import { BalloonPopScene } from "../minigames/balloon-pop/BalloonPopScene";
+import { WhackAMoleScene } from "../minigames/whack-a-mole/WhackAMoleScene";
+import { RocketRushScene } from "../minigames/rocket-rush/RocketRushScene";
+import { BasketballScene } from "../minigames/basketball/BasketballScene";
+import { TourSetupScene } from "../scenes/TourSetupScene";
+import { TourIntroScene } from "../scenes/TourIntroScene";
+import { TourResultsScene } from "../scenes/TourResultsScene";
 import { LaserTrapScene } from "../minigames/laser-trap/LaserTrapScene";
 import { MeteorRainScene } from "../minigames/meteor-rain/MeteorRainScene";
 import { SnakeArenaScene } from "../minigames/snake-arena/SnakeArenaScene";
@@ -45,7 +54,7 @@ export function mount(parent: HTMLElement): () => void {
     physics: { default: "arcade", arcade: { gravity: { x: 0, y: 1800 }, debug: false } },
     render: { antialias: true, pixelArt: false },
     input: { keyboard: true, gamepad: false, activePointers: 5 },
-    scene: [BootScene, PreloadScene, MenuScene, SetupScene, CrazyRunScene, BounceArenaScene, ChickenCatchScene, TankBattleScene, ColorRushScene, SumoPushScene, BombTagScene, MicroRallyScene, MiniFootballScene, FloorFallScene, MeteorRainScene, SnakeArenaScene, LavaRiseScene, SnowBrawlScene, LaserTrapScene, GoldRushScene, HotFloorScene, ZombieChaseScene, AirHockeyScene, TreasureHuntScene, ShrinkingArenaScene, FallingBlocksScene],
+    scene: [BootScene, PreloadScene, MenuScene, SetupScene, CrazyRunScene, BounceArenaScene, ChickenCatchScene, TankBattleScene, ColorRushScene, SumoPushScene, BombTagScene, MicroRallyScene, MiniFootballScene, FloorFallScene, MeteorRainScene, SnakeArenaScene, LavaRiseScene, SnowBrawlScene, LaserTrapScene, GoldRushScene, HotFloorScene, ZombieChaseScene, AirHockeyScene, TreasureHuntScene, ShrinkingArenaScene, FallingBlocksScene, PirateIslandScene, FishingScene, BalloonPopScene, WhackAMoleScene, RocketRushScene, BasketballScene, TourSetupScene, TourIntroScene, TourResultsScene],
     banner: false,
   });
   // sinov uchun: ?debug bilan ochilganda konsoldan o'yin holatini ko'rish mumkin

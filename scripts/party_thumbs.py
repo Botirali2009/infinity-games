@@ -332,6 +332,59 @@ def extra():
     put(c, fit(img("characters/mint/body.png"), h=64), 410, H - 88)
     save(c, "falling-blocks")
 
+    # PIRATE ISLAND: suv, 2 orol, to'plar, o'q
+    c = tiled("pirate/water.jpg", 160)
+    for (x, y, col, rot) in ((120, 200, "blue", -40), (360, 100, "red", 140)):
+        put(c, fit(img("pirate/island.png"), h=170), x, y)
+        put(c, fit(img(f"pirate/cannon_{col}.png"), h=70), x, y, rot)
+    put(c, fit(img("pirate/cannonball.png"), h=22), 245, 150)
+    put(c, fit(img("pirate/splash.png"), h=60), 420, 240, shadow=False)
+    save(c, "pirate-island")
+
+    # FISHING: ko'l paneli, baliqlar, qarmoq
+    c = cover("fishing/lake_bg.jpg")
+    put(c, fit(img("fishing/fish_gold.png"), h=70), 330, 220)
+    put(c, fit(img("fishing/fish_green.png"), h=56), 140, 245)
+    put(c, fit(img("fishing/fish_blue.png"), h=34), 400, 160)
+    put(c, fit(img("fishing/rod.png"), h=110), 120, 80)
+    put(c, fit(img("lobby/mint.png"), h=80), 60, 90)
+    save(c, "fishing")
+
+    # BALLOON POP: o't, sharlar, bomba
+    c = tiled("td/tiles/grass.png")
+    random.seed(5)
+    for col, x, y in (("blue", 80, 120), ("red", 190, 80), ("yellow", 300, 140), ("green", 410, 90), ("purple", 140, 220), ("gold", 360, 230)):
+        put(c, fit(img(f"balloon/balloon_{col}.png"), h=96), x, y, random.randint(-12, 12))
+    put(c, fit(img("balloon/bomb.png"), h=80), 250, 230)
+    put(c, char_top("ray", 60), 240, 150, 30)
+    save(c, "balloon-pop")
+
+    # WHACK-A-MOLE
+    c = tiled("td/tiles/grass.png")
+    put(c, fit(img("mole/hole.png"), h=80), 90, 210)
+    put(c, fit(img("mole/mole.png"), h=110), 240, 190)
+    put(c, fit(img("mole/mole_gold.png"), h=100), 400, 210)
+    put(c, fit(img("mole/bomb.png"), h=90), 110, 90)
+    put(c, fit(img("mole/hammer.png"), h=120), 340, 80, -20)
+    save(c, "whack-a-mole")
+
+    # ROCKET RUSH
+    c = tiled("rocket/space.jpg", 300)
+    put(c, fit(img("rocket/asteroid_big.png"), h=100), 360, 80)
+    put(c, fit(img("rocket/asteroid_mid.png"), h=60), 110, 70)
+    put(c, fit(img("rocket/star.png"), h=40), 250, 110)
+    for col, x, y in (("blue", 140, 210), ("red", 250, 230), ("green", 360, 220)):
+        put(c, fit(img(f"rocket/rocket_{col}.png"), h=90), x, y)
+    save(c, "rocket-rush")
+
+    # BASKETBALL
+    c = cover("basketball/arena_bg.jpg")
+    put(c, fit(img("basketball/hoop.png"), h=230), 380, 160)
+    put(c, fit(img("basketball/ball.png"), h=46), 300, 70)
+    put(c, fit(img("lobby/bolt.png"), h=90), 140, 220)
+    put(c, fit(img("lobby/ray.png"), h=90), 240, 225)
+    save(c, "basketball")
+
 
 if __name__ == "__main__":
     main()

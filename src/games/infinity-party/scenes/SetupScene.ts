@@ -4,6 +4,8 @@ import { CONTROLS, SLOT_KEYS } from "../config/controls";
 import { getMiniGame, type MiniGameId } from "../config/minigames";
 import { RIG_METRICS } from "../config/rig.generated";
 import { makeConfig, SCENE_OF, type Difficulty, type MatchConfig } from "../core/match";
+import { newTour, pickRandom } from "../core/tournament";
+import type { TourDraft } from "./TourSetupScene";
 import { button, FONT } from "../ui/button";
 import { backdrop } from "./MenuScene";
 
@@ -33,18 +35,28 @@ export class SetupScene extends Phaser.Scene {
   private botNote!: Phaser.GameObjects.Text;
   private difficulty: Difficulty = "medium";
   private diffBtns: { id: Difficulty; bg: Phaser.GameObjects.Rectangle; t: Phaser.GameObjects.Text }[] = [];
+  /** turnir uchun sozlanayotgan bo'lsa */
+  private draft: TourDraft | null = null;
+
+  /** nechta odam o'ynay oladi: oddiy o'yinda o'yinning chegarasi, turnirda tanlangan o'yinlarning eng kichigi */
+  private maxPlayers() {
+    if (!this.draft) return getMiniGame(this.gameId).players.max;
+    if (this.draft.mode === "random") return 4;
+    return Math.min(...this.draft.games.map((g) => getMiniGame(g).players.max));
+  }
 
   constructor() {
     super("Setup");
   }
 
-  init(data: Partial<MatchConfig> & { game: MiniGameId }) {
+  init(data: Partial<MatchConfig> & { game: MiniGameId; draft?: TourDraft }) {
     this.gameId = data.game;
+    this.draft = data.draft ?? null;
     this.slots = [];
     this.countBtns = [];
     this.diffBtns = [];
     if (data.difficulty) this.difficulty = data.difficulty;
-    const max = getMiniGame(this.gameId).players.max;
+    const max = this.maxPlayers();
     const humans = (data.humans ?? ["bolt"]).slice(0, max);
     this.count = Math.max(1, humans.length);
     const used = new Set<number>();
@@ -60,21 +72,10 @@ export class SetupScene extends Phaser.Scene {
     backdrop(this);
     const g = getMiniGame(this.gameId);
 
-    // chap: o'yin haqida
+    // chap: o'yin haqida (turnirda — turnir haqida)
     this.add.rectangle(320, 360, 540, 640, 0x1a1033, 0.85).setStrokeStyle(4, 0x3d2280);
-    this.add.image(320, 205, `thumb-${g.id}`).setDisplaySize(480, 300);
-    this.add.rectangle(320, 205, 480, 300).setStrokeStyle(4, 0xffc93c);
-    this.add.text(320, 395, g.title, { fontFamily: FONT, fontSize: "36px", fontStyle: "900", color: "#ffc93c" }).setOrigin(0.5);
-    this.add.text(320, 450, g.summary, { fontFamily: FONT, fontSize: "18px", fontStyle: "700", color: "#e6e2ff", align: "center", wordWrap: { width: 460 } }).setOrigin(0.5, 0);
-    const hint = g.id === "tank-battle"
-      ? "Yurish: P1 WASD · P2 o'qlar · P3 IJKL · P4 Num 8456\nOtish: P1 Space · P2 Enter · P3 U · P4 Num 0\nTelefon: joystik, tank o'zi otadi"
-      : g.id === "sumo-push"
-      ? "Yurish: P1 WASD · P2 o'qlar · P3 IJKL · P4 Num 8456\nZarba: P1 Space · P2 Enter · P3 U · P4 Num 0\nTelefon: joystikni oxirigacha torting"
-      : g.view === "side"
-      ? "Klaviatura: P1 A/D + W yoki Space · P2 ←/→ + ↑ yoki Enter\nTelefon: joystik, yuqoriga tortish — sakrash"
-      : "Klaviatura: P1 WASD · P2 o'qlar · P3 IJKL · P4 Num 8456\nTelefon: har kimga o'z burchagida joystik";
-    this.add.text(320, 600, hint, { fontFamily: FONT, fontSize: "14px", fontStyle: "700", color: "#a8a2d8", align: "center", lineSpacing: 6 }).setOrigin(0.5);
-
+    if (this.draft) this.tourPanel();
+    else this.gamePanel(g);
     // orqaga
     const back = this.add.container(40, 40);
     const bb = this.add.circle(0, 0, 24, 0x1a1033, 0.9).setStrokeStyle(3, 0x9b5cff);
@@ -85,7 +86,7 @@ export class SetupScene extends Phaser.Scene {
 
     // o'ng: o'yinchilar soni
     this.add.text(935, 52, "O'YINCHILAR", { fontFamily: FONT, fontSize: "20px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5);
-    const max = g.players.max;
+    const max = this.maxPlayers();
     for (let n = 1; n <= max; n++) {
       const x = 935 + (n - (max + 1) / 2) * 76;
       const bg = this.add.circle(x, 102, 28, 0x1a1033, 0.95).setStrokeStyle(4, 0x5a33a8).setInteractive({ useHandCursor: true });
@@ -123,6 +124,42 @@ export class SetupScene extends Phaser.Scene {
     this.setDifficulty(this.difficulty);
   }
 
+  private gamePanel(g: ReturnType<typeof getMiniGame>) {
+    this.add.image(320, 205, `thumb-${g.id}`).setDisplaySize(480, 300);
+    this.add.rectangle(320, 205, 480, 300).setStrokeStyle(4, 0xffc93c);
+    this.add.text(320, 395, g.title, { fontFamily: FONT, fontSize: "36px", fontStyle: "900", color: "#ffc93c" }).setOrigin(0.5);
+    this.add.text(320, 450, g.summary, { fontFamily: FONT, fontSize: "18px", fontStyle: "700", color: "#e6e2ff", align: "center", wordWrap: { width: 460 } }).setOrigin(0.5, 0);
+    const hint = g.id === "tank-battle"
+      ? "Yurish: P1 WASD · P2 o'qlar · P3 IJKL · P4 Num 8456\nOtish: P1 Space · P2 Enter · P3 U · P4 Num 0\nTelefon: joystik, tank o'zi otadi"
+      : g.id === "pirate-island" || g.id === "fishing"
+      ? (g.id === "fishing" ? "Qarmoq tashlash / tortish:\n" : "Otish:\n") + "P1 Space · P2 Enter · P3 U · P4 Num 0\nTelefon: joystikni torting"
+      : g.id === "basketball"
+      ? "Klaviatura: P1 A/D + W · P2 ←/→ + ↑\nTo'p qo'lingda sakrasang — o'zi otadi\nTelefon: joystik, yuqoriga tortish — sakrash/otish"
+      : g.id === "sumo-push"
+      ? "Yurish: P1 WASD · P2 o'qlar · P3 IJKL · P4 Num 8456\nZarba: P1 Space · P2 Enter · P3 U · P4 Num 0\nTelefon: joystikni oxirigacha torting"
+      : g.view === "side"
+      ? "Klaviatura: P1 A/D + W yoki Space · P2 ←/→ + ↑ yoki Enter\nTelefon: joystik, yuqoriga tortish — sakrash"
+      : "Klaviatura: P1 WASD · P2 o'qlar · P3 IJKL · P4 Num 8456\nTelefon: har kimga o'z burchagida joystik";
+    this.add.text(320, 600, hint, { fontFamily: FONT, fontSize: "14px", fontStyle: "700", color: "#a8a2d8", align: "center", lineSpacing: 6 }).setOrigin(0.5);
+
+  }
+
+  private tourPanel() {
+    const d = this.draft!;
+    this.add.text(320, 80, "TURNIR", { fontFamily: FONT, fontSize: "40px", fontStyle: "900", color: "#ffc93c" }).setOrigin(0.5);
+    this.add.text(320, 124, `${d.size} ta o'yin · ${d.mode === "random" ? "tasodifiy" : "qo'lda tanlangan"}`, { fontFamily: FONT, fontSize: "18px", fontStyle: "800", color: "#e6e2ff" }).setOrigin(0.5);
+    if (d.mode === "manual") {
+      d.games.forEach((id, i) => {
+        const y = 170 + i * 62;
+        this.add.image(150, y + 22, `thumb-${id}`).setDisplaySize(84, 52);
+        this.add.text(206, y + 22, `${i + 1}. ${getMiniGame(id).title}`, { fontFamily: FONT, fontSize: "18px", fontStyle: "900", color: "#ffffff" }).setOrigin(0, 0.5);
+      });
+    } else {
+      this.add.text(320, 300, "O'yinlar BOSHLASH bosilganda\no'yinchilar soniga qarab\ntasodifiy tanlanadi", { fontFamily: FONT, fontSize: "22px", fontStyle: "800", color: "#d8d4ff", align: "center", lineSpacing: 8 }).setOrigin(0.5);
+    }
+    if (this.maxPlayers() < 4) this.add.text(320, 640, `Tanlangan o'yinlarda ko'pi bilan ${this.maxPlayers()} kishi o'ynaydi`, { fontFamily: FONT, fontSize: "14px", fontStyle: "700", color: "#ffc93c" }).setOrigin(0.5);
+  }
+
   private setDifficulty(d: Difficulty) {
     this.difficulty = d;
     this.diffBtns.forEach((b) => {
@@ -150,7 +187,7 @@ export class SetupScene extends Phaser.Scene {
   }
 
   private setCount(n: number) {
-    const max = getMiniGame(this.gameId).players.max;
+    const max = this.maxPlayers();
     this.count = Phaser.Math.Clamp(n, 1, max);
     this.countBtns.forEach((b, k) => {
       const on = k + 1 === this.count;
@@ -173,7 +210,7 @@ export class SetupScene extends Phaser.Scene {
   }
 
   private refresh() {
-    const max = getMiniGame(this.gameId).players.max;
+    const max = this.maxPlayers();
     this.slots.forEach((s, i) => {
       s.c.setVisible(i < max);
       const active = i < this.count;
@@ -189,12 +226,22 @@ export class SetupScene extends Phaser.Scene {
 
   private start() {
     const humans = this.picks.slice(0, this.count).map((k) => CHARACTERS[k].id) as CharacterId[];
+    if (this.draft) {
+      const d = this.draft;
+      const games = d.mode === "manual" ? d.games : pickRandom(d.size, humans.length);
+      this.scene.start("TourIntro", { ...makeConfig(games[0], humans, this.difficulty), tour: newTour(games, d.size, d.mode) });
+      return;
+    }
     const key = SCENE_OF[this.gameId];
     if (key) this.scene.start(key, makeConfig(this.gameId, humans, this.difficulty));
   }
 
   private back() {
     const humans = this.picks.slice(0, this.count).map((k) => CHARACTERS[k].id) as CharacterId[];
+    if (this.draft) {
+      this.scene.start("TourSetup", { size: this.draft.size, mode: this.draft.mode, games: this.draft.games, humans, difficulty: this.difficulty });
+      return;
+    }
     this.scene.start("Menu", makeConfig(this.gameId, humans, this.difficulty));
   }
 }

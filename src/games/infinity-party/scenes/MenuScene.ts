@@ -41,6 +41,18 @@ export class MenuScene extends Phaser.Scene {
       .text(640, 54, "INFINITY PARTY", { fontFamily: FONT, fontSize: "54px", fontStyle: "900", color: "#ffc93c", stroke: "#3d2280", strokeThickness: 12 })
       .setOrigin(0.5);
 
+    // turnir tugmasi (o'ng yuqori)
+    const tb = this.add.container(1140, 54).setDepth(5);
+    const tbg = this.add.rectangle(0, 0, 190, 50, 0xffc93c).setStrokeStyle(4, 0x1a1033).setInteractive({ useHandCursor: true });
+    const cup = this.add.graphics();
+    cup.fillStyle(0x1a1033).fillRoundedRect(-78, -12, 22, 16, { tl: 2, tr: 2, bl: 10, br: 10 }).fillRect(-70, 4, 6, 6).fillRect(-76, 10, 18, 4);
+    cup.lineStyle(3, 0x1a1033).strokeCircle(-81, -5, 5).strokeCircle(-53, -5, 5);
+    const tt = this.add.text(12, 0, "TURNIR", { fontFamily: FONT, fontSize: "22px", fontStyle: "900", color: "#1a1033" }).setOrigin(0.5);
+    tb.add([tbg, cup, tt]);
+    tbg.on("pointerover", () => tb.setScale(1.05)).on("pointerout", () => tb.setScale(1));
+    tbg.on("pointerup", () => this.scene.start("TourSetup", { humans: this.last?.humans ?? ["bolt"], difficulty: this.last?.difficulty ?? "medium" }));
+    this.input.keyboard!.on("keydown-T", () => this.scene.start("TourSetup", { humans: this.last?.humans ?? ["bolt"], difficulty: this.last?.difficulty ?? "medium" }));
+
     // sahifalar: o'q tugmalari va nuqtalar
     const pages = Math.ceil(MINI_GAMES.length / PER_PAGE);
     for (const side of [-1, 1]) {

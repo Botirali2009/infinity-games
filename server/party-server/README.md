@@ -3,7 +3,9 @@
 INFINITY PARTY online xonalari: Node.js + Socket.IO.
 
 - Model: host-authoritative. Host brauzeri o'yinni hisoblaydi va `snapshot` yuboradi, mehmonlar `input` yuboradi.
-- Xona: 5 belgili kod, 2–4 o'yinchi, personaj takrorlanmaydi, host chiqsa xona yopiladi.
+- Xona: 6 belgili kod, 2–4 o'yinchi, personaj takrorlanmaydi. Ega chiqsa, navbatdagi o'yinchi ega bo'ladi.
+- Shaxs: ro'yxatdan o'tmasdan. Brauzer uid (8 belgi, u do'st kodi ham) va maxfiy token yaratadi; server token xeshini `data/users.json`da saqlaydi.
+- Do'stlar: kod bilan so'rov, qabul/rad, onlayn holat (onlayn, xonada, o'yinda). Taklif: do'stga bir bosishda, 30 soniya amal qiladi.
 - `GET /health` holatni qaytaradi.
 - Turlar: `src/games/infinity-party/shared/protocol.ts`.
 
