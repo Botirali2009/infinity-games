@@ -7,6 +7,7 @@ import { INFINITY_LOGO } from "@/lib/cover";
 import { CATEGORIES, GAMES, isPlayable } from "@/lib/games";
 import { Icon, Thumb } from "./ui";
 import Modals from "./Modals";
+import InviteLayer from "./InviteLayer";
 import { useStore } from "@/lib/store";
 import { applyUpdate, install, isIOS } from "@/lib/pwa";
 
@@ -292,6 +293,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         <BottomNav />
       </Suspense>
       <Modals />
+      <InviteLayer />
     </>
   );
 }

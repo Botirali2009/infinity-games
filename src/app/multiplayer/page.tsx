@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import VersusBanner from "@/components/VersusBanner";
 import { Empty, GameCard, Icon } from "@/components/ui";
@@ -29,7 +30,13 @@ export default function Multiplayer() {
           <button key={v} role="tab" aria-selected={tab === v} className={`tab ${tab === v ? "on" : ""}`} onClick={() => setTab(v)}>{l}</button>
         ))}
       </div>
-      {tab === "Online" && <Empty title="Online keyinroq">Backend va server tayyor bo&apos;lgach qo&apos;shiladi.</Empty>}
+      {tab === "Online" && (
+        <div className="alert">
+          <Icon name="globe" />
+          <div className="grow"><b>Infinity Party onlayn xonasi.</b> Xona yarating, 6 belgili kodni yuboring yoki do&apos;stingizni bir bosishda chaqiring.</div>
+          <Link className="btn sm pri" href="/games/infinity-party/online">Xonaga o&apos;tish</Link>
+        </div>
+      )}
       {list.length ? <div className="grid">{list.map((g) => <GameCard key={g.id} game={g} />)}</div> : <Empty title="Bu rejimda o'yin yo'q" />}
     </>
   );
