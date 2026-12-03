@@ -1,6 +1,6 @@
 import type * as Phaser from "phaser";
 import { makeConfig, SCENE_OF } from "../core/match";
-import { setPlayerNames } from "../core/names";
+import { setLocalNames, setPlayerNames } from "../core/names";
 import { newTour, pickRandom } from "../core/tournament";
 import { onlineSession } from "./session";
 
@@ -12,7 +12,7 @@ import { onlineSession } from "./session";
 export function startOnline(scene: Phaser.Scene): boolean {
   const s = onlineSession.get();
   if (!s) {
-    setPlayerNames([]);
+    setLocalNames();
     return false;
   }
   setPlayerNames(s.names);

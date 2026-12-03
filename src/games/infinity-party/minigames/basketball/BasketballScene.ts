@@ -87,7 +87,10 @@ export class BasketballScene extends MatchScene {
     for (const side of [0, 1] as const) {
       const r = this.rim(side);
       const board = side === 0 ? r.x0 - 8 : r.x1;
-      rect(rims, board, RIM_Y - 120, 8, 120); // taxta
+      // taxta. Tepasi yupqa: to'p ustida to'xtab qolmasin, yuqoridan tushsa o'tib ketadi
+      const bd = this.add.rectangle(board + 4, RIM_Y - 60, 8, 120).setVisible(false);
+      rims.add(bd);
+      (bd.body as Phaser.Physics.Arcade.StaticBody).checkCollision.up = false;
       const edge = side === 0 ? r.x1 : r.x0; // halqaning tashqi cheti
       const c = this.add.circle(edge, RIM_Y, 5).setVisible(false);
       rims.add(c);
@@ -292,7 +295,8 @@ export class BasketballScene extends MatchScene {
     if (Math.hypot(ref.x - this.anchor.x, ref.y - this.anchor.y) > 90) {
       this.anchor = { x: ref.x, y: ref.y };
       this.stillSince = time;
-    } else if (time - this.stillSince > 7000) {
+    } else if (time - this.stillSince > (!this.carrier && this.ball.y < GROUND - 120 ? 2500 : 7000)) {
+      // havoda (taxta, halqa ustida) qotib qolgan to'p tezroq o'rtaga qaytadi
       this.stillSince = time;
       this.tipOff(null);
     }

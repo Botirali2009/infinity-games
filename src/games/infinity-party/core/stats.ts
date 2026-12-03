@@ -158,3 +158,39 @@ export function recordTour(champ: CharacterId, champHuman: number, meSlot: numbe
   if (meSlot && champHuman === meSlot) s.tours.myChamps++;
   save(s);
 }
+
+/* ---------- profil ---------- */
+
+const read = (k: string) => {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+};
+const write = (k: string, v: string) => {
+  try {
+    localStorage.setItem(k, v);
+  } catch {
+    /* xotira yopiq */
+  }
+};
+
+/** Ism va personaj onlayn xona bilan umumiy (bir xil kalitlar). */
+export const localName = () => read("ig_name") ?? "";
+export const setLocalName = (n: string) => write("ig_name", n);
+export const localChar = (): CharacterId => {
+  const c = read("ig_char") as CharacterId | null;
+  return c && CHARACTERS.some((x) => x.id === c) ? c : "bolt";
+};
+export const setLocalChar = (c: CharacterId) => write("ig_char", c);
+
+/** Tajriba: g'alaba 40, boshqa o'rin 15, turnir kubogi 100, har onlayn o'yin +5. */
+export const xpOf = (s: PartyStats) => s.myWins * 40 + (s.myMatches - s.myWins) * 15 + s.tours.myChamps * 100 + s.online.matches * 5;
+
+/** Daraja: L-darajaga yetish uchun 50·L·(L−1) XP (100, 300, 600, 1000...). */
+export function levelOf(xp: number) {
+  let level = 1;
+  while (50 * (level + 1) * level <= xp) level++;
+  return { level, xp, from: 50 * level * (level - 1), next: 50 * (level + 1) * level };
+}
