@@ -491,7 +491,8 @@ body.still *{animation:none!important;transition:none!important}
 .party-gallery img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:14px;border:1px solid var(--line2);display:block;transition:transform .15s}
 .party-gallery a:hover img{transform:translateY(-2px)}
 @media (max-width:900px){.party-info{grid-template-columns:1fr}.party-gallery{grid-template-columns:repeat(2,1fr)}}
-.stage-w.party-stage{aspect-ratio:16/9}
+.stage-w.party-stage{aspect-ratio:16/9;max-height:78dvh;max-width:calc(78dvh * 16 / 9);margin:0 auto}
+.stage-w.party-stage:fullscreen{max-width:none;max-height:none;aspect-ratio:auto;margin:0}
 .party-rotate{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(8,6,24,.92);color:#fff;text-align:center;padding:20px}
 .party-rotate b{font-size:20px}
 .party-rotate span{color:var(--muted);font-size:14px}

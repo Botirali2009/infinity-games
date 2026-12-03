@@ -1,6 +1,9 @@
 import * as Phaser from "phaser";
 import type { MatchConfig } from "../core/match";
 import { FONT } from "../ui/button";
+import { getCharacter } from "../config/characters";
+import { levelOf, loadStats, localChar, localName, xpOf } from "../core/stats";
+import { StripeBar } from "../ui/stripebar";
 import { ICON_CHART, ICON_CUP, ICON_GLOBE, ICON_PLAY, type Draw } from "../ui/drawicons";
 
 /**
@@ -54,7 +57,25 @@ export class TitleScene extends Phaser.Scene {
     const sic = this.add.graphics();
     ICON_CHART(sic, 0xffc93c);
     st.add([sbg, sic]);
-    const stats = () => this.scene.start("Stats", this.last);
+    const stats = () => this.scene.start("Stats", { ...this.last, tab: "UMUMIY" });
+    const profile = () => this.scene.start("Stats", { ...this.last, tab: "PROFIL" });
+
+    // profil: chap yuqorida avatar, ism va daraja (Stickman Party'dek)
+    const st0 = loadStats();
+    const lv = levelOf(xpOf(st0));
+    const me = getCharacter(localChar());
+    const pc = this.add.container(40, 30);
+    const pw = 300;
+    const pbg = this.add.rectangle(0, 0, pw, 64, 0x1a1033, 0.88).setOrigin(0).setStrokeStyle(3, me.tint).setInteractive({ useHandCursor: true });
+    const av = this.add.circle(34, 32, 26, me.tint, 0.3).setStrokeStyle(3, me.tint);
+    const avi = this.add.image(34, 32, `lobby-${me.id}`);
+    avi.setScale(Math.min(50 / avi.width, 50 / avi.height));
+    const nm = this.add.text(72, 20, (localName() || "Mehmon").toUpperCase().slice(0, 14), { fontFamily: FONT, fontSize: "22px", fontStyle: "900", color: "#ffffff" }).setOrigin(0, 0.5);
+    const lvT = this.add.text(72, 46, `${lv.level}-DARAJA`, { fontFamily: FONT, fontSize: "13px", fontStyle: "900", color: "#c9b8ff" }).setOrigin(0, 0.5);
+    const xb = new StripeBar(this, 0, 0, 120, 10, 0x9b5cff).setValue(lv.next ? (lv.xp - lv.from) / (lv.next - lv.from) : 1, true);
+    xb.setPosition(72 + lvT.width + 74, 46);
+    pc.add([pbg, av, avi, nm, lvT, xb]);
+    pbg.on("pointerover", () => pc.setScale(1.03)).on("pointerout", () => pc.setScale(1)).on("pointerup", profile);
     sbg.on("pointerover", () => st.setScale(1.08)).on("pointerout", () => st.setScale(1)).on("pointerup", stats);
 
     this.add.text(1268, 712, "1-4 o'yinchi · 28 mini-o'yin", { fontFamily: FONT, fontSize: "13px", fontStyle: "800", color: "#b9b3e6" }).setOrigin(1, 1);
@@ -65,6 +86,7 @@ export class TitleScene extends Phaser.Scene {
     kb.on("keydown-T", tour);
     kb.on("keydown-O", online);
     kb.on("keydown-S", stats);
+    kb.on("keydown-P", profile);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
   }
 

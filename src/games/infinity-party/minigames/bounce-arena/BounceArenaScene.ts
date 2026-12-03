@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import { recordMatch } from "../../core/record";
-import { humanTag } from "../../core/names";
+import { humanTag, setLocalNames } from "../../core/names";
 import { onlineSession } from "../../online/session";
 import { CHARACTERS, getCharacter, type CharacterId } from "../../config/characters";
 import { countdown, HumanInput, pauseButton, showPause, showResults, type MatchConfig, botSkill } from "../../core/match";
@@ -83,6 +83,7 @@ export class BounceArenaScene extends Phaser.Scene {
 
   init(data: MatchConfig) {
     this.cfg = data;
+    if (!data.online) setLocalNames();
     this.bornAt = performance.now();
     this.players = [];
     this.coins = [];

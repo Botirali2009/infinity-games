@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { recordMatch } from "./record";
+import { setLocalNames } from "./names";
 import { CHARACTERS, getCharacter, type CharacterDef } from "../config/characters";
 import { countdown, HumanInput, pauseButton, SCENE_OF, showPause, showResults, type MatchConfig, type ResultRow } from "./match";
 import { addResult, showTourStep } from "./tournament";
@@ -35,6 +36,7 @@ export abstract class MatchScene extends Phaser.Scene {
 
   init(data: MatchConfig) {
     this.cfg = data;
+    if (!data.online) setLocalNames();
     this.bornAt = performance.now();
     this.clock = 0;
     this.running = false;

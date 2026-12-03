@@ -2,13 +2,13 @@ import * as Phaser from "phaser";
 import { CHARACTERS, getCharacter, type CharacterId } from "../config/characters";
 import { getMiniGame, type MiniGameId } from "../config/minigames";
 import type { MatchConfig } from "../core/match";
-import { loadStats, resetStats, type PartyStats } from "../core/stats";
+import { levelOf, loadStats, localChar, localName, resetStats, setLocalChar, setLocalName, xpOf, type PartyStats } from "../core/stats";
 import { button, FONT } from "../ui/button";
 import { ICON_CHART, ICON_CUP, ICON_FLAME, ICON_GLOBE, ICON_MEDAL, ICON_PERCENT, ICON_PLAY, ICON_TARGET, ICON_USERS, type Draw } from "../ui/drawicons";
 import { StripeBar } from "../ui/stripebar";
 import { backdrop } from "./MenuScene";
 
-const TABS = ["UMUMIY", "PERSONAJLAR", "O'YINLAR", "TURNIR", "ONLAYN"] as const;
+const TABS = ["PROFIL", "UMUMIY", "PERSONAJLAR", "O'YINLAR", "TURNIR", "ONLAYN"] as const;
 type Tab = (typeof TABS)[number];
 const PER_PAGE = 10;
 
@@ -28,18 +28,21 @@ const txt = (size: number, color = "#ffffff", weight = "900") => ({ fontFamily: 
  */
 export class StatsScene extends Phaser.Scene {
   private last?: MatchConfig;
-  private tab: Tab = "UMUMIY";
+  private tab: Tab = "PROFIL";
   private page = 0;
   private body!: Phaser.GameObjects.Container;
   private tabBtns: { tab: Tab; bg: Phaser.GameObjects.Rectangle; t: Phaser.GameObjects.Text }[] = [];
   private s!: PartyStats;
+  private nameInput?: HTMLInputElement;
+  private head!: Phaser.GameObjects.Text;
 
   constructor() {
     super("Stats");
   }
 
-  init(data?: Partial<MatchConfig>) {
+  init(data?: Partial<MatchConfig> & { tab?: Tab }) {
     if (data?.humans) this.last = data as MatchConfig;
+    if (data?.tab) this.tab = data.tab;
   }
 
   create() {
@@ -56,12 +59,12 @@ export class StatsScene extends Phaser.Scene {
     const toTitle = () => this.scene.start("Title", this.last);
     bbg.on("pointerover", () => back.setScale(1.08)).on("pointerout", () => back.setScale(1)).on("pointerup", toTitle);
 
-    const head = this.add.graphics({ x: 488, y: 56 });
-    ICON_CHART(head, 0xffc93c);
-    this.add.text(520, 56, "STATISTIKA", txt(40, "#ffc93c")).setOrigin(0, 0.5).setStroke("#1a1033", 10);
+    const headIc = this.add.graphics({ x: 488, y: 56 });
+    ICON_CHART(headIc, 0xffc93c);
+    this.head = this.add.text(520, 56, "", txt(40, "#ffc93c")).setOrigin(0, 0.5).setStroke("#1a1033", 10);
 
     // bo'limlar
-    const widths = [150, 210, 170, 150, 150];
+    const widths = [140, 140, 200, 160, 140, 140];
     const gap = 10;
     let x = 640 - (widths.reduce((a, b) => a + b, 0) + gap * (widths.length - 1)) / 2;
     TABS.forEach((tab, i) => {
@@ -80,7 +83,10 @@ export class StatsScene extends Phaser.Scene {
     kb.on("keydown-ESC", toTitle);
     kb.on("keydown-RIGHT", () => this.show(TABS[(TABS.indexOf(this.tab) + 1) % TABS.length]));
     kb.on("keydown-LEFT", () => this.show(TABS[(TABS.indexOf(this.tab) + TABS.length - 1) % TABS.length]));
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      kb.removeAllListeners();
+      this.nameInput?.remove();
+    });
   }
 
   private show(tab: Tab) {
@@ -92,7 +98,11 @@ export class StatsScene extends Phaser.Scene {
       b.t.setColor(on ? "#1a1033" : "#ffffff");
     }
     this.body.removeAll(true);
-    if (tab === "UMUMIY") this.overview();
+    this.nameInput?.remove();
+    this.nameInput = undefined;
+    this.head.setText(tab === "PROFIL" ? "PROFIL" : "STATISTIKA");
+    if (tab === "PROFIL") this.profile();
+    else if (tab === "UMUMIY") this.overview();
     else if (tab === "PERSONAJLAR") this.characters();
     else if (tab === "O'YINLAR") this.games();
     else if (tab === "TURNIR") this.tours();
@@ -136,6 +146,136 @@ export class StatsScene extends Phaser.Scene {
   }
 
   /* ---------- bo'limlar ---------- */
+
+  private profile() {
+    const s = this.s;
+    const me = getCharacter(localChar());
+    const lv = levelOf(xpOf(s));
+
+    // chap: personaj, ism, daraja
+    this.panel(330, 410, 560, 520, me.tint);
+    const img = this.add2(this.add.image(330, 300, `lobby-${me.id}`));
+    img.setScale(Math.min(230 / img.width, 230 / img.height));
+    this.tweens.add({ targets: img, y: 290, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    const arrow = (x: number, dir: number) => {
+      const b = this.add2(this.add.circle(x, 300, 26, 0x1a1033).setStrokeStyle(3, 0x9b5cff).setInteractive({ useHandCursor: true }));
+      const g = this.add2(this.add.graphics({ x, y: 300 }));
+      g.fillStyle(0xffffff).fillTriangle(dir * 9, 0, -dir * 6, -10, -dir * 6, 10);
+      b.on("pointerup", () => {
+        const i = CHARACTERS.findIndex((c) => c.id === me.id);
+        setLocalChar(CHARACTERS[(i + dir + CHARACTERS.length) % CHARACTERS.length].id);
+        this.show("PROFIL");
+      });
+    };
+    arrow(120, -1);
+    arrow(540, 1);
+    this.add2(this.add.text(330, 428, me.name, txt(16, me.color, "900")).setOrigin(0.5));
+
+    const name = localName() || "MEHMON";
+    const nameT = this.add2(this.add.text(330, 470, name.toUpperCase(), txt(38)).setOrigin(0.5).setStroke("#1a1033", 8));
+    const pen = this.add2(this.add.container(330 + nameT.width / 2 + 34, 470));
+    const pbg = this.add.circle(0, 0, 20, 0xffc93c).setStrokeStyle(3, 0x1a1033).setInteractive({ useHandCursor: true });
+    const pg = this.add.graphics();
+    pg.fillStyle(0x1a1033).fillTriangle(-9, 9, -9, 3, -3, 9).fillRect(-6, -2, 12, 6).setRotation(-Math.PI / 4);
+    pen.add([pbg, pg]);
+    pbg.on("pointerup", () => this.editName(330, 470, name === "MEHMON" ? "" : name));
+
+    // daraja
+    this.add2(this.add.circle(160, 556, 34, 0x9b5cff).setStrokeStyle(4, 0x1a1033));
+    this.add2(this.add.text(160, 548, `${lv.level}`, txt(28)).setOrigin(0.5));
+    this.add2(this.add.text(160, 572, "DARAJA", txt(10, "#ffffff", "900")).setOrigin(0.5));
+    this.bar(370, 548, 340, 22, lv.next ? (lv.xp - lv.from) / (lv.next - lv.from) : 1, 0x9b5cff);
+    this.add2(this.add.text(204, 584, `${lv.xp - lv.from} / ${lv.next - lv.from} XP`, txt(15, "#d8d4ff", "800")).setOrigin(0, 0.5));
+    this.add2(this.add.text(540, 584, `Jami ${lv.xp} XP`, txt(15, "#b9b3e6", "800")).setOrigin(1, 0.5));
+    this.add2(this.add.text(330, 640, "G'alaba 40 XP · boshqa o'rin 15 XP · kubok 100 XP", txt(13, "#8f88b8", "700")).setOrigin(0.5));
+
+    // o'ng: qisqa natijalar
+    this.tile(746, 214, ICON_PLAY, 0x4388ff, `${s.myMatches}`, "O'YINLAR", 250);
+    this.tile(1016, 214, ICON_MEDAL, 0xffc93c, `${s.myWins}`, "G'ALABALAR", 250);
+    const fav = Object.entries(s.games).sort((a, b) => b[1].played - a[1].played)[0];
+    const best = Object.entries(s.games).sort((a, b) => b[1].myWins - a[1].myWins)[0];
+    const gameCard = (y: number, label: string, id: string | undefined, sub: string) => {
+      this.panel(881, y, 520, 92);
+      this.add2(this.add.text(642, y - 28, label, txt(13, "#b9b3e6", "800")).setOrigin(0, 0.5));
+      if (!id) return void this.add2(this.add.text(642, y + 8, "Hali yo'q", txt(20, "#8f88b8")).setOrigin(0, 0.5));
+      if (this.textures.exists(`thumb-${id}`)) this.add2(this.add.image(686, y + 10, `thumb-${id}`).setDisplaySize(88, 54));
+      this.add2(this.add.text(744, y - 2, title(id), txt(22)).setOrigin(0, 0.5));
+      this.add2(this.add.text(744, y + 24, sub, txt(14, "#b9b3e6", "800")).setOrigin(0, 0.5));
+    };
+    gameCard(330, "SEVIMLI O'YIN", fav?.[0], fav ? `${fav[1].played} marta o'ynalgan` : "");
+    gameCard(434, "ENG KO'P YUTGAN O'YIN", best && best[1].myWins ? best[0] : undefined, best ? `${best[1].myWins} marta yutgansiz` : "");
+
+    // yutuqlar
+    this.add2(this.add.text(622, 512, "YUTUQLAR", txt(18, "#ffc93c")).setOrigin(0, 0.5));
+    const played = Object.keys(s.games).length;
+    const ach: [Draw, number, string, boolean][] = [
+      [ICON_MEDAL, 0xffc93c, "Birinchi g'alaba", s.myWins >= 1],
+      [ICON_MEDAL, 0xff7a1a, "10 g'alaba", s.myWins >= 10],
+      [ICON_FLAME, 0xff7a1a, "5 ketma-ket", s.bestStreak >= 5],
+      [ICON_CUP, 0xffc93c, "Turnir chempioni", s.tours.myChamps >= 1],
+      [ICON_GLOBE, 0x1769ff, "Onlayn g'alaba", s.online.wins >= 1],
+      [ICON_TARGET, 0x22cc4d, "10 xil o'yin", played >= 10],
+      [ICON_PLAY, 0x4388ff, "100 o'yin", s.myMatches >= 100],
+    ];
+    ach.forEach(([ic, c, label, on], i) => {
+      const x = 660 + i * 76;
+      this.add2(this.add.circle(x, 570, 30, on ? c : 0x2a2545, on ? 0.25 : 1).setStrokeStyle(3, on ? c : 0x4a4470));
+      const g = this.add2(this.add.graphics({ x, y: 570 }));
+      ic(g, on ? c : 0x5d5880);
+      const t = this.add2(this.add.text(x, 618, label, txt(11, on ? "#ffffff" : "#6b6680", "800")).setOrigin(0.5, 0).setAlign("center").setWordWrapWidth(72));
+      void t;
+    });
+  }
+
+  /** Ism o'zgartirish: kanvas ustida oddiy matn maydoni (telefon klaviaturasi ham chiqadi). */
+  private editName(x: number, y: number, current: string) {
+    this.nameInput?.remove();
+    const canvas = this.game.canvas;
+    const host = canvas.parentElement;
+    if (!host) return;
+    const r = canvas.getBoundingClientRect();
+    const hr = host.getBoundingClientRect();
+    const k = r.width / 1280;
+    const inp = document.createElement("input");
+    inp.value = current;
+    inp.maxLength = 16;
+    inp.placeholder = "Ismingiz";
+    inp.setAttribute("aria-label", "Ism");
+    Object.assign(inp.style, {
+      position: "absolute",
+      left: `${r.left - hr.left + (x - 190) * k}px`,
+      top: `${r.top - hr.top + (y - 30) * k}px`,
+      width: `${380 * k}px`,
+      height: `${60 * k}px`,
+      zIndex: "20",
+      font: `900 ${Math.round(30 * k)}px "Big Shoulders Display", sans-serif`,
+      textAlign: "center",
+      textTransform: "uppercase",
+      color: "#1a1033",
+      background: "#ffffff",
+      border: "4px solid #ffc93c",
+      borderRadius: "14px",
+      outline: "none",
+    } as CSSStyleDeclaration);
+    const done = (save: boolean) => {
+      if (!this.nameInput) return;
+      const v = inp.value.replace(/\s+/g, " ").trim().slice(0, 16);
+      this.nameInput = undefined;
+      inp.remove();
+      if (save && v.length >= 2) setLocalName(v);
+      this.show("PROFIL");
+    };
+    inp.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Enter") done(true);
+      if (e.key === "Escape") done(false);
+    });
+    inp.addEventListener("blur", () => done(true));
+    host.appendChild(inp);
+    this.nameInput = inp;
+    inp.focus();
+    inp.select();
+  }
 
   private overview() {
     const s = this.s;
