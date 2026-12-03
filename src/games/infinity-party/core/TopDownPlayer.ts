@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { registerActor } from "./handicap";
 import type { CharacterDef } from "../config/characters";
 import { TD_RIG } from "../config/td-rig.generated";
 import { FONT } from "../ui/button";
@@ -16,6 +17,8 @@ export class TopDownPlayer {
   readonly def: CharacterDef;
 
   speed = 230;
+  /** botlar uchun qiyinlik bo'yicha tezlik (core/handicap.ts) */
+  speedMul = 1;
   facing = -Math.PI / 2;
   stunUntil = 0;
   frozen = true;
@@ -38,6 +41,7 @@ export class TopDownPlayer {
     this.zone = scene.add.zone(x, y, R * 2, R * 2);
     scene.physics.add.existing(this.zone);
     this.body = this.zone.body as Phaser.Physics.Arcade.Body;
+    registerActor(scene, this);
     this.body.setCircle(R);
     this.body.setCollideWorldBounds(true);
     this.body.setDamping(true).setDrag(0.0005, 0.0005);
@@ -78,8 +82,8 @@ export class TopDownPlayer {
     const stunned = time < this.stunUntil;
     const b = this.body;
     if (!this.frozen && !stunned) {
-      const tx = dir.x * this.speed * speedMul;
-      const ty = dir.y * this.speed * speedMul;
+      const tx = dir.x * this.speed * speedMul * this.speedMul;
+      const ty = dir.y * this.speed * speedMul * this.speedMul;
       // tez, lekin silliq tezlanish
       const k = Math.min(1, dt * 12);
       b.setVelocity(b.velocity.x + (tx - b.velocity.x) * k, b.velocity.y + (ty - b.velocity.y) * k);

@@ -574,7 +574,7 @@ export class MirrorScene extends Phaser.Scene {
       this.sendAcc = 0;
       const v = this.input2.vec(1);
       const r = this.input2.read(1);
-      const payload = { x: Math.round(v.x * 100) / 100, y: Math.round(v.y * 100) / 100, a: v.action, j: r.jump || (this.input2.isTouch && v.y < -0.5), t: this.input2.isTouch };
+      const payload = { x: Math.round(v.x * 100) / 100, y: Math.round(v.y * 100) / 100, a: v.action, j: r.jump || (this.input2.isTouch && v.y < -0.5), t: this.input2.isTouch && !v.btn };
       const sig = JSON.stringify(payload);
       const now = performance.now();
       if (sig !== this.lastSent || now - this.lastSentAt > 250) {

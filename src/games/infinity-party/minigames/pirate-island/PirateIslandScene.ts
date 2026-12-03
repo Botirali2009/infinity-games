@@ -176,7 +176,7 @@ export class PirateIslandScene extends MatchScene {
       let shoot = false;
       if (c.seat.human) {
         const v = this.input2.vec(c.seat.human);
-        shoot = v.action || (v.touch && Math.hypot(v.x, v.y) > 0.5);
+        shoot = v.action || (v.touch && !v.btn && Math.hypot(v.x, v.y) > 0.5);
       } else shoot = this.think(c, time);
       if (shoot) this.fire(c, time);
     }

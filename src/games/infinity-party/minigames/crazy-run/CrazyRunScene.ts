@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { endMatch } from "../../core/finish";
+import { applyBotHandicap } from "../../core/handicap";
 import { humanTag, setLocalNames } from "../../core/names";
 import { onlineSession } from "../../online/session";
 import { CHARACTERS, getCharacter, type CharacterId } from "../../config/characters";
@@ -67,6 +68,7 @@ export class CrazyRunScene extends Phaser.Scene {
     pauseButton(this, 850, 44, () => (this.paused ? this.resume() : this.pause()));
     this.autoPause();
     countdown(this, () => {
+      applyBotHandicap(this, this.cfg.difficulty, this.cfg.humans);
       this.running = true;
       this.startAt = this.clock;
       this.entrants.forEach((e) => (e.runner.frozen = false));
@@ -386,7 +388,8 @@ export class CrazyRunScene extends Phaser.Scene {
       if (r.grounded && b.center.x > bo.x && b.center.x < bo.x + bo.w && Math.abs(b.bottom - bo.y) < 6) r.boostUntil = time + 900;
     }
     // marra
-    if (b.center.x >= LEVEL.finishX) {
+    // marra darvozasi keng (≈340px): chap ustuniga yetgan zahoti marra hisoblanadi, keyin o'yinchi to'xtaydi
+    if (b.right >= LEVEL.finishX - 125) {
       e.place = this.nextPlace++;
       r.finish(time - this.startAt, e.place === 1);
       if (this.entrants.filter((x) => x.human).every((x) => x.runner.finished)) this.time.delayedCall(1200, () => this.end());
