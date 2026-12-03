@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useStore } from "@/lib/store";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui";
