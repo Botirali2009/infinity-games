@@ -336,7 +336,7 @@ io.on("connection", (socket) => {
     setImmediate(() => broadcast(room));
     break;
   }
-  socket.emit("session", { uid, name: users[uid].name, login: users[uid].login ?? null, char: users[uid].char ?? null, ...friendsPayload(uid), rejoin });
+  socket.emit("session", { uid, name: users[uid].name, login: users[uid].login ?? null, char: users[uid].char ?? null, av: users[uid].av ?? null, ...friendsPayload(uid), rejoin });
   if (!wasOnline) pushPresence(uid);
 
   // oddiy cheklov: soniyasiga 90 tadan ortiq xabar tashlab yuboriladi
@@ -387,6 +387,16 @@ io.on("connection", (socket) => {
     u.hs = [...(u.hs ?? []), sha(t)].slice(-MAX_DEVICES);
     save();
     ack(cb, { ok: true, uid: id, token: t, name: u.name, char: u.char ?? null, login });
+  });
+
+  /** profil rasmi (kichik JPEG, ~10 KB): hisobdagi barcha qurilmalarda ko'rinadi */
+  socket.on("profile:avatar", (p) => {
+    if (!allow()) return;
+    const a = p?.avatar;
+    if (a === null) delete me().av;
+    else if (typeof a === "string" && a.startsWith("data:image/jpeg;base64,") && a.length < 40000) me().av = a;
+    else return;
+    save();
   });
 
   socket.on("profile:char", (p) => {

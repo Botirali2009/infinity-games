@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { fileToAvatar, getAvatar, setAvatar } from "@/lib/avatar";
+import { readPlay, type PlayTally } from "@/lib/usePlayTimer";
+import { levelOf, loadStats, xpOf, type PartyStats } from "@/games/infinity-party/core/stats";
 import { Icon, SectionHeader, Thumb } from "@/components/ui";
 import { getGame } from "@/lib/games";
 import { useStore } from "@/lib/store";
@@ -81,10 +83,7 @@ export default function Profile() {
         </div>
       </section>
       <AccountBox />
-      <div className="kpis">
-        <div className="kpi" style={{ ["--c" as string]: "var(--bad)" }}><small>Sevimlilar</small><b>{favs.length}</b><span>ta o&apos;yin</span></div>
-        <div className="kpi"><small>Oxirgi o&apos;ynalgan</small><b>{games.length}</b><span>ta o&apos;yin</span></div>
-      </div>
+      <ProfileStats favs={favs.length} />
       {games.length > 0 && (
         <section>
           <SectionHeader title="Oxirgi o'yinlar" />
@@ -170,5 +169,56 @@ function AccountBox() {
       {status === "offline" && <p style={{ color: "var(--bad)", fontWeight: 700, marginTop: 8 }}>Internet yo&apos;q</p>}
       {msg && <p style={{ color: msg.ok ? "var(--ok, #22cc4d)" : "var(--bad)", fontWeight: 700, marginTop: 8 }}>{msg.text}</p>}
     </div>
+  );
+}
+
+const hm = (ms: number) => {
+  const m = Math.round(ms / 60000);
+  return m >= 60 ? `${Math.floor(m / 60)} soat ${m % 60} daq` : `${m} daq`;
+};
+
+/** Statistika: saytdagi o'yinlar (vaqt, soni) va Infinity Party natijalari */
+function ProfileStats({ favs }: { favs: number }) {
+  const [play, setPlay] = useState<PlayTally>({});
+  const [party, setParty] = useState<PartyStats | null>(null);
+  useEffect(() => {
+    setPlay(readPlay());
+    setParty(loadStats());
+  }, []);
+  const list = Object.entries(play).sort((a, b) => b[1].ms - a[1].ms);
+  const total = list.reduce((s, [, g]) => s + g.ms, 0);
+  const sessions = list.reduce((s, [, g]) => s + g.n, 0);
+  const lv = party ? levelOf(xpOf(party)) : null;
+  return (
+    <>
+      <div className="kpis">
+        <div className="kpi"><small>O&apos;ynalgan vaqt</small><b>{hm(total)}</b><span>{sessions} marta</span></div>
+        <div className="kpi" style={{ ["--c" as string]: "var(--p2)" }}><small>O&apos;yinlar</small><b>{list.length}</b><span>xil o&apos;yin</span></div>
+        <div className="kpi" style={{ ["--c" as string]: "var(--warn)" }}><small>Infinity Party</small><b>{lv ? `${lv.level}-daraja` : "—"}</b><span>{party ? `${party.myWins} g'alaba · ${party.tours.myChamps} kubok` : ""}</span></div>
+        <div className="kpi" style={{ ["--c" as string]: "var(--bad)" }}><small>Sevimlilar</small><b>{favs}</b><span>ta o&apos;yin</span></div>
+      </div>
+      {list.length > 0 && (
+        <section>
+          <SectionHeader title="Ko'p o'ynaganlarim" />
+          <div className="list">
+            {list.slice(0, 6).map(([id, g]) => {
+              const game = getGame(id);
+              if (!game) return null;
+              const pct = total ? Math.round((g.ms / total) * 100) : 0;
+              return (
+                <Link key={id} href={game.route ?? `/play/${id}`} className="li" style={{ textDecoration: "none", color: "inherit" }}>
+                  <Thumb game={game} />
+                  <div className="grow">
+                    <b>{game.title}</b>
+                    <div className="bar" style={{ marginTop: 6, maxWidth: 260 }}><i style={{ width: `${Math.max(4, pct)}%` }} /></div>
+                  </div>
+                  <span className="muted" style={{ fontWeight: 700 }}>{hm(g.ms)} · {g.n} marta</span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </>
   );
 }
