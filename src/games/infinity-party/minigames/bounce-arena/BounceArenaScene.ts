@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { recordMatch } from "../../core/record";
 import { humanTag } from "../../core/names";
 import { onlineSession } from "../../online/session";
 import { CHARACTERS, getCharacter, type CharacterId } from "../../config/characters";
@@ -78,8 +79,11 @@ export class BounceArenaScene extends Phaser.Scene {
     super("BounceArena");
   }
 
+  private bornAt = 0;
+
   init(data: MatchConfig) {
     this.cfg = data;
+    this.bornAt = performance.now();
     this.players = [];
     this.coins = [];
     this.running = false;
@@ -290,9 +294,11 @@ export class BounceArenaScene extends Phaser.Scene {
     this.ended = true;
     const order = [...this.players].sort((a, b) => b.score - a.score);
     order.forEach((p, i) => p.runner.celebrate(i === 0 || p.score === order[0].score));
+    const rows = order.map((p) => ({ def: p.runner.def, human: p.human, detail: `{coin}${p.score}` }));
+    recordMatch(this.cfg, rows, this.bornAt);
     showResults(
       this,
-      order.map((p) => ({ def: p.runner.def, human: p.human, detail: `{coin}${p.score}` })),
+      rows,
       this.cfg.mode,
       () => this.scene.restart(this.cfg),
       () => this.toMenu(),
