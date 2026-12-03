@@ -51,6 +51,8 @@ export const SCENE_OF: Partial<Record<MiniGameId, string>> = {
   "bounce-arena": "BounceArena",
   "chicken-catch": "ChickenCatch",
   "tank-battle": "TankBattle",
+  "tank-desert": "TankDesert",
+  "tank-city": "TankCity",
   "color-rush": "ColorRush",
   "sumo-push": "SumoPush",
   "bomb-tag": "BombTag",
