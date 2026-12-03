@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useStore } from "@/lib/store";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui";
@@ -103,6 +104,7 @@ export default function PartyStage() {
           </div>
         </div>
         <div className="row">
+          <OfflineButton />
           <Link className="btn" href="/games/infinity-party/online"><Icon name="globe" /> Onlayn xona</Link>
           <button className="btn pri" onClick={fullscreen}><Icon name="expand" /> To&apos;liq ekran</button>
         </div>
@@ -160,5 +162,29 @@ export default function PartyStage() {
         </div>
       </section>
     </>
+  );
+}
+
+/** Infinity Party'ni qurilmaga yuklash: holatga qarab ikonka (yuklash / foiz / tayyor) */
+function OfflineButton() {
+  const { downloads, startDownload, pwa } = useStore();
+  const d = downloads["infinity-party"];
+  if (!pwa.ready && !d) return null;
+  if (d?.s === "done")
+    return (
+      <Link className="btn" href="/offline" title="Qurilmada saqlangan: internetsiz ishlaydi" aria-label="Offline tayyor">
+        <Icon name="check" />
+      </Link>
+    );
+  if (d?.s === "dl")
+    return (
+      <button className="btn" disabled aria-label="Yuklanmoqda">
+        <Icon name="download" /> {d.p}%
+      </button>
+    );
+  return (
+    <button className="btn" onClick={() => startDownload("infinity-party")} title="Internetsiz o'ynash uchun yuklab olish" aria-label="Yuklab olish">
+      <Icon name="download" />
+    </button>
   );
 }

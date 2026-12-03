@@ -17,6 +17,7 @@ const SITE_NAV = [
   ["/discover?sort=pop", "Ommabop", "trophy"],
   ["/multiplayer", "2 kishilik", "users"],
   ["/my-games", "Sevimlilar", "heart"],
+  ["/offline", "Offline", "download"],
 ] as const;
 const ADMIN_NAV = [
   ["/admin", "Panel", "dash"],
@@ -27,7 +28,7 @@ const ADMIN_NAV = [
 ] as const;
 const BOTTOM = [
   ["/", "Bosh", "home"],
-  ["/discover", "Qidirish", "search"],
+  ["/offline", "Offline", "download"],
   ["/multiplayer", "2P", "users"],
   ["/my-games", "Sevimli", "heart"],
   ["/profile", "Profil", "user"],
