@@ -8,7 +8,7 @@ import { useStore } from "@/lib/store";
 
 export default function GameDetails({ id }: { id: string }) {
   const g = getGame(id) as Game;
-  const { downloads, startDownload, removeDownload, openModal, pwa } = useStore();
+  const { downloads, startDownload, removeDownload, cancelDownload, openModal, pwa } = useStore();
   const related = GAMES.filter((x) => x.id !== id && (x.genre === g.genre || x.modes.some((m) => m !== "1P" && g.modes.includes(m)))).slice(0, 4);
   const dl = downloads[id];
   const bytes = pwa.sizes[id];
@@ -78,6 +78,10 @@ export default function GameDetails({ id }: { id: string }) {
                 {dl?.s === "done" ? (
                   <button className="btn sm dang" onClick={() => removeDownload(g.id)}>
                     <Icon name="trash" /> Qurilmadan o&apos;chirish
+                  </button>
+                ) : dl?.s === "dl" ? (
+                  <button className="btn sm dang" onClick={() => cancelDownload(g.id)}>
+                    <Icon name="x" /> Bekor qilish
                   </button>
                 ) : (
                   <button className="btn sm" onClick={() => startDownload(g.id)} disabled={!!dl}>

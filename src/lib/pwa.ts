@@ -71,7 +71,11 @@ interface StatusMsg {
   games: Record<string, { bytes: number; at: number }>;
   fresh: string[];
   busy: string[];
+  pending?: string[];
 }
+
+/** shu sahifada avtomatik davom ettirilgan yuklamalar (cheksiz takrorlanmasin) */
+const resumed = new Set<string>();
 
 function onMessage(e: MessageEvent) {
   const m = e.data as { type: string; id?: string; done?: number; total?: number; updating?: boolean; message?: string };
@@ -81,6 +85,13 @@ function onMessage(e: MessageEvent) {
     const downloads: Record<string, DlState> = {};
     for (const id of Object.keys(s.games)) downloads[id] = { s: "done", p: 100 };
     for (const id of s.busy) downloads[id] = state.downloads[id]?.s === "dl" ? state.downloads[id] : { s: "dl", p: 0 };
+    // chala qolgan yuklama (sahifa yangilangan yoki brauzer to'xtatgan): qolgan joyidan davom etadi
+    for (const id of s.pending ?? []) {
+      if (resumed.has(id) || !navigator.onLine) continue;
+      resumed.add(id);
+      downloads[id] = state.downloads[id]?.s === "dl" ? state.downloads[id] : { s: "dl", p: 0 };
+      post({ type: "download", id });
+    }
     set({ ready: s.ready, sizes: s.sizes, fresh: s.fresh, downloads });
   } else if (m.type === "dl-progress" && m.id) {
     const p = m.total ? Math.round(((m.done ?? 0) / m.total) * 100) : 0;
@@ -90,6 +101,10 @@ function onMessage(e: MessageEvent) {
     } else set({ downloads: { ...state.downloads, [m.id]: { s: "dl", p: Math.min(99, p) } } });
   } else if (m.type === "dl-done" && m.id) {
     set({ downloads: { ...state.downloads, [m.id]: { s: "done", p: 100 } }, fresh: state.fresh.filter((x) => x !== m.id) });
+  } else if (m.type === "dl-cancel" && m.id) {
+    const d = { ...state.downloads };
+    delete d[m.id];
+    set({ downloads: d });
   } else if (m.type === "dl-error" && m.id) {
     const d = { ...state.downloads };
     delete d[m.id];
@@ -180,6 +195,14 @@ export function download(id: string) {
   }
   set({ downloads: { ...state.downloads, [id]: { s: "dl", p: 0 } }, error: null });
   post({ type: "download", id });
+}
+
+/** Yuklab olishni to'xtatish: yuklangan qismi ham o'chiriladi. */
+export function cancelDownload(id: string) {
+  const d = { ...state.downloads };
+  delete d[id];
+  set({ downloads: d });
+  post({ type: "cancel", id });
 }
 
 export function removeDownload(id: string) {

@@ -186,7 +186,7 @@ export default function PartyStage() {
 
 /** Infinity Party'ni qurilmaga yuklash: holatga qarab ikonka (yuklash / foiz / tayyor) */
 function OfflineButton() {
-  const { downloads, startDownload, pwa } = useStore();
+  const { downloads, startDownload, cancelDownload, pwa } = useStore();
   const d = downloads["infinity-party"];
   if (!pwa.ready && !d) return null;
   if (d?.s === "done")
@@ -197,8 +197,8 @@ function OfflineButton() {
     );
   if (d?.s === "dl")
     return (
-      <button className="btn" disabled aria-label="Yuklanmoqda">
-        <Icon name="download" /> {d.p}%
+      <button className="btn" onClick={() => cancelDownload("infinity-party")} title="Bekor qilish" aria-label={`Yuklanmoqda ${d.p}%. Bekor qilish`}>
+        <Icon name="x" /> {d.p}%
       </button>
     );
   return (

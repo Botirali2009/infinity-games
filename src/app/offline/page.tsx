@@ -8,7 +8,7 @@ import { fmtSize, install, isIOS, seenFresh } from "@/lib/pwa";
 import { useStore } from "@/lib/store";
 
 export default function Offline() {
-  const { downloads, startDownload, removeDownload, pwa, toast } = useStore();
+  const { downloads, startDownload, removeDownload, cancelDownload, pwa, toast } = useStore();
   const items = GAMES.filter(canOffline);
   const sizeOf = (id: string, fallback: string) => (pwa.sizes[id] ? fmtSize(pwa.sizes[id]) : fallback);
   const done = items.filter((g) => downloads[g.id]?.s === "done");
@@ -100,7 +100,7 @@ export default function Offline() {
                       <button className="btn sm dang" onClick={() => removeDownload(g.id)} aria-label="O'chirish"><Icon name="trash" /></button>
                     </>
                   ) : d?.s === "dl" ? (
-                    <button className="btn sm" disabled>Kuting…</button>
+                    <button className="btn sm dang" onClick={() => cancelDownload(g.id)} aria-label="Bekor qilish" title="Bekor qilish"><Icon name="x" /> Bekor qilish</button>
                   ) : (
                     <button className="btn sm" onClick={() => startDownload(g.id)} disabled={!pwa.online}><Icon name="download" /> Yuklab olish</button>
                   )}
