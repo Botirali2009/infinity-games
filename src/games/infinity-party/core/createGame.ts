@@ -34,6 +34,8 @@ import { MeteorRainScene } from "../minigames/meteor-rain/MeteorRainScene";
 import { SnakeArenaScene } from "../minigames/snake-arena/SnakeArenaScene";
 import { LavaRiseScene } from "../minigames/lava-rise/LavaRiseScene";
 import { SnowBrawlScene } from "../minigames/snow-brawl/SnowBrawlScene";
+import { HostSync, MirrorScene } from "../online/sync";
+import { onlineSession } from "../online/session";
 
 /** Mantiqiy o'lcham: barcha sahnalar shu koordinatalarda chiziladi, Scale.FIT ekranga moslaydi. */
 export const GAME_WIDTH = 1280;
@@ -54,10 +56,15 @@ export function mount(parent: HTMLElement): () => void {
     physics: { default: "arcade", arcade: { gravity: { x: 0, y: 1800 }, debug: false } },
     render: { antialias: true, pixelArt: false },
     input: { keyboard: true, gamepad: false, activePointers: 5 },
-    scene: [BootScene, PreloadScene, MenuScene, SetupScene, CrazyRunScene, BounceArenaScene, ChickenCatchScene, TankBattleScene, ColorRushScene, SumoPushScene, BombTagScene, MicroRallyScene, MiniFootballScene, FloorFallScene, MeteorRainScene, SnakeArenaScene, LavaRiseScene, SnowBrawlScene, LaserTrapScene, GoldRushScene, HotFloorScene, ZombieChaseScene, AirHockeyScene, TreasureHuntScene, ShrinkingArenaScene, FallingBlocksScene, PirateIslandScene, FishingScene, BalloonPopScene, WhackAMoleScene, RocketRushScene, BasketballScene, TourSetupScene, TourIntroScene, TourResultsScene],
+    scene: [BootScene, PreloadScene, MenuScene, SetupScene, CrazyRunScene, BounceArenaScene, ChickenCatchScene, TankBattleScene, ColorRushScene, SumoPushScene, BombTagScene, MicroRallyScene, MiniFootballScene, FloorFallScene, MeteorRainScene, SnakeArenaScene, LavaRiseScene, SnowBrawlScene, LaserTrapScene, GoldRushScene, HotFloorScene, ZombieChaseScene, AirHockeyScene, TreasureHuntScene, ShrinkingArenaScene, FallingBlocksScene, PirateIslandScene, FishingScene, BalloonPopScene, WhackAMoleScene, RocketRushScene, BasketballScene, TourSetupScene, TourIntroScene, TourResultsScene, MirrorScene],
     banner: false,
   });
   // sinov uchun: ?debug bilan ochilganda konsoldan o'yin holatini ko'rish mumkin
   if (typeof window !== "undefined" && window.location.search.includes("debug")) (window as unknown as { __party?: Phaser.Game }).__party = game;
-  return () => game.destroy(true);
+  // onlayn xona egasi: ekran holatini mehmonlarga uzatadi
+  const sync = onlineSession.get()?.role === "host" ? new HostSync(game) : null;
+  return () => {
+    sync?.destroy();
+    game.destroy(true);
+  };
 }

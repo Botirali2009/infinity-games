@@ -6,6 +6,7 @@ import type { MiniGameId } from "../config/minigames";
 import { button, FONT } from "../ui/button";
 import type { InputState } from "./Runner";
 import { RichLabel } from "./icons";
+import { markNoSync, remoteInput } from "../online/session";
 
 /** Har bir mini-o'yinga menyudan keladigan sozlama. */
 export type Difficulty = "easy" | "medium" | "hard";
@@ -22,6 +23,8 @@ export interface MatchConfig {
   p2: CharacterId;
   /** turnir ichida bo'lsa: ketma-ketlik va ochkolar (core/tournament.ts) */
   tour?: import("./tournament").Tour;
+  /** onlayn xonada: P1 — shu qurilma, P2..P4 tugmalari tarmoqdan keladi (online/session.ts) */
+  online?: boolean;
 }
 
 export function makeConfig(game: MiniGameId, humans: CharacterId[], difficulty: Difficulty = "medium"): MatchConfig {
@@ -125,8 +128,12 @@ export class HumanInput {
     if (this.isTouch) {
       scene.input.addPointer(4);
       const n = defs.length;
-      const layout = n === 1 ? LAYOUT[1] : n === 2 ? LAYOUT[2] : LAYOUT[4];
-      defs.forEach((d, i) => new Joystick(scene, this.touch[i], d, layout[i].home, layout[i].zone));
+      const own = cfg.online ? defs.slice(0, 1) : defs;
+      const layout = cfg.online || n === 1 ? LAYOUT[1] : n === 2 ? LAYOUT[2] : LAYOUT[4];
+      own.forEach((d, i) => {
+        const j = new Joystick(scene, this.touch[i], d, layout[i].home, layout[i].zone);
+        if (cfg.online) j.objects().forEach((o) => markNoSync(o));
+      });
     }
   }
 
@@ -136,12 +143,16 @@ export class HumanInput {
 
   /** Yon ko'rinish: chap/o'ng/sakrash. slot 1..4 */
   read(slot: number): InputState {
+    if (this.cfg.online && slot > 1) {
+      const r = remoteInput[slot];
+      return { left: !!r && r.x < -0.28, right: !!r && r.x > 0.28, jump: !!r && r.j };
+    }
     const c = CONTROLS[SLOT_KEYS[slot - 1]];
     const t = this.touch[slot - 1];
     let left = this.down(c.left) || t.left;
     let right = this.down(c.right) || t.right;
     let jump = this.down(c.jump) || t.jump;
-    if (slot === 1 && this.cfg.mode === "solo") {
+    if (slot === 1 && (this.cfg.mode === "solo" || this.cfg.online)) {
       // yakka rejimda o'qlar ham ishlaydi
       const c2 = CONTROLS.p2;
       left ||= this.down(c2.left);
@@ -153,9 +164,13 @@ export class HumanInput {
 
   /** Tepadan ko'rinish: normallashtirilgan yo'nalish. slot 1..4 */
   vec(slot: number): VecInput {
+    if (this.cfg.online && slot > 1) {
+      const r = remoteInput[slot];
+      return r ? { x: r.x, y: r.y, action: r.a, touch: r.t } : { x: 0, y: 0, action: false, touch: false };
+    }
     const c = CONTROLS[SLOT_KEYS[slot - 1]];
     const t = this.touch[slot - 1];
-    const solo = slot === 1 && this.cfg.humans.length === 1;
+    const solo = slot === 1 && (this.cfg.humans.length === 1 || !!this.cfg.online);
     const any = (k: keyof typeof c) => this.down(c[k]) || (solo && this.down(CONTROLS.p2[k]));
     let x = (any("right") ? 1 : 0) - (any("left") ? 1 : 0);
     let y = (any("down") ? 1 : 0) - (any("up") ? 1 : 0);
@@ -226,6 +241,10 @@ class Joystick {
       scene.input.off("pointerup", this.onUp, this);
       scene.input.off("pointerupoutside", this.onUp, this);
     });
+  }
+
+  objects() {
+    return [this.base, this.knob];
   }
 
   private onDown(p: Phaser.Input.Pointer) {

@@ -1,4 +1,6 @@
 import * as Phaser from "phaser";
+import { onlineSession } from "../online/session";
+import { newTour, pickRandom } from "../core/tournament";
 import { getMiniGame } from "../config/minigames";
 import type { MatchConfig } from "../core/match";
 import { standings } from "../core/tournament";
@@ -68,15 +70,26 @@ export class TourResultsScene extends Phaser.Scene {
     }
 
     button(this, 520, 664, "YANA TURNIR", () => this.again(), { w: 260, hint: "Enter" }).setDepth(20);
-    button(this, 800, 664, "MENYU", () => this.scene.start("Menu", { ...this.cfg, tour: undefined }), { w: 220, color: 0x5a33a8, hint: "Esc" }).setDepth(20);
+    button(this, 800, 664, "MENYU", () => this.quit(), { w: 220, color: 0x5a33a8, hint: "Esc" }).setDepth(20);
     const kb = this.input.keyboard!;
     kb.once("keydown-ENTER", () => this.again());
-    kb.once("keydown-ESC", () => this.scene.start("Menu", { ...this.cfg, tour: undefined }));
+    kb.once("keydown-ESC", () => this.quit());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
+  }
+
+  private quit() {
+    if (this.cfg.online) onlineSession.get()?.exit();
+    else this.scene.start("Menu", { ...this.cfg, tour: undefined });
   }
 
   private again() {
     const t = this.cfg.tour!;
+    if (this.cfg.online) {
+      // onlaynda o'sha sozlama bilan yangi turnir (tasodifiyda o'yinlar qayta tanlanadi)
+      const games = t.mode === "random" ? pickRandom(t.size, this.cfg.humans.length) : t.games;
+      this.scene.start("TourIntro", { ...this.cfg, game: games[0], tour: newTour(games, t.size, t.mode) });
+      return;
+    }
     this.scene.start("TourSetup", { size: t.size, mode: t.mode, games: t.mode === "manual" ? t.games : undefined, humans: this.cfg.humans, difficulty: this.cfg.difficulty });
   }
 }

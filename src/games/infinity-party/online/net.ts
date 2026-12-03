@@ -31,11 +31,17 @@ export interface LobbyPlayer {
   ready: boolean;
   slot: number;
 }
+export interface TourCfg {
+  size: 3 | 5 | 7;
+  mode: "random" | "manual";
+  games: MiniGameId[];
+}
 export interface LobbyState {
   code: string;
   hostId: string;
   game: MiniGameId;
   difficulty: Difficulty;
+  tour: TourCfg | null;
   phase: "lobby" | "playing";
   maxPlayers: number;
   players: LobbyPlayer[];
@@ -65,7 +71,7 @@ export interface NetState {
   invites: Invite[];
   emotes: Emote[];
   notices: { id: number; text: string; tone: "info" | "ok" | "bad" }[];
-  match: { seed: number; game: MiniGameId; difficulty: Difficulty } | null;
+  match: { seed: number; game: MiniGameId; difficulty: Difficulty; tour: TourCfg | null } | null;
 }
 
 const IDLE: NetState = { status: "idle", me: null, friends: [], incoming: [], outgoing: [], room: null, you: null, invites: [], emotes: [], notices: [], match: null };
@@ -186,7 +192,9 @@ function bind(s: Socket) {
     set({ emotes: [...state.emotes.filter((x) => x.id !== p.id), em] });
     setTimeout(() => set({ emotes: state.emotes.filter((x) => x !== em) }), 2600);
   });
-  s.on("match:start", (p: { seed: number; game: MiniGameId; difficulty: Difficulty }) => set({ match: { seed: p.seed, game: p.game, difficulty: p.difficulty } }));
+  s.on("match:start", (p: { seed: number; game: MiniGameId; difficulty: Difficulty; tour: TourCfg | null }) => set({ match: { seed: p.seed, game: p.game, difficulty: p.difficulty, tour: p.tour ?? null } }));
+  // o'yin oqimi: tashqi tinglovchilarga uzatiladi (online/sync.ts)
+  for (const ev of ["snapshot", "event", "input", "guest", "match:left"] as const) s.on(ev, (p: unknown) => streams[ev].forEach((fn) => fn(p)));
   s.on("match:aborted", () => {
     set({ match: null });
     notice("Xona egasi chiqib ketdi, o'yin to'xtadi", "bad");
@@ -224,6 +232,7 @@ export const ERRORS: Record<string, string> = {
   ALONE: "Kamida 2 o'yinchi kerak",
   NOT_READY: "Hamma tayyor emas",
   NOT_HOST: "Faqat xona egasi boshlaydi",
+  TOUR_PICK: "Turnir uchun o'yinlarni tanlang",
 };
 export const errText = (e?: string) => (e && ERRORS[e]) || "Xato yuz berdi";
 
@@ -262,6 +271,7 @@ export const net = {
   character: (character: CharacterId) => fire("player:character", { character }),
   ready: (ready: boolean) => fire("player:ready", { ready }),
   game: (game: MiniGameId, difficulty?: Difficulty) => fire("host:game", { game, difficulty }),
+  tour: (tour: TourCfg | null) => fire("host:game", { tour }),
   start: () => call("host:start"),
   end() {
     fire("host:end");
@@ -270,6 +280,27 @@ export const net = {
   kick: (id: string) => fire("room:kick", { id }),
   emote: (e: number) => fire("player:emote", { e }),
   clearMatch: () => set({ match: null }),
+};
+
+/* ---------- o'yin oqimi (host ↔ mehmonlar) ---------- */
+
+type StreamEv = "snapshot" | "event" | "input" | "guest" | "match:left";
+const streams: Record<StreamEv, Set<(p: unknown) => void>> = { snapshot: new Set(), event: new Set(), input: new Set(), guest: new Set(), "match:left": new Set() };
+
+export const stream = {
+  on(ev: StreamEv, fn: (p: unknown) => void) {
+    streams[ev].add(fn);
+    return () => streams[ev].delete(fn);
+  },
+  /** host → hammaga: tez, yo'qolishi mumkin */
+  snapshot: (d: unknown) => socket?.volatile.emit("snapshot", d),
+  /** host → hammaga: ishonchli */
+  event: (d: unknown) => socket?.emit("event", d),
+  /** mehmon → host: tugmalar */
+  input: (d: unknown) => socket?.volatile.emit("input", d),
+  /** mehmon → host: so'rov */
+  guest: (d: unknown) => socket?.emit("guest", d),
+  id: () => socket?.id ?? null,
 };
 
 const subscribe = (l: () => void) => {

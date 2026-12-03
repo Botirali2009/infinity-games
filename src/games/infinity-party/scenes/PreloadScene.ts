@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 import { CHARACTERS, partsFor } from "../config/characters";
 import { MINI_GAMES } from "../config/minigames";
 import { makeIcons } from "../core/icons";
+import { startOnline } from "../online/start";
 
 /** scripts/party_assets.py kesib chiqargan elementlar */
 const ASSETS = ["ground_l", "ground_m", "ground_r", "dirt", "island", "plank", "metal", "spikes", "coin", "star", "speed", "spring", "flag", "finish", "bush", "plant", "mushroom", "rock", "dust", "hit", "sparkle", "crate"];
@@ -81,6 +82,6 @@ export class PreloadScene extends Phaser.Scene {
 
   create() {
     makeIcons(this);
-    this.scene.start("Menu");
+    if (!startOnline(this)) this.scene.start("Menu");
   }
 }
