@@ -742,3 +742,11 @@ body.still .ol-hero-img{animation:none}
 
 .acc-form{display:grid;grid-template-columns:1fr 1fr auto;gap:10px}
 @media (max-width:640px){.acc-form{grid-template-columns:1fr}}
+
+.prof .avedit{position:relative;overflow:hidden;cursor:pointer;border:0;color:#fff}
+.prof .avedit img{width:100%;height:100%;object-fit:cover}
+.prof .avcam{position:absolute;right:6px;bottom:6px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(11,6,32,.8);opacity:.9}
+.prof .avcam svg{width:16px;height:16px}
+.prof .avedit:hover .avcam{opacity:1;background:var(--p1)}
+.linkbtn{background:none;border:0;padding:0;margin-top:6px;color:var(--muted);font-size:13px;font-weight:700;cursor:pointer;text-decoration:underline}
+.chip-user .av img{width:100%;height:100%;object-fit:cover;border-radius:inherit}

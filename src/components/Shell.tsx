@@ -256,10 +256,12 @@ function PwaActions() {
 /** Tepadagi profil belgisi: onlayn xonada kiritilgan ism (bo'lmasa "Mehmon"). */
 function UserChip() {
   const [name, setName] = useState("Mehmon");
+  const [avatar, setAv] = useState<string | null>(null);
   useEffect(() => {
     const read = () => {
       try {
         setName(localStorage.getItem("ig_name") || "Mehmon");
+        setAv(localStorage.getItem("ig_avatar"));
       } catch {
         /* xotira yopiq */
       }
@@ -267,14 +269,17 @@ function UserChip() {
     read();
     window.addEventListener("storage", read);
     window.addEventListener("focus", read);
+    window.addEventListener("ig-avatar", read);
     return () => {
       window.removeEventListener("storage", read);
       window.removeEventListener("focus", read);
+      window.removeEventListener("ig-avatar", read);
     };
   }, []);
   return (
     <Link className="chip-user" href="/profile">
-      <span className="av">∞</span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <span className="av">{avatar ? <img src={avatar} alt="" /> : "∞"}</span>
       <span className="t">
         {name}
         <span className="lvl">Profil</span>
