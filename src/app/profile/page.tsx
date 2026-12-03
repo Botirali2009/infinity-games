@@ -1,34 +1,81 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { fileToAvatar, getAvatar, setAvatar } from "@/lib/avatar";
 import { Icon, SectionHeader, Thumb } from "@/components/ui";
 import { getGame } from "@/lib/games";
 import { useStore } from "@/lib/store";
-import { account, ACCOUNT_ERRORS, connect, useNet } from "@/games/infinity-party/online/net";
+import { account, ACCOUNT_ERRORS, connect, net, useNet } from "@/games/infinity-party/online/net";
 
-/** Profil: hozircha ism, sevimlilar va oxirgi o'yinlar. To'liq statistika keyingi bosqichda (ma'lumot hozirdan yig'ilmoqda). */
+/** Profil: rasm, ism, hisob, sevimlilar va oxirgi o'yinlar. */
 export default function Profile() {
-  const { favs, recent } = useStore();
+  const { favs, recent, toast } = useStore();
   const [name, setName] = useState("Mehmon");
+  const [avatar, setAv] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
   const [admin, setAdmin] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
   useEffect(() => {
     try {
       setName(localStorage.getItem("ig_name") || "Mehmon");
     } catch {
       /* brauzer xotirasi yopiq */
     }
+    setAv(getAvatar());
     setAdmin(document.cookie.split("; ").includes("ig_adm=1"));
   }, []);
+
+  const pick = async (f?: File) => {
+    if (!f) return;
+    try {
+      const data = await fileToAvatar(f);
+      setAvatar(data);
+      setAv(data);
+    } catch {
+      toast("Rasmni ochib bo'lmadi");
+    }
+  };
+  const saveName = () => {
+    const v = draft.replace(/\s+/g, " ").trim().slice(0, 16);
+    setEditing(false);
+    if (v.length < 2 || v === name) return;
+    try {
+      localStorage.setItem("ig_name", v);
+    } catch {
+      /* */
+    }
+    setName(v);
+    window.dispatchEvent(new Event("focus"));
+    void net.setName(v);
+  };
   const games = recent.map(getGame).filter((g) => !!g);
   return (
     <>
       <section className="prof">
         <div className="row" style={{ gap: 24, alignItems: "center" }}>
-          <div className="avbig">∞</div>
+          <button className="avbig avedit" onClick={() => file.current?.click()} aria-label="Rasmni o'zgartirish" title="Rasmni o'zgartirish">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {avatar ? <img src={avatar} alt="" /> : "∞"}
+            <span className="avcam"><Icon name="edit" /></span>
+          </button>
+          <input ref={file} type="file" accept="image/*" hidden onChange={(e) => void pick(e.target.files?.[0])} />
           <div style={{ flex: 1, minWidth: 220 }}>
             <div className="eyebrow">Profil</div>
-            <h1>{name}</h1>
+            {editing ? (
+              <form className="row" style={{ gap: 8 }} onSubmit={(e) => (e.preventDefault(), saveName())}>
+                <input className="inp" autoFocus value={draft} maxLength={16} minLength={2} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setEditing(false)} aria-label="Ism" />
+                <button className="btn pri" type="submit" aria-label="Saqlash"><Icon name="check" /></button>
+                <button className="btn" type="button" onClick={() => setEditing(false)} aria-label="Bekor qilish"><Icon name="x" /></button>
+              </form>
+            ) : (
+              <div className="row" style={{ gap: 10 }}>
+                <h1>{name}</h1>
+                <button className="btn sm" onClick={() => (setDraft(name === "Mehmon" ? "" : name), setEditing(true))} aria-label="Ismni o'zgartirish" title="Ismni o'zgartirish"><Icon name="edit" /></button>
+              </div>
+            )}
+            {avatar && <button className="linkbtn" onClick={() => (setAvatar(null), setAv(null))}>Rasmni olib tashlash</button>}
           </div>
           <Link className="btn" href="/games/infinity-party/online"><Icon name="users" /> Onlayn xona</Link>
         </div>
