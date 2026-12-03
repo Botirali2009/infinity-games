@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { onlineSession } from "../../online/session";
 import { CHARACTERS, getCharacter, type CharacterId } from "../../config/characters";
 import { countdown, HumanInput, pauseButton, showPause, showResults, type MatchConfig, botSkill } from "../../core/match";
 import { Runner, type InputState } from "../../core/Runner";
@@ -335,7 +336,7 @@ export class BounceArenaScene extends Phaser.Scene {
 
   /** Ilova fonga o'tsa (telefon qulflansa, boshqa oynaga o'tilsa) o'yin o'zi to'xtaydi. */
   private autoPause() {
-    const h = () => this.running && this.pause();
+    const h = () => !this.cfg.online && this.running && this.pause();
     this.game.events.on(Phaser.Core.Events.HIDDEN, h);
     this.game.events.on(Phaser.Core.Events.BLUR, h);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -345,6 +346,7 @@ export class BounceArenaScene extends Phaser.Scene {
   }
 
   private toMenu() {
+    if (this.cfg.online) return void onlineSession.get()?.exit();
     this.scene.start("Setup", this.cfg);
   }
 }

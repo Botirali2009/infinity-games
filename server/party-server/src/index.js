@@ -36,6 +36,15 @@ const CODE_LEN = 6;
 const UID_LEN = 8;
 const MAX_PLAYERS = 4;
 
+/** Turnir sozlamasini tekshiradi */
+function cleanTour(t) {
+  if (!t || typeof t !== "object") return null;
+  const size = [3, 5, 7].includes(t.size) ? t.size : 5;
+  const mode = t.mode === "manual" ? "manual" : "random";
+  const games = Array.isArray(t.games) ? [...new Set(t.games.filter((g) => GAMES.includes(g)))].slice(0, size) : [];
+  return { size, mode, games: mode === "manual" ? games : [] };
+}
+
 const randomCode = (n) => Array.from({ length: n }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
 const sha = (s) => createHash("sha256").update(String(s)).digest("hex");
 const cleanName = (n) => String(n ?? "").replace(/[^\p{L}\p{N} _'-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 16) || "O'yinchi";
@@ -75,7 +84,8 @@ const online = new Map();
 
 /**
  * @typedef {{ id: string, uid: string, name: string, character: string, ready: boolean, slot: number }} Player
- * @typedef {{ code: string, hostId: string, game: string, difficulty: string, phase: "lobby"|"playing", players: Map<string, Player>, createdAt: number }} Room
+ * @typedef {{ size: 3|5|7, mode: "random"|"manual", games: string[] }} TourCfg
+ * @typedef {{ code: string, hostId: string, game: string, difficulty: string, tour: TourCfg|null, phase: "lobby"|"playing", players: Map<string, Player>, createdAt: number }} Room
  */
 /** @type {Map<string, Room>} */
 const rooms = new Map();
@@ -87,6 +97,7 @@ function publicState(room) {
     game: room.game,
     difficulty: room.difficulty,
     phase: room.phase,
+    tour: room.tour,
     maxPlayers: MAX_PLAYERS,
     players: [...room.players.values()].sort((a, b) => a.slot - b.slot),
   };
@@ -113,7 +124,8 @@ const http = createServer((req, res) => {
 
 const io = new Server(http, {
   cors: { origin: ORIGINS },
-  maxHttpBufferSize: 64 * 1024,
+  // o'yin holati (keyframe) katta bo'lishi mumkin
+  maxHttpBufferSize: 4 * 1024 * 1024,
   pingInterval: 10_000,
   pingTimeout: 8_000,
 });
@@ -363,6 +375,7 @@ io.on("connection", (socket) => {
       hostId: socket.id,
       game: GAMES.includes(p?.game) ? p.game : GAMES[0],
       difficulty: DIFFICULTIES.includes(p?.difficulty) ? p.difficulty : "medium",
+      tour: null,
       phase: "lobby",
       players: new Map(),
       createdAt: Date.now(),
@@ -428,6 +441,7 @@ io.on("connection", (socket) => {
     if (!room || room.hostId !== socket.id || room.phase !== "lobby") return;
     if (GAMES.includes(p?.game)) room.game = p.game;
     if (DIFFICULTIES.includes(p?.difficulty)) room.difficulty = p.difficulty;
+    if (p && "tour" in p) room.tour = cleanTour(p.tour);
     for (const pl of room.players.values()) if (pl.id !== room.hostId) pl.ready = false;
     broadcast(room);
   });
@@ -435,12 +449,11 @@ io.on("connection", (socket) => {
   socket.on("host:start", (_p, cb) => {
     const room = roomOf();
     if (!room || room.hostId !== socket.id) return ack(cb, { ok: false, error: "NOT_HOST" });
-    const others = [...room.players.values()].filter((x) => x.id !== room.hostId);
-    if (others.length < 1) return ack(cb, { ok: false, error: "ALONE" });
-    if (others.some((x) => !x.ready)) return ack(cb, { ok: false, error: "NOT_READY" });
+    // "Tayyor" faqat ko'rsatkich: ega istalgan payt boshlay oladi (bo'sh joylarni botlar egallaydi)
+    if (room.tour?.mode === "manual" && room.tour.games.length !== room.tour.size) return ack(cb, { ok: false, error: "TOUR_PICK" });
     room.phase = "playing";
     const seed = randomInt(1, 2 ** 31);
-    io.to(room.code).emit("match:start", { seed, game: room.game, difficulty: room.difficulty, state: publicState(room) });
+    io.to(room.code).emit("match:start", { seed, game: room.game, difficulty: room.difficulty, tour: room.tour, state: publicState(room) });
     broadcast(room);
     ack(cb, { ok: true });
   });
@@ -450,7 +463,7 @@ io.on("connection", (socket) => {
     const room = roomOf();
     if (!room || room.phase !== "playing" || socket.id === room.hostId || !allow()) return;
     const n = (v) => Math.max(-1, Math.min(1, Number(v) || 0));
-    io.to(room.hostId).volatile.emit("input", { from: socket.id, x: n(p?.x), y: n(p?.y), a: !!p?.a, j: !!p?.j, seq: Number(p?.seq) || 0 });
+    io.to(room.hostId).volatile.emit("input", { from: socket.id, x: n(p?.x), y: n(p?.y), a: !!p?.a, j: !!p?.j, t: !!p?.t, seq: Number(p?.seq) || 0 });
   });
 
   // host → mehmonlar: o'yin holati
@@ -465,6 +478,14 @@ io.on("connection", (socket) => {
     const room = roomOf();
     if (!room || room.hostId !== socket.id || !allow()) return;
     socket.to(room.code).emit("event", p);
+  });
+
+  // mehmon → host: so'rovlar (to'liq holat, rasm), ishonchli
+  socket.on("guest", (p) => {
+    const room = roomOf();
+    if (!room || socket.id === room.hostId || !allow()) return;
+    if (p?.type !== "key" && p?.type !== "tex") return;
+    io.to(room.hostId).emit("guest", { from: socket.id, type: p.type, key: typeof p.key === "string" ? p.key.slice(0, 80) : undefined });
   });
 
   socket.on("host:end", () => {

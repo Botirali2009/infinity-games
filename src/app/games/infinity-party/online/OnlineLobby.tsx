@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui";
 import { CHARACTERS, type CharacterId } from "@/games/infinity-party/config/characters";
 import { MINI_GAMES, getMiniGame, type MiniGameId } from "@/games/infinity-party/config/minigames";
-import { connect, errText, net, notice, savedName, useNet, type Difficulty, type Friend, type LobbyPlayer } from "@/games/infinity-party/online/net";
+import { connect, errText, net, notice, savedName, useNet, type Difficulty, type Friend, type LobbyPlayer, type TourCfg } from "@/games/infinity-party/online/net";
 
 const DIFFS: [Difficulty, string][] = [
   ["easy", "Oson"],
@@ -21,6 +21,10 @@ const charColor = (id: CharacterId) => CHARACTERS.find((c) => c.id === id)?.colo
 const lobbyImg = (id: CharacterId) => `/party/lobby/${id}.png`;
 const thumb = (id: MiniGameId) => `/party/thumbs/${id}.jpg`;
 const LS_CHAR = "ig_char";
+const PLAY = "/games/infinity-party/online/play";
+const SIZES: TourCfg["size"][] = [3, 5, 7];
+/** o'yin sahifasiga avtomatik o'tilgan oxirgi o'yin (lobbiga qaytganda qayta otib yubormaslik uchun) */
+let autoSeed: number | null = null;
 
 function readChar(): CharacterId {
   try {
@@ -62,6 +66,14 @@ export default function OnlineLobby() {
     });
   }, [params, s.status, s.room?.code, router]);
 
+  // o'yin boshlanishi bilan hamma o'yin sahifasiga o'tadi
+  const seed = s.match?.seed ?? null;
+  useEffect(() => {
+    if (seed === null || autoSeed === seed) return;
+    autoSeed = seed;
+    router.push(PLAY);
+  }, [seed, router]);
+
   const needName = s.status === "online" && s.me && (!savedName() || s.me.name === "O'yinchi");
 
   return (
@@ -93,7 +105,10 @@ export default function OnlineLobby() {
         </div>
       ) : (
         <div className={`ol-grid ${panel ? "panel-open" : ""}`}>
-          <main className="ol-main">{s.room ? <Room /> : <Home />}</main>
+          <main className="ol-main">
+            {s.match && s.room?.phase === "playing" && <BackToMatch />}
+            {s.room ? <Room /> : <Home />}
+          </main>
           <aside className="ol-side">
             <FriendsPanel onClose={() => setPanel(false)} />
           </aside>
@@ -101,7 +116,6 @@ export default function OnlineLobby() {
       )}
 
       {needName && <NameModal />}
-      {s.match && <MatchOverlay />}
       <Notices />
     </div>
   );
@@ -264,7 +278,17 @@ function Room() {
   const me = room.players.find((p) => p.id === s.you);
   const isHost = room.hostId === s.you;
   const others = room.players.filter((p) => p.id !== room.hostId);
-  const canStart = others.length > 0 && others.every((p) => p.ready);
+  const readyN = others.filter((p) => p.ready).length;
+  const tour = room.tour;
+  const tourIncomplete = !!tour && tour.mode === "manual" && tour.games.length < tour.size;
+  const pickable = MINI_GAMES.filter((g) => g.status === "ready" && g.players.max >= room.players.length);
+  const setTour = (t: TourCfg | null) => net.tour(t);
+  const toggleTourGame = (id: MiniGameId) => {
+    if (!tour) return;
+    const has = tour.games.includes(id);
+    if (!has && tour.games.length >= tour.size) return notice(`${tour.size} ta o'yin tanlandi. Avval birini olib tashlang`);
+    setTour({ ...tour, games: has ? tour.games.filter((g) => g !== id) : [...tour.games, id] });
+  };
   const link = typeof window !== "undefined" ? `${window.location.origin}/games/infinity-party/online?join=${room.code}` : "";
   const slots = Array.from({ length: room.maxPlayers }, (_, i) => room.players.find((p) => p.slot === i) ?? null);
   const game = getMiniGame(room.game);
@@ -348,7 +372,28 @@ function Room() {
               ))}
             </div>
           </div>
-          {isHost ? (
+          {isHost && (
+            <div className="ol-modes">
+              <div className="ol-seg" role="radiogroup" aria-label="Rejim">
+                <button role="radio" aria-checked={!tour} className={!tour ? "on" : ""} onClick={() => setTour(null)}>Bitta o&apos;yin</button>
+                <button role="radio" aria-checked={!!tour} className={tour ? "on" : ""} onClick={() => !tour && setTour({ size: 5, mode: "random", games: [] })}><Icon name="crown" /> Turnir</button>
+              </div>
+              {tour && (
+                <>
+                  <div className="ol-seg" role="radiogroup" aria-label="O'yinlar soni">
+                    {SIZES.map((n) => (
+                      <button key={n} role="radio" aria-checked={tour.size === n} className={tour.size === n ? "on" : ""} onClick={() => setTour({ ...tour, size: n, games: tour.games.slice(0, n) })}>{n}</button>
+                    ))}
+                  </div>
+                  <div className="ol-seg" role="radiogroup" aria-label="Tanlash">
+                    <button role="radio" aria-checked={tour.mode === "random"} className={tour.mode === "random" ? "on" : ""} onClick={() => setTour({ ...tour, mode: "random", games: [] })}>Tasodifiy</button>
+                    <button role="radio" aria-checked={tour.mode === "manual"} className={tour.mode === "manual" ? "on" : ""} onClick={() => setTour({ ...tour, mode: "manual" })}>Qo&apos;lda</button>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+          {isHost && !tour && (
             <div className="ol-games">
               {MINI_GAMES.map((g) => (
                 <button key={g.id} className={`ol-game ${room.game === g.id ? "on" : ""}`} onClick={() => net.game(g.id)} title={g.summary}>
@@ -358,7 +403,27 @@ function Room() {
                 </button>
               ))}
             </div>
-          ) : (
+          )}
+          {isHost && tour?.mode === "manual" && (
+            <>
+              <p className="muted ol-hint">O&apos;yinlarni navbat bilan bosing: {tour.games.length}/{tour.size}</p>
+              <div className="ol-games">
+                {pickable.map((g) => {
+                  const n = tour.games.indexOf(g.id);
+                  return (
+                    <button key={g.id} className={`ol-game ${n >= 0 ? "on" : ""}`} onClick={() => toggleTourGame(g.id)} title={g.summary}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={thumb(g.id)} alt="" loading="lazy" />
+                      <span>{g.title}</span>
+                      {n >= 0 && <b className="ol-order">{n + 1}</b>}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+          {tour && (tour.mode === "random" || !isHost) && <TourInfo tour={tour} />}
+          {!isHost && !tour && (
             <div className="ol-picked">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={thumb(room.game)} alt="" />
@@ -375,10 +440,18 @@ function Room() {
       <div className="ol-go">
         {isHost ? (
           <>
-            <span className="muted">{others.length === 0 ? "Do'st chaqiring yoki kodni yuboring" : canStart ? "Hamma tayyor" : `Tayyor: ${others.filter((p) => p.ready).length}/${others.length}`}</span>
+            <span className="muted">
+              {tourIncomplete
+                ? `Turnir uchun yana ${tour!.size - tour!.games.length} ta o'yin tanlang`
+                : others.length === 0
+                  ? "Do'st chaqiring yoki botlar bilan boshlang"
+                  : (
+                    <span className="ol-readyn"><Icon name="check" /> {readyN}/{others.length}</span>
+                  )}
+            </span>
             <button
               className="btn pri ol-big"
-              disabled={!canStart}
+              disabled={tourIncomplete}
               onClick={async () => {
                 const r = await net.start();
                 if (!r.ok) notice(errText(r.error), "bad");
@@ -389,7 +462,7 @@ function Room() {
           </>
         ) : (
           <>
-            <span className="muted">{me?.ready ? "Xona egasi boshlashini kuting" : "Tayyor bo'lsangiz bosing"}</span>
+            <span className="muted">{me?.ready ? "Xona egasi boshlashini kuting" : "Tayyorligingizni bildiring"}</span>
             <button className={`btn ol-big ${me?.ready ? "ol-ready" : "pri"}`} onClick={() => net.ready(!me?.ready)}>
               <Icon name={me?.ready ? "x" : "check"} /> {me?.ready ? "Bekor qilish" : "Tayyor"}
             </button>
@@ -572,35 +645,46 @@ function confirmRemove(name: string) {
 
 /* ---------------- o'yin boshlanishi ---------------- */
 
-function MatchOverlay() {
-  const s = useNet();
-  const room = s.room;
-  if (!s.match || !room) return null;
-  const isHost = room.hostId === s.you;
-  const g = getMiniGame(s.match.game);
+/** Turnir sozlamasi: mehmonlar va tasodifiy rejimda */
+function TourInfo({ tour }: { tour: TourCfg }) {
   return (
-    <div className="ol-modal">
-      <div className="ol-card ol-match">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={thumb(s.match.game)} alt="" />
-        <h2>{g.title}</h2>
-        <div className="ol-match-players">
-          {room.players.map((p) => (
-            <span key={p.id} style={{ ["--c" as string]: charColor(p.character) }}>{p.name}</span>
+    <div className="ol-tour">
+      <div className="ol-tour-head">
+        <Icon name="crown" />
+        <b>Turnir · {tour.size} ta o&apos;yin</b>
+        <span className="muted">{tour.mode === "random" ? "O'yinlar tasodifiy tanlanadi" : `Qo'lda: ${tour.games.length}/${tour.size}`}</span>
+      </div>
+      {tour.mode === "manual" && tour.games.length > 0 && (
+        <div className="ol-tour-list">
+          {tour.games.map((id, i) => (
+            <span key={id} title={getMiniGame(id).title}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={thumb(id)} alt="" />
+              <b>{i + 1}</b>
+            </span>
           ))}
         </div>
-        <div className="alert">
-          <Icon name="clock" />
-          <div>
-            <b>Tarmoq orqali o&apos;ynash keyingi bosqichda ulanadi.</b> Xona, do&apos;stlar va taklif ishlayapti; o&apos;yinning o&apos;zini qurilmalar o&apos;rtasida sinxronlash hozir qilinmoqda.
-          </div>
-        </div>
-        {isHost ? (
-          <button className="btn pri" onClick={() => net.end()}><Icon name="back" /> Lobbiga qaytish</button>
-        ) : (
-          <p className="muted">Xona egasi lobbiga qaytarishini kuting.</p>
-        )}
+      )}
+      <small className="muted">Har o&apos;yinda o&apos;rin uchun ochko: 4 · 3 · 2 · 1</small>
+    </div>
+  );
+}
+
+/** O'yin davom etmoqda: lobbiga chiqib ketgan o'yinchi qaytishi uchun */
+function BackToMatch() {
+  const s = useNet();
+  const router = useRouter();
+  if (!s.match) return null;
+  const g = getMiniGame(s.match.game);
+  return (
+    <div className="ol-back">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={thumb(s.match.game)} alt="" />
+      <div>
+        <b>{s.match.tour ? `Turnir · ${s.match.tour.size} ta o'yin` : g.title}</b>
+        <small className="muted">O&apos;yin davom etmoqda</small>
       </div>
+      <button className="btn pri" onClick={() => router.push(PLAY)}><Icon name="play" /> O&apos;yinga qaytish</button>
     </div>
   );
 }

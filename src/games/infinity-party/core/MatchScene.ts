@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 import { CHARACTERS, getCharacter, type CharacterDef } from "../config/characters";
 import { countdown, HumanInput, pauseButton, SCENE_OF, showPause, showResults, type MatchConfig, type ResultRow } from "./match";
 import { addResult, showTourStep } from "./tournament";
+import { onlineSession } from "../online/session";
 
 /** Bitta o'yinchi joyi: odam (slot 1..4) yoki bot (slot 0). */
 export interface Seat {
@@ -52,7 +53,8 @@ export abstract class MatchScene extends Phaser.Scene {
     this.data.set("uiOpen", false);
     this.input2 = new HumanInput(this, this.cfg, () => this.onEsc(), this.cfg.humans.map(getCharacter));
     pauseButton(this, pause.x, pause.y, () => (this.paused ? this.resume() : this.pause()));
-    const h = () => this.running && this.pause();
+    // onlaynda boshqalar o'ynayapti — host oynasi fonga o'tsa ham o'yin to'xtamaydi
+    const h = () => !this.cfg.online && this.running && this.pause();
     this.game.events.on(Phaser.Core.Events.HIDDEN, h);
     this.game.events.on(Phaser.Core.Events.BLUR, h);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -130,6 +132,7 @@ export abstract class MatchScene extends Phaser.Scene {
   }
 
   protected toMenu() {
+    if (this.cfg.online) return onlineSession.get()?.exit();
     // turnirdan chiqilsa — turnir sozlash sahifasiga, oddiy o'yindan — o'yin sozlashga
     if (this.cfg.tour) this.scene.start("TourSetup", { ...this.cfg, tour: undefined, size: this.cfg.tour.size, mode: this.cfg.tour.mode });
     else this.scene.start("Setup", this.cfg);

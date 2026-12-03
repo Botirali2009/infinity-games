@@ -622,6 +622,28 @@ body.still .ol-hero-img{animation:none}
 .ol-game img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:12px;border:2px solid transparent}
 .ol-game span{font:800 13px/1.1 var(--display);text-transform:uppercase;letter-spacing:.3px}
 .ol-game.on img{border-color:var(--p1);box-shadow:0 0 0 3px rgba(67,136,255,.3)}
+.ol-game{position:relative}
+.ol-order{position:absolute;top:6px;left:6px;min-width:28px;height:28px;padding:0 6px;display:grid;place-items:center;border-radius:999px;background:var(--p1);color:#fff;font:900 14px var(--display);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.ol-modes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.ol-seg button svg{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+.ol-hint{margin:0 0 8px;font-size:13px;font-weight:700}
+.ol-tour{display:grid;gap:10px;padding:12px;border-radius:14px;background:rgba(0,0,0,.2);border:1px solid var(--line)}
+.ol-tour-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ol-tour-head svg{width:20px;height:20px;color:#ffcc00}
+.ol-tour-head b{font:900 16px var(--display);text-transform:uppercase}
+.ol-tour-head .muted{font-size:13px;font-weight:700}
+.ol-tour-list{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.ol-tour-list span{position:relative;flex:0 0 96px}
+.ol-tour-list img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;display:block}
+.ol-tour-list b{position:absolute;top:4px;left:4px;min-width:22px;height:22px;display:grid;place-items:center;border-radius:999px;background:var(--p1);color:#fff;font:900 12px var(--display)}
+.ol-readyn{display:inline-flex;align-items:center;gap:6px;font-weight:800}
+.ol-readyn svg{width:16px;height:16px;color:var(--ok,#22cc4d)}
+.ol-back{display:flex;margin:0 0 14px;border-color:var(--p1)!important;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--panel,#1a1033);border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.45);}
+.ol-back div{flex:1}
+.ol-back img{width:64px;aspect-ratio:16/10;object-fit:cover;border-radius:8px}
+.ol-back div{display:grid;min-width:0}
+.ol-back b{font:900 14px var(--display);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:560px){.ol-back img{display:none}}
 .ol-picked{display:flex;gap:14px;align-items:center}
 .ol-picked img{width:150px;aspect-ratio:16/10;object-fit:cover;border-radius:12px;flex:none}
 .ol-picked b{font:800 22px var(--display);text-transform:uppercase}
