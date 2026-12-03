@@ -208,7 +208,7 @@ export class SumoPushScene extends MatchScene {
         if (w.seat.human) {
           const v = this.input2.vec(w.seat.human);
           dir = v;
-          if (v.action || (v.touch && Math.hypot(v.x, v.y) > 0.97)) this.dash(w, v);
+          if (v.action || (v.touch && !v.btn && Math.hypot(v.x, v.y) > 0.97)) this.dash(w, v);
         } else {
           const b = this.think(w, time);
           dir = b;

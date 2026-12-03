@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { registerActor } from "./handicap";
 import type { AnimationId } from "../config/animations";
 import type { CharacterDef } from "../config/characters";
 import { RIG_METRICS } from "../config/rig.generated";
@@ -42,6 +43,8 @@ export class Runner {
   state: AnimationId = "idle";
   facing = 1;
   finished = false;
+  /** botlar uchun qiyinlik bo'yicha tezlik (core/handicap.ts) */
+  speedMul = 1;
   finishTime: number | null = null;
   checkpoint = { x: 0, y: 0 };
   boostUntil = 0;
@@ -62,6 +65,7 @@ export class Runner {
     this.zone = scene.add.zone(x, y, 44, 82);
     scene.physics.add.existing(this.zone);
     this.body = this.zone.body as Phaser.Physics.Arcade.Body;
+    registerActor(scene, this);
     this.body.setMaxVelocity(900, 1400);
     this.body.setCollideWorldBounds(false);
 
@@ -112,7 +116,7 @@ export class Runner {
     if (controllable) dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     if (dir) this.facing = dir;
 
-    const target = dir * RUN_SPEED * boost;
+    const target = dir * RUN_SPEED * boost * this.speedMul;
     const accel = grounded ? ACCEL : AIR_ACCEL;
     if (dir) {
       b.setAccelerationX(Math.sign(target - b.velocity.x) * accel);

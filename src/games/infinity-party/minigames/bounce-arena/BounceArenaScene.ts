@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { endMatch } from "../../core/finish";
+import { applyBotHandicap } from "../../core/handicap";
 import { humanTag, setLocalNames } from "../../core/names";
 import { onlineSession } from "../../online/session";
 import { CHARACTERS, getCharacter, type CharacterId } from "../../config/characters";
@@ -106,6 +107,7 @@ export class BounceArenaScene extends Phaser.Scene {
     this.autoPause();
     for (let i = 0; i < COINS_ON_FIELD; i++) this.spawnCoin();
     countdown(this, () => {
+      applyBotHandicap(this, this.cfg.difficulty, this.cfg.humans);
       this.running = true;
       this.startAt = this.clock;
       this.players.forEach((p) => (p.runner.frozen = false));

@@ -35,8 +35,8 @@ export function makeConfig(game: MiniGameId, humans: CharacterId[], difficulty: 
 
 /** Bot mahorati (0..1): qiyinlik va bot tartib raqamiga qarab. */
 const SKILL: Record<Difficulty, number[]> = {
-  easy: [0.42, 0.36, 0.3],
-  medium: [0.68, 0.6, 0.52],
+  easy: [0.24, 0.18, 0.12],
+  medium: [0.58, 0.5, 0.42],
   hard: [0.92, 0.86, 0.8],
 };
 export const botSkill = (cfg: Pick<MatchConfig, "difficulty">, i: number) => SKILL[cfg.difficulty ?? "medium"][i % 3];
@@ -80,7 +80,12 @@ export interface TouchState extends InputState {
   ax: number;
   ay: number;
   active: boolean;
+  /** telefondagi harakat tugmasi bosilgan */
+  btn: boolean;
 }
+
+/** Telefonda alohida harakat tugmasi kerak bo'lgan o'yinlar (aks holda joystik to'liq tortilsa harakat bo'lardi) */
+export const TOUCH_ACTION_GAMES = new Set<string>(["sumo-push", "pirate-island"]);
 
 /** Tepadan ko'rinishli o'yinlar uchun kirish: yo'nalish vektori va harakat tugmasi. */
 export interface VecInput {
@@ -89,6 +94,8 @@ export interface VecInput {
   action: boolean;
   /** sensorli boshqaruv (avtomatik o'q uzish va h.k. uchun) */
   touch: boolean;
+  /** telefonda alohida harakat tugmasi bor: avtomatik harakat o'chadi */
+  btn?: boolean;
 }
 
 /** Joystiklarning uyi va zonasi: odamlar soniga qarab burchaklarga taqsimlanadi. */
@@ -109,8 +116,10 @@ const LAYOUT: Record<number, { home: { x: number; y: number }; zone: (x: number,
 /** Klaviatura va sensor kirishi: barcha mini-o'yinlar bir xil qoidada o'qiydi. */
 export class HumanInput {
   private keys: Record<string, Phaser.Input.Keyboard.Key>;
-  private readonly touch: TouchState[] = [0, 1, 2, 3].map(() => ({ left: false, right: false, jump: false, ax: 0, ay: 0, active: false }));
+  private readonly touch: TouchState[] = [0, 1, 2, 3].map(() => ({ left: false, right: false, jump: false, ax: 0, ay: 0, active: false, btn: false }));
   readonly isTouch: boolean;
+  /** P1 uchun harakat tugmasi chiqarilgan */
+  private hasBtn = false;
 
   constructor(
     scene: Phaser.Scene,
@@ -130,11 +139,55 @@ export class HumanInput {
       scene.input.addPointer(4);
       const n = defs.length;
       const own = cfg.online ? defs.slice(0, 1) : defs;
-      const layout = cfg.online || n === 1 ? LAYOUT[1] : n === 2 ? LAYOUT[2] : LAYOUT[4];
+      const single = cfg.online || n === 1;
+      const layout = single ? LAYOUT[1] : n === 2 ? LAYOUT[2] : LAYOUT[4];
+      // bitta o'yinchi telefonda: o'ng pastda alohida harakat tugmasi
+      const btn = single && TOUCH_ACTION_GAMES.has(cfg.game) ? { x: 1140, y: 590, r: 66 } : null;
       own.forEach((d, i) => {
-        const j = new Joystick(scene, this.touch[i], d, layout[i].home, layout[i].zone);
+        const zone = btn && i === 0 ? (x: number, y: number) => layout[i].zone(x, y) && Math.hypot(x - btn.x, y - btn.y) > btn.r + 30 : layout[i].zone;
+        const j = new Joystick(scene, this.touch[i], d, layout[i].home, zone);
         if (cfg.online) j.objects().forEach((o) => markNoSync(o));
       });
+      if (btn) {
+        this.hasBtn = true;
+        const t = this.touch[0];
+        const g = scene.add.container(btn.x, btn.y).setScrollFactor(0, 0, true).setDepth(120);
+        const ring = scene.add.circle(0, 0, btn.r, defs[0].tint, 0.35).setStrokeStyle(6, 0xffffff, 0.9);
+        const ic = scene.add.graphics();
+        ic.fillStyle(0xffffff, 0.95);
+        // portlash ikonka: itarish / otish
+        const pts: Phaser.Geom.Point[] = [];
+        for (let k = 0; k < 16; k++) {
+          const a = (k / 16) * Math.PI * 2;
+          const rr = k % 2 ? 12 : 28;
+          pts.push(new Phaser.Geom.Point(Math.cos(a) * rr, Math.sin(a) * rr));
+        }
+        ic.fillPoints(pts, true);
+        g.add([ring, ic]);
+        g.setAlpha(0.75);
+        let pid: number | null = null;
+        const down = (p: Phaser.Input.Pointer) => {
+          if (scene.data?.get("uiOpen") || pid !== null || Math.hypot(p.x - btn.x, p.y - btn.y) > btn.r + 24) return;
+          pid = p.id;
+          t.btn = true;
+          g.setScale(0.9).setAlpha(1);
+        };
+        const up = (p: Phaser.Input.Pointer) => {
+          if (p.id !== pid) return;
+          pid = null;
+          t.btn = false;
+          g.setScale(1).setAlpha(0.75);
+        };
+        scene.input.on("pointerdown", down);
+        scene.input.on("pointerup", up);
+        scene.input.on("pointerupoutside", up);
+        scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+          scene.input.off("pointerdown", down);
+          scene.input.off("pointerup", up);
+          scene.input.off("pointerupoutside", up);
+        });
+        if (cfg.online) markNoSync(g);
+      }
     }
   }
 
@@ -184,7 +237,7 @@ export class HumanInput {
       x /= len;
       y /= len;
     }
-    return { x, y, action: any("action"), touch: this.isTouch };
+    return { x, y, action: any("action") || t.btn, touch: this.isTouch, btn: slot === 1 && this.hasBtn };
   }
 }
 
@@ -321,7 +374,25 @@ export function showPause(scene: Phaser.Scene, h: { resume: () => void; restart:
 }
 
 /** 3-2-1 START! Tugagach `onGo` chaqiriladi. */
+/**
+ * Sahna qayta ishga tushganda (Qayta, Menyu → yana shu o'yin) Phaser soati pauza holatida qolib ketardi:
+ * shunda "3" qotib turardi. Har o'yin boshida soat, animatsiya va fizika oddiy holatga qaytariladi.
+ */
+export function resetClock(scene: Phaser.Scene) {
+  scene.time.paused = false;
+  scene.time.timeScale = 1;
+  scene.tweens.timeScale = 1;
+  scene.tweens.resumeAll();
+  scene.anims.globalTimeScale = 1;
+  const w = (scene as Phaser.Scene & { physics?: Phaser.Physics.Arcade.ArcadePhysics }).physics?.world;
+  if (w) {
+    w.timeScale = 1;
+    w.resume();
+  }
+}
+
 export function countdown(scene: Phaser.Scene, onGo: () => void) {
+  resetClock(scene);
   const t = scene.add
     .text(640, 300, "3", { fontFamily: FONT, fontSize: "140px", fontStyle: "900", color: "#ffc93c", stroke: "#1a1033", strokeThickness: 14 })
     .setOrigin(0.5)

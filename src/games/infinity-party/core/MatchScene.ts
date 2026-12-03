@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import { endMatch } from "./finish";
 import { button } from "../ui/button";
+import { applyBotHandicap } from "./handicap";
 import { setLocalNames } from "./names";
 import { CHARACTERS, getCharacter, type CharacterDef } from "../config/characters";
 import { countdown, HumanInput, pauseButton, showPause, type MatchConfig, type ResultRow } from "./match";
@@ -119,6 +120,7 @@ export abstract class MatchScene extends Phaser.Scene {
       this.game.events.off(Phaser.Core.Events.BLUR, h);
     });
     countdown(this, () => {
+      applyBotHandicap(this, this.cfg.difficulty, this.cfg.humans);
       this.running = true;
       this.startAt = this.clock;
       this.onGo();
