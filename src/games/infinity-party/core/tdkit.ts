@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { sfx } from "./sfx";
 import { humanTag } from "./names";
 import { FONT } from "../ui/button";
 import type { Seat } from "./MatchScene";
@@ -45,6 +46,7 @@ export function floor(scene: Phaser.Scene, tile: string, border = 0x8a6a3a, area
 /** Bir martalik effekt: kattalashib yo'qoladi. */
 export function puff(scene: Phaser.Scene, x: number, y: number, key = "a-hit", size = 70) {
   const fx = scene.add.image(x, y, key).setDepth(60);
+  sfx.pop();
   fx.setScale((size * 0.4) / fx.width);
   scene.tweens.add({ targets: fx, scale: size / fx.width, alpha: 0, duration: 380, ease: "Quad.out", onComplete: () => fx.destroy() });
 }
@@ -52,11 +54,13 @@ export function puff(scene: Phaser.Scene, x: number, y: number, key = "a-hit", s
 /** "+3" kabi suzuvchi yozuv. */
 export function floatText(scene: Phaser.Scene, x: number, y: number, text: string, color = "#ffd54a") {
   const t = scene.add.text(x, y, text, { fontFamily: FONT, fontSize: "22px", fontStyle: "900", color, stroke: "#000000", strokeThickness: 5 }).setOrigin(0.5).setDepth(90);
+  sfx.coin();
   scene.tweens.add({ targets: t, y: y - 46, alpha: 0, duration: 800, onComplete: () => t.destroy() });
 }
 
 /** Markazda katta e'lon. */
 export function banner(scene: Phaser.Scene, text: string, color = "#ffffff", ms = 1200) {
+  sfx.whoosh();
   const t = scene.add.text(640, 300, text, { fontFamily: FONT, fontSize: "56px", fontStyle: "900", color, stroke: "#000000", strokeThickness: 8 }).setOrigin(0.5).setDepth(150).setScale(0.6);
   scene.tweens.add({ targets: t, scale: 1, duration: 200, ease: "Back.out" });
   scene.tweens.add({ targets: t, alpha: 0, delay: ms, duration: 300, onComplete: () => t.destroy() });

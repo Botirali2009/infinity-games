@@ -5,7 +5,7 @@ import { MenuScene } from "../scenes/MenuScene";
 import { CrazyRunScene } from "../minigames/crazy-run/CrazyRunScene";
 import { BounceArenaScene } from "../minigames/bounce-arena/BounceArenaScene";
 import { ChickenCatchScene } from "../minigames/chicken-catch/ChickenCatchScene";
-import { TankBattleScene } from "../minigames/tank-battle/TankBattleScene";
+import { TankBattleScene, TankCityScene, TankDesertScene } from "../minigames/tank-battle/TankBattleScene";
 import { SetupScene } from "../scenes/SetupScene";
 import { ColorRushScene } from "../minigames/color-rush/ColorRushScene";
 import { SumoPushScene } from "../minigames/sumo-push/SumoPushScene";
@@ -59,7 +59,7 @@ export function mount(parent: HTMLElement): () => void {
     physics: { default: "arcade", arcade: { gravity: { x: 0, y: 1800 }, debug: false } },
     render: { antialias: true, pixelArt: false },
     input: { keyboard: true, gamepad: false, activePointers: 5 },
-    scene: [BootScene, PreloadScene, MenuScene, SetupScene, CrazyRunScene, BounceArenaScene, ChickenCatchScene, TankBattleScene, ColorRushScene, SumoPushScene, BombTagScene, MicroRallyScene, MiniFootballScene, FloorFallScene, MeteorRainScene, SnakeArenaScene, LavaRiseScene, SnowBrawlScene, LaserTrapScene, GoldRushScene, HotFloorScene, ZombieChaseScene, AirHockeyScene, TreasureHuntScene, ShrinkingArenaScene, FallingBlocksScene, PirateIslandScene, FishingScene, BalloonPopScene, WhackAMoleScene, RocketRushScene, BasketballScene, TourSetupScene, TourIntroScene, TourResultsScene, MirrorScene, OnlineWaitScene, TitleScene, StatsScene],
+    scene: [BootScene, PreloadScene, MenuScene, SetupScene, CrazyRunScene, BounceArenaScene, ChickenCatchScene, TankBattleScene, TankDesertScene, TankCityScene, ColorRushScene, SumoPushScene, BombTagScene, MicroRallyScene, MiniFootballScene, FloorFallScene, MeteorRainScene, SnakeArenaScene, LavaRiseScene, SnowBrawlScene, LaserTrapScene, GoldRushScene, HotFloorScene, ZombieChaseScene, AirHockeyScene, TreasureHuntScene, ShrinkingArenaScene, FallingBlocksScene, PirateIslandScene, FishingScene, BalloonPopScene, WhackAMoleScene, RocketRushScene, BasketballScene, TourSetupScene, TourIntroScene, TourResultsScene, MirrorScene, OnlineWaitScene, TitleScene, StatsScene],
     banner: false,
   });
   // sinov uchun: ?debug bilan ochilganda konsoldan o'yin holatini ko'rish mumkin

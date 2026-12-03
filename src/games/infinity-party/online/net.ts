@@ -169,12 +169,22 @@ function bind(s: Socket) {
     set(state.match ? { status: "offline" } : { status: "offline", room: null, you: null, match: null });
   });
   s.io.on("reconnect_failed", () => set({ status: "offline" }));
-  s.on("session", (p: { uid: string; name: string; login?: string | null; char?: string | null; friends: Friend[]; incoming: Person[]; outgoing: Person[]; rejoin?: { you: string; state: LobbyState; match: NetState["match"] } | null }) => {
+  s.on("session", (p: { uid: string; name: string; login?: string | null; char?: string | null; av?: string | null; friends: Friend[]; incoming: Person[]; outgoing: Person[]; rejoin?: { you: string; state: LobbyState; match: NetState["match"] } | null }) => {
     write(LS.uid, p.uid);
     write(LS.name, p.name);
     // qayta ulanishda server bizni taniy olishi uchun (birinchi ulanishda uid yo'q edi)
     (s.auth as Record<string, unknown>).uid = p.uid;
     if (p.char) write("ig_char", p.char);
+    // profil rasmi: serverdagi (boshqa qurilmada qo'yilgan) bo'lsa olinadi, bo'lmasa shu qurilmadagisi yuboriladi
+    if (p.av) {
+      if (read("ig_avatar") !== p.av) {
+        write("ig_avatar", p.av);
+        window.dispatchEvent(new Event("ig-avatar"));
+      }
+    } else {
+      const mine = read("ig_avatar");
+      if (mine) s.emit("profile:avatar", { avatar: mine });
+    }
     const base = { status: "online" as const, me: { uid: p.uid, name: p.name, login: p.login ?? null }, friends: p.friends, incoming: p.incoming, outgoing: p.outgoing };
     if (p.rejoin) set({ ...base, room: p.rejoin.state, you: p.rejoin.you, match: p.rejoin.match ? { ...p.rejoin.match, tour: p.rejoin.match.tour ?? null } : null });
     else if (state.room) {
@@ -310,6 +320,9 @@ export const account = {
     }
     disconnect();
     await connect();
+  },
+  setAvatar(avatar: string | null) {
+    if (socket?.connected) socket.emit("profile:avatar", { avatar });
   },
   setChar(char: string) {
     write("ig_char", char);

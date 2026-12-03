@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { sfx } from "../core/sfx";
 
 export const FONT = "system-ui, -apple-system, Segoe UI, sans-serif";
 
@@ -33,6 +34,7 @@ export function button(
   bg.on("pointerdown", () => c.setScale(0.97));
   bg.on("pointerup", () => {
     c.setScale(1);
+    sfx.click();
     onClick();
   });
   return c;

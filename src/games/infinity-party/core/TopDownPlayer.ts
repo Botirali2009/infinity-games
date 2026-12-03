@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { sfx } from "./sfx";
 import { registerActor } from "./handicap";
 import type { CharacterDef } from "../config/characters";
 import { TD_RIG } from "../config/td-rig.generated";
@@ -126,6 +127,7 @@ export class TopDownPlayer {
   }
 
   stun(time: number, ms: number, fromX: number, fromY: number, force = 380) {
+    sfx.hit();
     this.stunUntil = time + ms;
     const a = Math.atan2(this.y - fromY, this.x - fromX);
     this.body.setVelocity(Math.cos(a) * force, Math.sin(a) * force);

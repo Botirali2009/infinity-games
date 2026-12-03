@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { sfx } from "./sfx";
 import { registerActor } from "./handicap";
 import type { AnimationId } from "../config/animations";
 import type { CharacterDef } from "../config/characters";
@@ -133,6 +134,7 @@ export class Runner {
     const canJump = time - this.lastGrounded <= COYOTE_MS;
     if (controllable && time - this.jumpPressedAt <= JUMP_BUFFER_MS && canJump) {
       b.setVelocityY(JUMP_VELOCITY);
+      sfx.jump();
       this.jumpPressedAt = -1000;
       this.lastGrounded = -1000;
     }
@@ -249,6 +251,7 @@ export class Runner {
   }
 
   hit(time: number, fromX: number) {
+    sfx.hit();
     if (time < this.stunUntil || this.finished) return;
     this.stunUntil = time + 550;
     const dir = this.body.center.x < fromX ? -1 : 1;

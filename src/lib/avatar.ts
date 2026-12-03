@@ -19,6 +19,8 @@ export function setAvatar(data: string | null) {
     /* xotira to'la */
   }
   window.dispatchEvent(new Event("ig-avatar"));
+  // hisob bo'lsa boshqa qurilmalarga ham
+  void import("@/games/infinity-party/online/net").then((m) => m.account.setAvatar(data)).catch(() => {});
 }
 
 /** Tanlangan rasmni markazdan kvadrat qilib kesib, kichraytiradi. */

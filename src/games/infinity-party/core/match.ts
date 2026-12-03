@@ -1,4 +1,6 @@
 import * as Phaser from "phaser";
+import { sfx } from "./sfx";
+import { muteButton } from "../ui/mute";
 import { humanTag, playerNames } from "./names";
 import type { CharacterDef, CharacterId } from "../config/characters";
 import { RIG_METRICS } from "../config/rig.generated";
@@ -49,6 +51,8 @@ export const SCENE_OF: Partial<Record<MiniGameId, string>> = {
   "bounce-arena": "BounceArena",
   "chicken-catch": "ChickenCatch",
   "tank-battle": "TankBattle",
+  "tank-desert": "TankDesert",
+  "tank-city": "TankCity",
   "color-rush": "ColorRush",
   "sumo-push": "SumoPush",
   "bomb-tag": "BombTag",
@@ -369,6 +373,7 @@ export function showPause(scene: Phaser.Scene, h: { resume: () => void; restart:
   ov.add(button(scene, 640, 300, "DAVOM ETISH", h.resume, { w: 320, hint: "Esc / P" }));
   ov.add(button(scene, 640, 390, "QAYTA BOSHLASH", h.restart, { w: 320, color: 0x1769ff }));
   ov.add(button(scene, 640, 480, "MENYU", h.menu, { w: 320, color: 0x5a33a8 }));
+  ov.add(muteButton(scene, 830, 186));
   pinToScreen(ov);
   return ov;
 }
@@ -401,6 +406,8 @@ export function countdown(scene: Phaser.Scene, onGo: () => void) {
   ["3", "2", "1", "START!"].forEach((s, i) =>
     scene.time.delayedCall(i * 700, () => {
       t.setText(s).setScale(1.4).setAlpha(1);
+      if (s === "START!") sfx.go();
+      else sfx.tick();
       scene.tweens.add({ targets: t, scale: 1, duration: 300, ease: "Back.out" });
       if (s === "START!") {
         onGo();
@@ -452,6 +459,9 @@ export function showResults(scene: Phaser.Scene, rows: ResultRow[], mode: MatchC
   ov.add(scene.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.6).setOrigin(0));
   ov.add(scene.add.rectangle(640, 340, 620, 470, 0x1a1033, 0.96).setStrokeStyle(5, 0xffc93c));
   const title = winnerTitle(rows, mode);
+  // P1 (shu qurilma egasi) yutsa — g'alaba ohangi, odam yutqazsa — pastlovchi ohang
+  const p1 = rows.findIndex((r) => r.human === 1);
+  if (p1 >= 0) (rowPlace(rows[p1], p1) === 1 ? sfx.win : sfx.lose)();
   ov.add(scene.add.text(640, 150, title, { fontFamily: FONT, fontSize: "48px", fontStyle: "900", color: "#ffc93c", stroke: "#000000", strokeThickness: 6 }).setOrigin(0.5));
   rows.forEach((r, i) => {
     const y = 230 + i * 56;
