@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
-import { CHARACTERS } from "../config/characters";
+import { CHARACTERS, type CharacterId } from "../config/characters";
+import { recordLocal, recordTour, type MatchRow } from "../core/stats";
 import { HumanInput, type MatchConfig } from "../core/match";
 import { FONT } from "../ui/button";
 import { stream } from "./net";
@@ -336,6 +337,7 @@ export class MirrorScene extends Phaser.Scene {
       stream.on("event", (p) => {
         const m = p as { type: string } & Msg & { key?: string; data?: string };
         if (m.type === "hello") stream.guest({ type: "load", p: 100 });
+        else if (m.type === "result" || m.type === "tour") this.recordFromHost(m as unknown as HostResult);
         else if (m.type === "kf") this.apply(m, true);
         else if (m.type === "tex" && m.key && m.data) this.addTexture(m.key, m.data);
       }),
@@ -349,6 +351,14 @@ export class MirrorScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, off);
     this.events.once(Phaser.Scenes.Events.DESTROY, off);
     this.game.events.once(Phaser.Core.Events.DESTROY, off);
+  }
+
+  /** xona egasi yuborgan natija: shu qurilma statistikasiga "siz" sifatida yoziladi */
+  private recordFromHost(m: HostResult) {
+    const sess = onlineSession.get();
+    const meSlot = sess ? sess.humans.indexOf(sess.me) + 1 : 0;
+    if (m.type === "result" && Array.isArray(m.rows)) recordLocal(m.game, m.rows.slice(0, 4), { meSlot, online: true, tour: !!m.tour });
+    else if (m.type === "tour" && m.champ) recordTour(m.champ, m.h ?? 0, meSlot);
   }
 
   private addTexture(key: string, data: string) {
@@ -594,6 +604,10 @@ export class MirrorScene extends Phaser.Scene {
     if (this.lastMsg && performance.now() - this.lastMsg > 5000) this.waiting.setVisible(true);
   }
 }
+
+type HostResult =
+  | { type: "result"; game: string; rows: MatchRow[]; tour?: boolean }
+  | { type: "tour"; champ: CharacterId; h?: number };
 
 interface Msg {
   w?: number;
