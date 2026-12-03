@@ -90,6 +90,12 @@ export default function OnlinePlay() {
   }, [!!room, !!you, !!match]);
 
   useEffect(() => {
+    let stop: (() => void) | undefined;
+    import("@/games/infinity-party/online/statsync").then((m) => (stop = m.startStatSync()));
+    return () => stop?.();
+  }, []);
+
+  useEffect(() => {
     const on = () => setIsFs(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", on);
     return () => document.removeEventListener("fullscreenchange", on);

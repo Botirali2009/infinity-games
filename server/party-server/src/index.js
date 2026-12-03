@@ -9,8 +9,9 @@
  * Do'stlar ro'yxati data/users.json da saqlanadi.
  */
 import { createServer } from "node:http";
-import { createHash, randomInt } from "node:crypto";
+import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Server } from "socket.io";
@@ -75,6 +76,72 @@ function save() {
       console.error("[party] users.json yozilmadi:", e.message);
     }
   }, 1500);
+}
+
+/* ---------------- hisob (login + parol) ---------------- */
+
+const LOGIN_RE = /^[a-z0-9_]{3,20}$/;
+const MAX_DEVICES = 12;
+const loginIndex = new Map(Object.entries(users).filter(([, u]) => u.login).map(([id, u]) => [u.login, id]));
+const hashPass = (pw, salt = randomBytes(16).toString("hex")) => `${salt}:${scryptSync(String(pw), salt, 32).toString("hex")}`;
+function checkPass(pw, stored) {
+  const [salt, h] = String(stored ?? "").split(":");
+  if (!salt || !h) return false;
+  const a = Buffer.from(scryptSync(String(pw), salt, 32).toString("hex"));
+  const b = Buffer.from(h);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+const tokenOk = (u, t) => !!u && (u.h === sha(t) || (u.hs ?? []).includes(sha(t)));
+/** parol tanlashga qarshi: login bo'yicha 10 daqiqada 8 ta xato */
+const loginFails = new Map();
+
+/* ---------------- statistika hodisalari (har foydalanuvchiga alohida fayl) ---------------- */
+
+const EVENTS_DIR = join(DATA_DIR, "events");
+const MAX_EVENTS = 5000;
+/** @type {Map<string, { list: any[], ids: Set<string>, dirty: boolean, at: number }>} */
+const evCache = new Map();
+async function eventsOf(id) {
+  let e = evCache.get(id);
+  if (!e) {
+    let list = [];
+    try {
+      list = JSON.parse(await readFile(join(EVENTS_DIR, `${id}.json`), "utf8"));
+    } catch {
+      list = [];
+    }
+    e = { list, ids: new Set(list.map((x) => x.id)), dirty: false, at: Date.now() };
+    evCache.set(id, e);
+  }
+  e.at = Date.now();
+  return e;
+}
+async function flushEvents(id) {
+  const e = evCache.get(id);
+  if (!e?.dirty) return;
+  e.dirty = false;
+  try {
+    await mkdir(EVENTS_DIR, { recursive: true });
+    const f = join(EVENTS_DIR, `${id}.json`);
+    await writeFile(`${f}.tmp`, JSON.stringify(e.list));
+    await rename(`${f}.tmp`, f);
+  } catch (err) {
+    console.error("[party] events yozilmadi:", err.message);
+  }
+}
+setInterval(() => {
+  for (const [id, e] of evCache) {
+    flushEvents(id);
+    if (Date.now() - e.at > 30 * 60_000 && !e.dirty) evCache.delete(id);
+  }
+}, 5000).unref();
+/** Hodisa: { id, at, k: "m"|"t"|"b", ... } — mijoz o'z statistikasini shulardan quradi */
+function cleanEvent(x) {
+  if (!x || typeof x !== "object" || typeof x.id !== "string" || !/^[\w-]{6,32}$/.test(x.id)) return null;
+  if (!["m", "t", "b", "r"].includes(x.k) || !Number.isFinite(x.at)) return null;
+  const json = JSON.stringify(x);
+  if (json.length > (x.k === "b" ? 20000 : 1500)) return null;
+  return JSON.parse(json);
 }
 
 /** uid -> socket id'lar (bir nechta tab bo'lishi mumkin) */
@@ -232,7 +299,7 @@ io.on("connection", (socket) => {
     socket.disconnect(true);
     return;
   }
-  if (!uid || (users[uid] && users[uid].h !== sha(token))) {
+  if (!uid || (users[uid] && !tokenOk(users[uid], token))) {
     // yangi foydalanuvchi yoki token mos emas: yangi uid beramiz
     do uid = randomCode(UID_LEN);
     while (users[uid]);
@@ -269,7 +336,7 @@ io.on("connection", (socket) => {
     setImmediate(() => broadcast(room));
     break;
   }
-  socket.emit("session", { uid, name: users[uid].name, ...friendsPayload(uid), rejoin });
+  socket.emit("session", { uid, name: users[uid].name, login: users[uid].login ?? null, char: users[uid].char ?? null, ...friendsPayload(uid), rejoin });
   if (!wasOnline) pushPresence(uid);
 
   // oddiy cheklov: soniyasiga 90 tadan ortiq xabar tashlab yuboriladi
@@ -283,6 +350,72 @@ io.on("connection", (socket) => {
   const me = () => users[uid];
   const roomOf = () => (socket.data.room ? rooms.get(socket.data.room) : undefined);
   const ack = (cb, payload) => typeof cb === "function" && cb(payload);
+
+  /* --- hisob: login va parol (bir nechta qurilmada bitta profil) --- */
+  socket.on("account:set", (p, cb) => {
+    if (!allow()) return;
+    const login = String(p?.login ?? "").trim().toLowerCase();
+    const pw = String(p?.password ?? "");
+    const u = me();
+    if (!LOGIN_RE.test(login)) return ack(cb, { ok: false, error: "BAD_LOGIN" });
+    if (pw.length < 6 || pw.length > 64) return ack(cb, { ok: false, error: "BAD_PASS" });
+    if (u.login && u.login !== login) return ack(cb, { ok: false, error: "HAS_LOGIN" });
+    if (u.login && !checkPass(p?.old ?? "", u.ph)) return ack(cb, { ok: false, error: "WRONG_PASS" });
+    const owner = loginIndex.get(login);
+    if (owner && owner !== uid) return ack(cb, { ok: false, error: "LOGIN_TAKEN" });
+    u.login = login;
+    u.ph = hashPass(pw);
+    loginIndex.set(login, uid);
+    save();
+    ack(cb, { ok: true, login });
+  });
+
+  socket.on("account:login", (p, cb) => {
+    if (!allow()) return;
+    const login = String(p?.login ?? "").trim().toLowerCase();
+    const f = loginFails.get(login);
+    if (f && Date.now() - f.at < 10 * 60_000 && f.n >= 8) return ack(cb, { ok: false, error: "TOO_MANY" });
+    const id = loginIndex.get(login);
+    const u = id ? users[id] : null;
+    if (!u || !checkPass(String(p?.password ?? ""), u.ph)) {
+      loginFails.set(login, f && Date.now() - f.at < 10 * 60_000 ? { n: f.n + 1, at: f.at } : { n: 1, at: Date.now() });
+      return ack(cb, { ok: false, error: "WRONG_LOGIN" });
+    }
+    loginFails.delete(login);
+    // yangi qurilma uchun alohida token (eski qurilmalar ham kirgan holda qoladi)
+    const t = randomBytes(24).toString("hex");
+    u.hs = [...(u.hs ?? []), sha(t)].slice(-MAX_DEVICES);
+    save();
+    ack(cb, { ok: true, uid: id, token: t, name: u.name, char: u.char ?? null, login });
+  });
+
+  socket.on("profile:char", (p) => {
+    if (!allow() || !CHARACTERS.includes(p?.char)) return;
+    me().char = p.char;
+    save();
+  });
+
+  /** statistika: mijoz yangi hodisalarini yuboradi, server unda yo'qlarini qaytaradi */
+  socket.on("stats:sync", async (p, cb) => {
+    if (!allow()) return;
+    const e = await eventsOf(uid);
+    let added = 0;
+    for (const raw of Array.isArray(p?.events) ? p.events.slice(0, 500) : []) {
+      const x = cleanEvent(raw);
+      if (!x || e.ids.has(x.id)) continue;
+      e.list.push(x);
+      e.ids.add(x.id);
+      added++;
+    }
+    let trimmed = false;
+    if (e.list.length > MAX_EVENTS) {
+      for (const x of e.list.splice(0, e.list.length - MAX_EVENTS)) e.ids.delete(x.id);
+      trimmed = true;
+    }
+    if (added) e.dirty = true;
+    const have = Number.isInteger(p?.have) && p.have >= 0 && p.have <= e.list.length && !trimmed ? p.have : 0;
+    ack(cb, { ok: true, full: have === 0, events: e.list.slice(have), total: e.list.length });
+  });
 
   /* --- profil --- */
   socket.on("profile:name", (p, cb) => {
@@ -586,6 +719,16 @@ const stop = () => {
     try {
       mkdirSync(DATA_DIR, { recursive: true });
       writeFileSync(USERS_FILE, JSON.stringify(users));
+    } catch {
+      /* e'tiborsiz */
+    }
+  }
+  for (const id of evCache.keys()) {
+    const e = evCache.get(id);
+    if (!e?.dirty) continue;
+    try {
+      mkdirSync(EVENTS_DIR, { recursive: true });
+      writeFileSync(join(EVENTS_DIR, `${id}.json`), JSON.stringify(e.list));
     } catch {
       /* e'tiborsiz */
     }

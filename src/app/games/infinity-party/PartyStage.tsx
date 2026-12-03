@@ -26,6 +26,12 @@ const PREVIEWS = [
 /** Phaser faqat shu sahifada va faqat brauzerda yuklanadi (boshqa sahifalar bundle'iga kirmaydi). */
 export default function PartyStage() {
   usePlayTimer("infinity-party");
+  // natijalarni hisob bilan sinxronlash (internetsiz ham yoziladi, keyin yuboriladi)
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    import("@/games/infinity-party/online/statsync").then((m) => (stop = m.startStatSync()));
+    return () => stop?.();
+  }, []);
   const stage = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<Phase>("loading");
