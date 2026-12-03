@@ -13,7 +13,6 @@ export default async function AdminLogin({ searchParams }: { searchParams: Promi
       <h3>Admin panel</h3>
       {on ? (
         <form method="post" action="/api/admin/login" style={{ display: "grid", gap: 12 }}>
-          <p className="muted">Faqat sayt egasi uchun.</p>
           <input className="inp" type="password" name="password" placeholder="Parol" autoComplete="current-password" required minLength={8} />
           {e === "1" && <p style={{ color: "var(--bad)", fontWeight: 700 }}>Parol noto&apos;g&apos;ri</p>}
           {e === "2" && <p style={{ color: "var(--bad)", fontWeight: 700 }}>Juda ko&apos;p urinish. Bir daqiqadan keyin qayta urinib ko&apos;ring</p>}

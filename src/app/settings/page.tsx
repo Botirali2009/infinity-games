@@ -1,6 +1,8 @@
 "use client";
 
-import { Keys, PageHeader } from "@/components/ui";
+import Link from "next/link";
+
+import { Icon, Keys, PageHeader } from "@/components/ui";
 import { useStore } from "@/lib/store";
 
 export default function Settings() {
@@ -26,7 +28,7 @@ export default function Settings() {
       </div>
       <div className="two">
         <div className="box"><h3>Saqlash</h3><p className="muted" style={{ marginBottom: 14 }}>Sevimlilar va so&apos;nggi o&apos;yinlar shu brauzerda saqlanadi.</p><button className="btn dang" onClick={() => { clearLocal(); toast("Tozalandi"); }}>Mahalliy ma&apos;lumotni tozalash</button></div>
-        <div className="box"><h3>Akkaunt</h3><p className="muted" style={{ marginBottom: 14 }}>Hozir shaxsiy ma&apos;lumot yig&apos;ilmaydi.</p><div className="row"><button className="btn" disabled>Kirish</button><span className="tag">Not connected</span></div></div>
+        <div className="box"><h3>Hisob</h3><Link className="btn" href="/profile"><Icon name="users" /> Profil va hisob</Link></div>
       </div>
     </>
   );

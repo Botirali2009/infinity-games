@@ -189,7 +189,7 @@ export class StatsScene extends Phaser.Scene {
     this.add2(this.add.text(540, 584, `Jami ${lv.xp} XP`, txt(15, "#b9b3e6", "800")).setOrigin(1, 0.5));
     this.add2(this.add.text(330, 608, "G'alaba 40 XP · boshqa o'rin 15 XP · kubok 100 XP", txt(13, "#8f88b8", "700")).setOrigin(0.5));
     // hisob (login/parol) sayt profilida: telefon va kompyuterda bitta profil
-    const acc = button(this, 330, 646, "HISOB · BARCHA QURILMALARDA", () => window.dispatchEvent(new CustomEvent("party:nav", { detail: "/profile" })), { w: 400, h: 40, color: 0x1769ff });
+    const acc = button(this, 330, 646, "HISOB", () => window.dispatchEvent(new CustomEvent("party:nav", { detail: "/profile" })), { w: 220, h: 40, color: 0x1769ff });
     this.body.add(acc);
 
     // o'ng: qisqa natijalar

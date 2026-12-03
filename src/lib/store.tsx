@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { download, pwa, removeDownload as pwaRemove, type DlState, type PwaState } from "./pwa";
+import { cancelDownload as pwaCancel, download, pwa, removeDownload as pwaRemove, type DlState, type PwaState } from "./pwa";
 
 interface Store {
   favs: string[];
@@ -14,6 +14,7 @@ interface Store {
   pushRecent: (id: string) => void;
   startDownload: (id: string) => void;
   removeDownload: (id: string) => void;
+  cancelDownload: (id: string) => void;
   setSetting: (k: keyof Store["settings"], v: boolean) => void;
   clearLocal: () => void;
   toast: (msg: string) => void;
@@ -94,6 +95,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       toggleFav: (id) => setFavs((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id])),
       pushRecent: (id) => setRecent((r) => [id, ...r.filter((x) => x !== id)].slice(0, 8)),
       removeDownload: (id) => pwaRemove(id),
+      cancelDownload: (id) => pwaCancel(id),
       setSetting: (k, v) => setSettings((s) => ({ ...s, [k]: v })),
       clearLocal: () => {
         setFavs([]);

@@ -29,19 +29,11 @@ export default function Profile() {
           <div style={{ flex: 1, minWidth: 220 }}>
             <div className="eyebrow">Profil</div>
             <h1>{name}</h1>
-            <p className="muted" style={{ marginTop: 8 }}>Ism va personajni Infinity Party ichidagi profilda yoki onlayn xonada o&apos;zgartirish mumkin.</p>
           </div>
           <Link className="btn" href="/games/infinity-party/online"><Icon name="users" /> Onlayn xona</Link>
         </div>
       </section>
       <AccountBox />
-      <div className="box">
-        <h3>Statistika</h3>
-        <p className="muted">
-          Infinity Party statistikasi o&apos;yinning o&apos;zida: bosh sahifadagi profil tugmasi. Saytdagi barcha o&apos;yinlar bo&apos;yicha umumiy statistika keyingi yangilanishda chiqadi;
-          buning uchun qaysi o&apos;yin qancha o&apos;ynalgani hozirdan saytimiz serveriga yozib borilmoqda (qurilmaning tasodifiy raqami bilan, boshqa hech kimga berilmaydi).
-        </p>
-      </div>
       <div className="kpis">
         <div className="kpi" style={{ ["--c" as string]: "var(--bad)" }}><small>Sevimlilar</small><b>{favs.length}</b><span>ta o&apos;yin</span></div>
         <div className="kpi"><small>Oxirgi o&apos;ynalgan</small><b>{games.length}</b><span>ta o&apos;yin</span></div>
@@ -91,7 +83,7 @@ function AccountBox() {
     setBusy(false);
     if (r.ok) {
       setPass("");
-      setMsg({ ok: true, text: mode === "create" ? "Hisob yaratildi. Boshqa qurilmada shu login va parol bilan kiring" : "Hisobga kirdingiz. Natijalar birlashtirildi" });
+      setMsg({ ok: true, text: mode === "create" ? "Hisob yaratildi" : "Hisobga kirdingiz" });
       if (mode === "login") setTimeout(() => location.reload(), 900);
     } else setMsg({ ok: false, text: ACCOUNT_ERRORS[r.error ?? ""] ?? "Xatolik yuz berdi" });
   };
@@ -100,14 +92,13 @@ function AccountBox() {
     return (
       <div className="box acc">
         <h3>Hisob</h3>
-        <p>
-          <b>@{me.login}</b> <span className="muted">· telefon va kompyuterda bitta profil: ism, personaj, do&apos;stlar va Infinity Party statistikasi</span>
+        <p style={{ marginBottom: 12 }}>
+          <b>@{me.login}</b>
         </p>
-        <p className="muted" style={{ fontSize: 13 }}>Internetsiz o&apos;ynalgan o&apos;yinlar ham hisoblanadi va internet qaytganda hisobga qo&apos;shiladi.</p>
         <button
           className="btn"
           onClick={async () => {
-            if (!confirm("Shu qurilmadan chiqilsinmi? Hisob va natijalar serverda qoladi")) return;
+            if (!confirm("Shu qurilmadan chiqilsinmi?")) return;
             await account.logout();
             location.reload();
           }}
@@ -120,7 +111,6 @@ function AccountBox() {
   return (
     <div className="box acc">
       <h3>Hisob</h3>
-      <p className="muted">Login va parol qo&apos;ying: telefon va kompyuterda bitta profil bo&apos;ladi (ism, personaj, do&apos;stlar, statistika).</p>
       <div className="seg" role="tablist" style={{ margin: "12px 0" }}>
         <button role="tab" aria-selected={mode === "create"} className={mode === "create" ? "on" : ""} onClick={() => setMode("create")}>Hisob yaratish</button>
         <button role="tab" aria-selected={mode === "login"} className={mode === "login" ? "on" : ""} onClick={() => setMode("login")}>Hisobga kirish</button>
@@ -130,9 +120,7 @@ function AccountBox() {
         <input className="inp" type="password" placeholder="Parol (kamida 6 belgi)" value={pass} onChange={(e) => setPass(e.target.value)} autoComplete={mode === "create" ? "new-password" : "current-password"} required minLength={6} maxLength={64} />
         <button className="btn pri" type="submit" disabled={busy || status === "offline"}>{busy ? "Kuting..." : mode === "create" ? "Yaratish" : "Kirish"}</button>
       </form>
-      {mode === "create" && <p className="muted" style={{ fontSize: 13, marginTop: 8 }}>Shu qurilmadagi natijalar va do&apos;stlar yangi hisobda qoladi.</p>}
-      {mode === "login" && <p className="muted" style={{ fontSize: 13, marginTop: 8 }}>Shu qurilmadagi natijalar hisobdagilarga qo&apos;shiladi.</p>}
-      {status === "offline" && <p style={{ color: "var(--bad)", fontWeight: 700, marginTop: 8 }}>Serverga ulanib bo&apos;lmadi. Internetni tekshiring</p>}
+      {status === "offline" && <p style={{ color: "var(--bad)", fontWeight: 700, marginTop: 8 }}>Internet yo&apos;q</p>}
       {msg && <p style={{ color: msg.ok ? "var(--ok, #22cc4d)" : "var(--bad)", fontWeight: 700, marginTop: 8 }}>{msg.text}</p>}
     </div>
   );
