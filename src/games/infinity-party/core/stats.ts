@@ -66,33 +66,114 @@ export function emptyStats(): PartyStats {
   };
 }
 
-export function loadStats(): PartyStats {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) {
-      const s = JSON.parse(raw) as PartyStats;
-      if (s?.v === 1) {
-        // yangi personaj qo'shilsa ham ishlasin
-        for (const c of CHARACTERS) s.chars[c.id] ??= blankChar();
-        return s;
-      }
-    }
-  } catch {
-    /* buzilgan yoki yopiq xotira */
-  }
-  return emptyStats();
+/* ---------- hodisalar ----------
+ * Har natija — hodisa (id, vaqt). Statistika hodisalardan quriladi, shuning uchun telefon va kompyuterdagi
+ * natijalar hisobga kirilganda bir-biriga qo'shiladi (online/statsync.ts). Internetsiz ham yoziladi,
+ * internet qaytganda yuboriladi.
+ */
+const EV_KEY = "ip_events_v1";
+const MAX_EVENTS = 5000;
+
+export type StatEv =
+  | { id: string; at: number; k: "m"; game: string; rows: MatchRow[]; me: number; on: boolean; tr: boolean }
+  | { id: string; at: number; k: "t"; champ: CharacterId; h: number; me: number }
+  /** eski (hodisasiz) statistika — bir martalik ko'chirish */
+  | { id: string; at: number; k: "b"; agg: PartyStats }
+  /** "Tozalash": undan oldingi hamma narsa hisobga olinmaydi */
+  | { id: string; at: number; k: "r" };
+
+interface EvStore {
+  events: StatEv[];
+  /** serverga hali yuborilmaganlar */
+  pending: string[];
+  /** serverdagi ro'yxatdan qanchasi bizda bor */
+  have: number;
 }
 
-function save(s: PartyStats) {
+const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+function readJson<T>(k: string): T | null {
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    const raw = localStorage.getItem(k);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+function writeJson(k: string, v: unknown) {
+  try {
+    localStorage.setItem(k, JSON.stringify(v));
   } catch {
     /* xotira to'la yoki yopiq */
   }
 }
 
+export function loadEvents(): EvStore {
+  const st = readJson<EvStore>(EV_KEY);
+  if (st && Array.isArray(st.events)) return { events: st.events, pending: st.pending ?? [], have: st.have ?? 0 };
+  // birinchi marta: hodisalardan oldingi statistika bo'lsa, uni bitta "boshlang'ich" hodisa qilamiz
+  const old = readJson<PartyStats>(KEY);
+  const store: EvStore = { events: [], pending: [], have: 0 };
+  if (old?.v === 1 && old.matches > 0) {
+    const ev: StatEv = { id: newId(), at: old.since || Date.now(), k: "b", agg: { ...old, history: old.history.slice(0, 10) } };
+    store.events.push(ev);
+    store.pending.push(ev.id);
+  }
+  writeJson(EV_KEY, store);
+  return store;
+}
+export const saveEvents = (st: EvStore) => {
+  if (st.events.length > MAX_EVENTS) {
+    const drop = new Set(st.events.splice(0, st.events.length - MAX_EVENTS).map((e) => e.id));
+    st.pending = st.pending.filter((id) => !drop.has(id));
+  }
+  writeJson(EV_KEY, st);
+};
+
+/** Hodisa yozilgandan keyin chaqiriladi (sinxronlash shu yerga ulanadi) */
+let afterRecord: (() => void) | null = null;
+export const onRecorded = (fn: () => void) => (afterRecord = fn);
+
+function push(ev: StatEv) {
+  const st = loadEvents();
+  st.events.push(ev);
+  st.pending.push(ev.id);
+  saveEvents(st);
+  const s = loadStats();
+  apply(s, ev);
+  writeJson(KEY, s);
+  afterRecord?.();
+}
+
+/** Hodisalardan statistikani qaytadan quradi (boshqa qurilmadan kelganlar qo'shilgandan keyin). */
+export function rebuild(events: StatEv[]): PartyStats {
+  const s = emptyStats();
+  const sorted = [...events].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
+  for (const ev of sorted) apply(s, ev);
+  if (sorted.length) s.since = sorted[0].at;
+  return s;
+}
+export const saveStats = (s: PartyStats) => writeJson(KEY, s);
+
+function apply(s: PartyStats, ev: StatEv) {
+  if (ev.k === "m") applyMatch(s, ev);
+  else if (ev.k === "t") applyTour(s, ev);
+  else if (ev.k === "b") addAgg(s, ev.agg);
+  else if (ev.k === "r") Object.assign(s, emptyStats(), { since: ev.at });
+}
+
+export function loadStats(): PartyStats {
+  const s = readJson<PartyStats>(KEY);
+  if (s?.v === 1) {
+    // yangi personaj qo'shilsa ham ishlasin
+    for (const c of CHARACTERS) s.chars[c.id] ??= blankChar();
+    return s;
+  }
+  return emptyStats();
+}
+
 export function resetStats() {
-  save(emptyStats());
+  push({ id: newId(), at: Date.now(), k: "r" });
 }
 
 export interface MatchRow {
@@ -106,7 +187,16 @@ export interface MatchRow {
 /** Bitta mini-o'yin natijasi. rows — o'rinlar tartibida; meSlot — shu qurilma o'yinchisining inson raqami. */
 export function recordLocal(game: string, rows: MatchRow[], o: { meSlot: number; online: boolean; tour: boolean }) {
   if (!rows.length) return;
-  const s = loadStats();
+  push({ id: newId(), at: Date.now(), k: "m", game, rows: rows.slice(0, 4), me: o.meSlot, on: o.online, tr: o.tour });
+}
+
+/** Turnir yakuni: champion — jadvalda birinchi. */
+export function recordTour(champ: CharacterId, champHuman: number, meSlot: number) {
+  push({ id: newId(), at: Date.now(), k: "t", champ, h: champHuman, me: meSlot });
+}
+
+function applyMatch(s: PartyStats, ev: Extract<StatEv, { k: "m" }>) {
+  const { game, rows } = ev;
   s.matches++;
   const g = (s.games[game] ??= { played: 0, wins: {}, myWins: 0 });
   g.played++;
@@ -121,7 +211,7 @@ export function recordLocal(game: string, rows: MatchRow[], o: { meSlot: number;
       g.wins[r.c] = (g.wins[r.c] ?? 0) + 1;
     }
   });
-  const myIdx = o.meSlot ? rows.findIndex((r) => r.h === o.meSlot) : -1;
+  const myIdx = ev.me ? rows.findIndex((r) => r.h === ev.me) : -1;
   if (myIdx >= 0) {
     s.myMatches++;
     s.myPlaces += myIdx + 1;
@@ -131,32 +221,47 @@ export function recordLocal(game: string, rows: MatchRow[], o: { meSlot: number;
       s.streak++;
       s.bestStreak = Math.max(s.bestStreak, s.streak);
     } else s.streak = 0;
-    if (o.online) {
+    if (ev.on) {
       s.online.matches++;
       if (myIdx === 0) s.online.wins++;
       // har bir boshqa inson o'yinchiga nisbatan: yuqori o'rin — yutish
       rows.forEach((r, i) => {
-        if (!r.h || r.h === o.meSlot || !r.n) return;
+        if (!r.h || r.h === ev.me || !r.n) return;
         const v = (s.online.vs[r.n] ??= { w: 0, l: 0 });
         if (myIdx < i) v.w++;
         else v.l++;
       });
     }
   }
-  s.history.unshift({ at: Date.now(), game, order: rows.map((r) => [r.c, r.h]), me: myIdx + 1, online: o.online, tour: o.tour });
+  s.history.unshift({ at: ev.at, game, order: rows.map((r) => [r.c, r.h]), me: myIdx + 1, online: ev.on, tour: ev.tr });
   s.history.length = Math.min(s.history.length, HISTORY);
-  save(s);
 }
 
-/** Turnir yakuni: champion — jadvalda birinchi. */
-export function recordTour(champ: CharacterId, champHuman: number, meSlot: number) {
-  const s = loadStats();
+function applyTour(s: PartyStats, ev: Extract<StatEv, { k: "t" }>) {
   s.tours.played++;
-  const c = (s.tours.champs[champ] ??= { human: 0, bot: 0 });
-  if (champHuman) c.human++;
+  const c = (s.tours.champs[ev.champ] ??= { human: 0, bot: 0 });
+  if (ev.h) c.human++;
   else c.bot++;
-  if (meSlot && champHuman === meSlot) s.tours.myChamps++;
-  save(s);
+  if (ev.me && ev.h === ev.me) s.tours.myChamps++;
+}
+
+/** Eski yig'ma statistikani qo'shish: sonlar qo'shiladi, seriya — eng kattasi */
+function addAgg(s: PartyStats, a: PartyStats) {
+  const add = (x: Record<string, unknown>, y: Record<string, unknown>) => {
+    for (const [k, v] of Object.entries(y ?? {})) {
+      if (typeof v === "number") x[k] = ((x[k] as number) ?? 0) + v;
+      else if (v && typeof v === "object" && !Array.isArray(v)) add((x[k] ??= {}) as Record<string, unknown>, v as Record<string, unknown>);
+    }
+  };
+  const best = Math.max(s.bestStreak, a.bestStreak ?? 0);
+  const streak = s.streak;
+  const { v: _v, since: _since, history, ...rest } = a;
+  void _v;
+  void _since;
+  add(s as unknown as Record<string, unknown>, rest as unknown as Record<string, unknown>);
+  s.bestStreak = best;
+  s.streak = streak + (a.streak ?? 0);
+  s.history = [...(history ?? []), ...s.history].sort((x, y) => y.at - x.at).slice(0, HISTORY);
 }
 
 /* ---------- profil ---------- */

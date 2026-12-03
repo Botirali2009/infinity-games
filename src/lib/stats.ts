@@ -30,13 +30,49 @@ export type StatEvent =
       rows: { c: string; h: number; n?: string }[];
     };
 
+const QUEUE = "ig_stats_q";
+let flushBound = false;
+
+function send(body: string) {
+  if (!navigator.onLine) return false;
+  try {
+    const blob = new Blob([body], { type: "application/json" });
+    if (navigator.sendBeacon?.("/api/stats", blob)) return true;
+    fetch("/api/stats", { method: "POST", body, keepalive: true, headers: { "content-type": "application/json" } }).catch(() => {});
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Internetsiz paytda yozilganlar navbatda turadi, internet qaytganda yuboriladi. */
+function flush() {
+  try {
+    const q = JSON.parse(localStorage.getItem(QUEUE) ?? "[]") as string[];
+    if (!q.length || !navigator.onLine) return;
+    localStorage.removeItem(QUEUE);
+    const rest = q.filter((b) => !send(b));
+    if (rest.length) localStorage.setItem(QUEUE, JSON.stringify(rest.slice(-200)));
+  } catch {
+    /* */
+  }
+}
+
 export function track(ev: StatEvent) {
   if (typeof window === "undefined") return;
+  if (!flushBound) {
+    flushBound = true;
+    window.addEventListener("online", flush);
+  }
   try {
     const body = JSON.stringify({ ...ev, d: deviceId(), v: process.env.NEXT_PUBLIC_BUILD_ID ?? "" });
     if (body.length > 4000) return;
-    const blob = new Blob([body], { type: "application/json" });
-    if (!navigator.sendBeacon?.("/api/stats", blob)) fetch("/api/stats", { method: "POST", body, keepalive: true, headers: { "content-type": "application/json" } }).catch(() => {});
+    flush();
+    if (!send(body)) {
+      const q = JSON.parse(localStorage.getItem(QUEUE) ?? "[]") as string[];
+      q.push(body);
+      localStorage.setItem(QUEUE, JSON.stringify(q.slice(-200)));
+    }
   } catch {
     /* statistika ixtiyoriy: xato o'yinni to'xtatmaydi */
   }

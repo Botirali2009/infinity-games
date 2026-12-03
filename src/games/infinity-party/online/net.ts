@@ -61,7 +61,7 @@ export interface Emote {
 
 export interface NetState {
   status: "idle" | "connecting" | "online" | "offline";
-  me: Person | null;
+  me: (Person & { login?: string | null }) | null;
   friends: Friend[];
   incoming: Person[];
   outgoing: Person[];
@@ -120,6 +120,7 @@ function token() {
   return t;
 }
 export const hasIdentity = () => !!read(LS.token);
+export const netState = () => state;
 export const savedName = () => read(LS.name) ?? "";
 
 export function serverUrl() {
@@ -168,12 +169,13 @@ function bind(s: Socket) {
     set(state.match ? { status: "offline" } : { status: "offline", room: null, you: null, match: null });
   });
   s.io.on("reconnect_failed", () => set({ status: "offline" }));
-  s.on("session", (p: { uid: string; name: string; friends: Friend[]; incoming: Person[]; outgoing: Person[]; rejoin?: { you: string; state: LobbyState; match: NetState["match"] } | null }) => {
+  s.on("session", (p: { uid: string; name: string; login?: string | null; char?: string | null; friends: Friend[]; incoming: Person[]; outgoing: Person[]; rejoin?: { you: string; state: LobbyState; match: NetState["match"] } | null }) => {
     write(LS.uid, p.uid);
     write(LS.name, p.name);
     // qayta ulanishda server bizni taniy olishi uchun (birinchi ulanishda uid yo'q edi)
     (s.auth as Record<string, unknown>).uid = p.uid;
-    const base = { status: "online" as const, me: { uid: p.uid, name: p.name }, friends: p.friends, incoming: p.incoming, outgoing: p.outgoing };
+    if (p.char) write("ig_char", p.char);
+    const base = { status: "online" as const, me: { uid: p.uid, name: p.name, login: p.login ?? null }, friends: p.friends, incoming: p.incoming, outgoing: p.outgoing };
     if (p.rejoin) set({ ...base, room: p.rejoin.state, you: p.rejoin.you, match: p.rejoin.match ? { ...p.rejoin.match, tour: p.rejoin.match.tour ?? null } : null });
     else if (state.room) {
       set({ ...base, room: null, you: null, match: null });
@@ -249,6 +251,73 @@ export const ERRORS: Record<string, string> = {
 export const errText = (e?: string) => (e && ERRORS[e]) || "Xato yuz berdi";
 
 /* ---------- amallar ---------- */
+
+export const ACCOUNT_ERRORS: Record<string, string> = {
+  BAD_LOGIN: "Login 3–20 belgi: lotin harflari, raqam va _",
+  BAD_PASS: "Parol kamida 6 belgi bo'lsin",
+  HAS_LOGIN: "Bu hisobda login allaqachon bor",
+  WRONG_PASS: "Eski parol noto'g'ri",
+  LOGIN_TAKEN: "Bu login band, boshqasini tanlang",
+  WRONG_LOGIN: "Login yoki parol noto'g'ri",
+  TOO_MANY: "Juda ko'p urinish. 10 daqiqadan keyin qayta urinib ko'ring",
+  OFFLINE: "Serverga ulanib bo'lmadi. Internetni tekshiring",
+  TIMEOUT: "Server javob bermadi",
+};
+
+/** Boshqa qurilmadagi hisobga o'tish: shu brauzer o'sha hisob bilan qayta ulanadi. */
+async function switchIdentity(uid: string, tok: string, name: string, char: string | null) {
+  // shu qurilmadagi natijalar ham yangi hisobga qo'shilsin
+  (await import("./statsync")).resetSyncState();
+  write(LS.uid, uid);
+  write(LS.token, tok);
+  write(LS.name, name);
+  if (char) write("ig_char", char);
+  disconnect();
+  await connect();
+}
+
+export const account = {
+  /** shu qurilmadagi profilga login va parol qo'yish (statistika, do'stlar saqlanib qoladi) */
+  async create(login: string, password: string, old?: string) {
+    const r = await call("account:set", { login, password, old });
+    if (r.ok && state.me) set({ me: { ...state.me, login: String(r.login) } });
+    return r;
+  },
+  /** boshqa qurilmada yaratilgan hisobga kirish */
+  async login(login: string, password: string) {
+    const r = await call("account:login", { login, password });
+    if (r.ok) {
+      await switchIdentity(String(r.uid), String(r.token), String(r.name), (r.char as string | null) ?? null);
+      await (await import("./statsync")).syncStats();
+    }
+    return r;
+  },
+  /** shu qurilmadan chiqish: yangi mehmon profili boshlanadi (hisob serverda qoladi) */
+  async logout() {
+    try {
+      localStorage.removeItem(LS.uid);
+      localStorage.removeItem(LS.token);
+    } catch {
+      /* */
+    }
+    // natijalar hisobda saqlangan: bu qurilmadagi nusxa tozalanadi
+    for (const k of ["ip_events_v1", "ip_stats_v1"]) {
+      try {
+        localStorage.removeItem(k);
+      } catch {
+        /* */
+      }
+    }
+    disconnect();
+    await connect();
+  },
+  setChar(char: string) {
+    write("ig_char", char);
+    if (socket?.connected) socket.emit("profile:char", { char });
+  },
+  /** statistika hodisalarini almashish (online/statsync.ts ishlatadi) */
+  sync: (events: unknown[], have: number) => call("stats:sync", { events, have }),
+};
 
 export const net = {
   async setName(name: string) {
