@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { humanTag } from "../../core/names";
 import { botSkill } from "../../core/match";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { FONT } from "../../ui/button";
@@ -75,7 +76,7 @@ export class MicroRallyScene extends MatchScene {
       body.setCircle(20).setCollideWorldBounds(true).setBounce(0.4);
       const img = this.add.image(x, y, `td-rally-kart_${COLOR_OF[seat.def.id]}`).setDepth(20);
       img.setScale(60 / img.height);
-      const tag = seat.human ? `P${seat.human}` : seat.def.name;
+      const tag = seat.human ? humanTag(seat.human) : seat.def.name;
       const label = this.add.text(x, y, tag, { fontFamily: FONT, fontSize: "13px", fontStyle: "900", color: "#ffffff", stroke: seat.def.color, strokeThickness: 5 }).setOrigin(0.5, 1).setDepth(40);
       const k: Kart = { seat, zone, body, img, label, heading: Math.PI, speed: 0, idx: N - 1, lap: -1, finishedAt: null, spinUntil: 0, boostUntil: 0 };
       if (!seat.human) k.bot = { skill: 0.8 + botSkill(this.cfg, i) * 0.19, noise: Math.random() * 10 };
@@ -290,7 +291,7 @@ export class MicroRallyScene extends MatchScene {
     const order = [...this.karts].sort((a, b) => this.progress(b) - this.progress(a));
     order.forEach((k, i) => {
       const lapNow = Math.min(LAPS, Math.max(1, k.lap + 1));
-      this.ranks[i].setText(`${i + 1}. ${k.seat.def.name}${k.seat.human ? ` (P${k.seat.human})` : ""}  ${k.finishedAt !== null ? "marra" : `${lapNow}/${LAPS}`}`).setColor(k.seat.def.color);
+      this.ranks[i].setText(`${i + 1}. ${k.seat.def.name}${k.seat.human ? ` (${humanTag(k.seat.human)})` : ""}  ${k.finishedAt !== null ? "marra" : `${lapNow}/${LAPS}`}`).setColor(k.seat.def.color);
     });
     const lead = this.karts.filter((k) => k.seat.human).sort((a, b) => this.progress(b) - this.progress(a))[0] ?? order[0];
     this.lapText.setText(lead.finishedAt !== null ? "MARRA" : `DAVRA ${Math.min(LAPS, Math.max(1, lead.lap + 1))}/${LAPS}`);

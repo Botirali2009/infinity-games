@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { humanTag } from "../../core/names";
 import { onlineSession } from "../../online/session";
 import { CHARACTERS, getCharacter, type CharacterId } from "../../config/characters";
 import { countdown, HumanInput, pauseButton, showPause, showResults, type MatchConfig, botSkill } from "../../core/match";
@@ -217,7 +218,7 @@ export class CrazyRunScene extends Phaser.Scene {
     ];
     all.forEach((e, i) => {
       const x = LEVEL.start.x + i * 46;
-      const tag = e.human ? `P${e.human}` : getCharacter(e.id).name;
+      const tag = e.human ? humanTag(e.human) : getCharacter(e.id).name;
       const runner = new Runner(this, getCharacter(e.id), x, LEVEL.start.y - 41, tag);
       runner.checkpoint = { x, y: LEVEL.start.y };
       this.physics.add.collider(runner.zone, this.groundGroup);
@@ -392,7 +393,7 @@ export class CrazyRunScene extends Phaser.Scene {
     this.hud.timer.setText(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`).setColor(s <= 10 ? "#ff6b6b" : "#ffffff");
     this.entrants.forEach((e, i) => this.hud.dots[i].setX(this.hud.barX + this.progress(e) * this.hud.barW));
     this.standings().forEach((e, i) => {
-      const tag = e.human ? ` (P${e.human})` : "";
+      const tag = e.human ? ` (${humanTag(e.human)})` : "";
       this.hud.ranks[i].setText(`${i + 1}  ${e.runner.def.name}${tag}`).setColor(e.runner.def.color);
     });
   }

@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { humanTag } from "../../core/names";
 import { botSkill } from "../../core/match";
 import { RichLabel } from "../../core/icons";
 import { MatchScene, type Seat } from "../../core/MatchScene";
@@ -67,7 +68,7 @@ export class SumoPushScene extends MatchScene {
     seats.forEach((seat) => {
       const ang = [Math.PI * 0.75, Math.PI * 0.25, -Math.PI * 0.75, -Math.PI * 0.25][seat.index];
       const x = ISLAND.x + Math.cos(ang) * 150, y = ISLAND.y + Math.sin(ang) * 120;
-      const tag = seat.human ? `P${seat.human}` : seat.def.name;
+      const tag = seat.human ? humanTag(seat.human) : seat.def.name;
       const p = new TopDownPlayer(this, seat.def, x, y, tag, 60);
       p.speed = 210;
       p.body.setCollideWorldBounds(false);
@@ -96,7 +97,7 @@ export class SumoPushScene extends MatchScene {
   }
 
   private refresh(w: Wrestler) {
-    const name = w.seat.human ? `P${w.seat.human}` : w.seat.def.name;
+    const name = w.seat.human ? humanTag(w.seat.human) : w.seat.def.name;
     w.hud.setText(`${name}  {heart}${Math.max(0, w.lives)}`).setColor(w.seat.def.color).setAlpha(w.out ? 0.45 : 1);
   }
 

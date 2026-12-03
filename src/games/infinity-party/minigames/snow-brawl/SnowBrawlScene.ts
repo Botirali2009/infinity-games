@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { humanTag } from "../../core/names";
 import { botSkill } from "../../core/match";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { TopDownPlayer } from "../../core/TopDownPlayer";
@@ -82,7 +83,7 @@ export class SnowBrawlScene extends MatchScene {
     ];
     this.seats(4).forEach((seat) => {
       const s = starts[seat.index];
-      const tag = seat.human ? `P${seat.human}` : seat.def.name;
+      const tag = seat.human ? humanTag(seat.human) : seat.def.name;
       const p = new TopDownPlayer(this, seat.def, s.x, s.y, tag, 52);
       p.speed = 235;
       p.facing = Math.atan2(372 - s.y, 640 - s.x);
@@ -220,7 +221,7 @@ export class SnowBrawlScene extends MatchScene {
         this.balls = this.balls.filter((x) => x !== b);
       }
     }
-    this.ts.forEach((t) => t.chip.setText(`${t.seat.human ? `P${t.seat.human}` : t.seat.def.name} ${t.hits}`));
+    this.ts.forEach((t) => t.chip.setText(`${t.seat.human ? humanTag(t.seat.human) : t.seat.def.name} ${t.hits}`));
     if (!live) return;
     const left = Math.max(0, ROUND_MS - this.elapsed());
     const s = Math.ceil(left / 1000);

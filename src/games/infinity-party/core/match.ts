@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { humanTag, playerNames } from "./names";
 import type { CharacterDef, CharacterId } from "../config/characters";
 import { RIG_METRICS } from "../config/rig.generated";
 import { CONTROLS, SLOT_KEYS } from "../config/controls";
@@ -6,7 +7,7 @@ import type { MiniGameId } from "../config/minigames";
 import { button, FONT } from "../ui/button";
 import type { InputState } from "./Runner";
 import { RichLabel } from "./icons";
-import { markNoSync, remoteInput } from "../online/session";
+import { markHostUi, markNoSync, remoteInput } from "../online/session";
 
 /** Har bir mini-o'yinga menyudan keladigan sozlama. */
 export type Difficulty = "easy" | "medium" | "hard";
@@ -298,6 +299,8 @@ export function pauseButton(scene: Phaser.Scene, x: number, y: number, onClick: 
   const bars = scene.add.graphics();
   bars.fillStyle(0xffffff).fillRoundedRect(-9, -10, 6, 20, 2).fillRoundedRect(3, -10, 6, 20, 2);
   const c = scene.add.container(x, y, [bg, bars]).setDepth(150);
+  // onlaynda pauzani faqat xona egasi qiladi — mehmonlar ekranida bu tugma ko'rinmaydi
+  markNoSync(c);
   pinToScreen(c);
   bg.setInteractive({ useHandCursor: true }).on("pointerup", onClick);
   return c;
@@ -306,6 +309,7 @@ export function pauseButton(scene: Phaser.Scene, x: number, y: number, onClick: 
 /** Pauza oynasi: davom etish, qayta boshlash, menyu. */
 export function showPause(scene: Phaser.Scene, h: { resume: () => void; restart: () => void; menu: () => void }) {
   const ov = scene.add.container(0, 0).setDepth(320);
+  markHostUi(ov);
   ov.add(scene.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.65).setOrigin(0).setInteractive());
   ov.add(scene.add.rectangle(640, 350, 460, 420, 0x1a1033, 0.97).setStrokeStyle(5, 0x9b5cff));
   ov.add(scene.add.text(640, 200, "PAUZA", { fontFamily: FONT, fontSize: "52px", fontStyle: "900", color: "#ffffff", stroke: "#3d2280", strokeThickness: 8 }).setOrigin(0.5));
@@ -344,16 +348,17 @@ export interface ResultRow {
 /** Natijalar oynasi: o'rinlar, "Qayta" (Enter) va "Menyu" (Esc). */
 export function showResults(scene: Phaser.Scene, rows: ResultRow[], mode: MatchConfig["mode"], onRetry: () => void, onMenu: () => void) {
   const ov = scene.add.container(0, 0).setScrollFactor(0).setDepth(300);
+  markHostUi(ov);
   ov.add(scene.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.6).setOrigin(0));
   ov.add(scene.add.rectangle(640, 340, 620, 470, 0x1a1033, 0.96).setStrokeStyle(5, 0xffc93c));
   const w = rows[0];
-  const title = w.human ? (mode === "duo" ? `P${w.human} G'OLIB!` : "G'ALABA!") : `${w.def.name} YUTDI`;
+  const title = w.human ? (mode === "duo" ? `${humanTag(w.human)} G'OLIB!` : playerNames.length ? `${humanTag(w.human)} YUTDI` : "G'ALABA!") : `${w.def.name} YUTDI`;
   ov.add(scene.add.text(640, 150, title, { fontFamily: FONT, fontSize: "48px", fontStyle: "900", color: "#ffc93c", stroke: "#000000", strokeThickness: 6 }).setOrigin(0.5));
   rows.forEach((r, i) => {
     const y = 230 + i * 56;
     ov.add(scene.add.text(380, y, `${i + 1}`, { fontFamily: FONT, fontSize: "34px", fontStyle: "900", color: i === 0 ? "#ffc93c" : "#ffffff" }).setOrigin(0, 0.5));
     ov.add(scene.add.circle(440, y, 14, r.def.tint).setStrokeStyle(3, 0xffffff));
-    ov.add(scene.add.text(468, y, `${r.def.name}${r.human ? ` · P${r.human}` : " · bot"}`, { fontFamily: FONT, fontSize: "24px", fontStyle: "800", color: "#ffffff" }).setOrigin(0, 0.5));
+    ov.add(scene.add.text(468, y, r.human ? `${humanTag(r.human)} · ${r.def.name}` : `${r.def.name} · bot`, { fontFamily: FONT, fontSize: "24px", fontStyle: "800", color: "#ffffff" }).setOrigin(0, 0.5));
     // natija tafsiloti ikonkalar bilan ({heart}3, {coin}12 ...)
     ov.add(new RichLabel(scene, 900, y, { size: 18, align: "right", weight: "800" }).setColor("#d8d4ff").setText(r.detail));
   });

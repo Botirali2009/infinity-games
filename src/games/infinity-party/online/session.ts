@@ -15,6 +15,8 @@ export interface OnlineSession {
   humans: CharacterId[];
   /** socket id → P raqami (2..4), faqat host uchun */
   slotOf: Record<string, number>;
+  /** o'yinchilar ismi, humans bilan bir xil tartibda */
+  names: string[];
   /** shu qurilmadagi o'yinchining personaji (mehmon joystigi rangi uchun) */
   me: CharacterId;
   /** onlayn o'yindan lobbiga qaytish (sahifa beradi) */
@@ -45,4 +47,14 @@ export const onlineSession = {
 export const noSync = new WeakSet<object>();
 export function markNoSync(o: object) {
   noSync.add(o);
+}
+
+/**
+ * Xona egasi bosadigan oynalar (natija, turnir oralig'i, pauza). Ochiq turganda mehmonlarga
+ * "Xona egasi davom ettiradi" yozuvi chiqadi — ular bu tugmalarni bosa olmaydi.
+ */
+export const hostUi = new Set<object>();
+export function markHostUi(o: { once: (ev: string, fn: () => void) => unknown }) {
+  hostUi.add(o);
+  o.once("destroy", () => hostUi.delete(o));
 }

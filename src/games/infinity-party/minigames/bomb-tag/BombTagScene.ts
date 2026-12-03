@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { humanTag } from "../../core/names";
 import { botSkill } from "../../core/match";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { TopDownPlayer } from "../../core/TopDownPlayer";
@@ -45,7 +46,7 @@ export class BombTagScene extends MatchScene {
     this.seats(4).forEach((seat) => {
       const ang = [Math.PI * 0.75, Math.PI * 0.25, -Math.PI * 0.75, -Math.PI * 0.25][seat.index];
       const x = ISLAND.x + Math.cos(ang) * 170, y = ISLAND.y + Math.sin(ang) * 130;
-      const tag = seat.human ? `P${seat.human}` : seat.def.name;
+      const tag = seat.human ? humanTag(seat.human) : seat.def.name;
       const p = new TopDownPlayer(this, seat.def, x, y, tag, 56);
       p.speed = 235;
       const r: Runner = { seat, p, out: false, outRound: 0, holdMs: 0 };
@@ -114,7 +115,7 @@ export class BombTagScene extends MatchScene {
     r.p.label.setVisible(false);
     const sc = this.add.image(r.p.x, r.p.y, "td-tank-scorch").setDepth(-5).setAlpha(0.8);
     sc.setScale(80 / sc.width);
-    this.banner.setText(`${r.seat.human ? `P${r.seat.human}` : r.seat.def.name} chiqib ketdi`);
+    this.banner.setText(`${r.seat.human ? humanTag(r.seat.human) : r.seat.def.name} chiqib ketdi`);
     this.time.delayedCall(1600, () => !this.ended && this.newRound());
   }
 

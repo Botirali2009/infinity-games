@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { humanTag } from "../../core/names";
 import { botSkill } from "../../core/match";
 import { RichLabel } from "../../core/icons";
 import { MatchScene, type Seat } from "../../core/MatchScene";
@@ -102,7 +103,7 @@ export class LavaRiseScene extends MatchScene {
     this.lavaG = this.add.graphics().setDepth(30);
 
     this.seats(4).forEach((seat, i) => {
-      const tag = seat.human ? `P${seat.human}` : seat.def.name;
+      const tag = seat.human ? humanTag(seat.human) : seat.def.name;
       const r = new Runner(this, seat.def, 420 + i * 140, FLOOR - 41, tag);
       this.physics.add.collider(r.zone, solids);
       const c: Climber = { seat, r, out: false, outAt: 0, finishedAt: null, best: FLOOR };

@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { humanTag } from "../../core/names";
 import { botSkill } from "../../core/match";
 import { RichLabel } from "../../core/icons";
 import { MatchScene, type Seat } from "../../core/MatchScene";
@@ -90,7 +91,7 @@ export class ChickenCatchScene extends MatchScene {
         .setAlpha(0.85);
       // boshlanish: arena ichida, o'z kirish joyi yonida
       const start = { x: C.x + Math.cos(ga) * (R - 90), y: C.y + Math.sin(ga) * (R - 90) };
-      const tag = seat.human ? `P${seat.human}` : seat.def.name;
+      const tag = seat.human ? humanTag(seat.human) : seat.def.name;
       const p = new TopDownPlayer(this, seat.def, start.x, start.y, tag, 54);
       p.facing = ga + Math.PI;
       this.physics.add.collider(p.zone, this.walls);

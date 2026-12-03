@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { humanTag } from "../../core/names";
 import { botSkill } from "../../core/match";
 import { RichLabel } from "../../core/icons";
 import { MatchScene, type Seat } from "../../core/MatchScene";
@@ -54,7 +55,7 @@ export class LaserTrapScene extends MatchScene {
 
     this.seats(4).forEach((seat) => {
       const a = [Math.PI * 0.75, Math.PI * 0.25, -Math.PI * 0.75, -Math.PI * 0.25][seat.index];
-      const tag = seat.human ? `P${seat.human}` : seat.def.name;
+      const tag = seat.human ? humanTag(seat.human) : seat.def.name;
       const p = new TopDownPlayer(this, seat.def, ISLAND.x + Math.cos(a) * 150, ISLAND.y + Math.sin(a) * 120, tag, 50);
       p.speed = 235;
       const hx = [110, 1170, 110, 1170][seat.index], hy = [690, 690, 30, 30][seat.index];
@@ -76,7 +77,7 @@ export class LaserTrapScene extends MatchScene {
   }
 
   private refresh(d: Dodger) {
-    const name = d.seat.human ? `P${d.seat.human}` : d.seat.def.name;
+    const name = d.seat.human ? humanTag(d.seat.human) : d.seat.def.name;
     d.hud.setText(`${name}  {heart}${Math.max(0, d.lives)}`).setColor(d.seat.def.color).setAlpha(d.out ? 0.45 : 1);
   }
 

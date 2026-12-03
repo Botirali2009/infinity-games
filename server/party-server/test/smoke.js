@@ -11,8 +11,7 @@ const fail = (m) => {
 };
 const emit = (s, ev, p) => new Promise((res) => s.emit(ev, p, res));
 const once = (s, ev) => new Promise((res) => s.once(ev, res));
-const client = (name, uid) => {
-  const token = randomBytes(24).toString("hex");
+const client = (name, uid, token = randomBytes(24).toString("hex")) => {
   const s = io(URL, { transports: ["websocket"], extraHeaders: { origin: ORIGIN }, auth: { uid, token, name } });
   s.on("connect_error", (e) => fail(`ulanib bo'lmadi: ${e.message}`));
   return s;
@@ -65,12 +64,23 @@ b.emit("input", { seq: 1, x: 1, y: 0, a: true });
 const inp = await gotInput;
 if (inp.x !== 1 || !inp.a) fail("input yetib bormadi");
 
+// mehmon interneti uzilib qaytsa: o'sha joyiga qaytadi, ega yangi id ni oladi
+const cAuth = c.auth;
+const swap = once(a, "match:swap");
+c.disconnect();
+await new Promise((r) => setTimeout(r, 200));
+const c2 = client("Sami", sc.uid, cAuth.token);
+const s2 = await once(c2, "session");
+if (!s2.rejoin || s2.rejoin.state.players.length !== 3 || !s2.rejoin.match) fail("qayta ulanish ishlamadi");
+const sw = await swap;
+if (sw.to !== c2.id) fail("ega yangi id ni olmadi");
+
 // ega chiqib ketsa: o'yin to'xtaydi, B yangi ega bo'ladi
 const aborted = once(b, "match:aborted");
 const state = new Promise((res) => b.on("room:state", (s) => s.hostId === b.id && res(s)));
-a.disconnect();
+a.emit("room:leave");
 await aborted;
 const st = await state;
 if (st.phase !== "lobby" || st.players.length !== 2) fail("ega almashmadi");
-console.log(`OK · do'stlik, taklif, xona ${created.state.code}, start, input, ega almashishi`);
+console.log(`OK · do'stlik, taklif, xona ${created.state.code}, start, input, qayta ulanish, ega almashishi`);
 process.exit(0);

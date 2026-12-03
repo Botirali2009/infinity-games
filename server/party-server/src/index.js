@@ -174,10 +174,18 @@ function leave(socket, reason = "left") {
   if (!code) return;
   socket.data.room = null;
   socket.leave(code);
+  removePlayer(code, socket.id, socket.data.uid, reason);
+}
+
+/** O'yin paytida internet uzilsa o'yinchi shuncha vaqt xonada "uzilgan" holatda turadi va qayta ulanib davom etadi */
+const GRACE_MS = 30_000;
+
+function removePlayer(code, id, uid, reason = "left") {
   const room = rooms.get(code);
-  if (!room) return;
-  room.players.delete(socket.id);
-  pushPresence(socket.data.uid);
+  if (!room || !room.players.has(id)) return;
+  room.players.delete(id);
+  pushPresence(uid);
+  const socket = { id };
   if (room.players.size === 0) {
     rooms.delete(code);
     return;
@@ -189,6 +197,7 @@ function leave(socket, reason = "left") {
     room.hostId = next.id;
     if (room.phase === "playing") {
       room.phase = "lobby";
+      room.match = null;
       io.to(code).emit("match:aborted", { reason: "host-left" });
     }
     for (const p of room.players.values()) p.ready = false;
@@ -238,7 +247,29 @@ io.on("connection", (socket) => {
   const wasOnline = online.has(uid);
   if (!online.has(uid)) online.set(uid, new Set());
   online.get(uid).add(socket.id);
-  socket.emit("session", { uid, name: users[uid].name, ...friendsPayload(uid) });
+  // o'yin paytida uzilgan bo'lsa — o'sha joyiga qaytaramiz
+  let rejoin = null;
+  for (const room of rooms.values()) {
+    // away — server uzilishni sezgan; auth.rejoin — mijoz o'zi uzilganini biladi, server esa hali eski ulanishni tirik deb o'ylaydi
+    const old = [...room.players.values()].find((p) => p.uid === uid && (p.away || (auth.rejoin === true && room.phase === "playing")));
+    if (!old) continue;
+    const oldSock = io.sockets.sockets.get(old.id);
+    if (oldSock) {
+      oldSock.data.room = null;
+      oldSock.leave(room.code);
+      oldSock.disconnect(true);
+    }
+    room.players.delete(old.id);
+    room.players.set(socket.id, { ...old, id: socket.id, away: false });
+    if (room.hostId === old.id) room.hostId = socket.id;
+    else if (room.phase === "playing") io.to(room.hostId).emit("match:swap", { from: old.id, to: socket.id });
+    socket.join(room.code);
+    socket.data.room = room.code;
+    rejoin = { you: socket.id, state: publicState(room), match: room.phase === "playing" ? room.match : null };
+    setImmediate(() => broadcast(room));
+    break;
+  }
+  socket.emit("session", { uid, name: users[uid].name, ...friendsPayload(uid), rejoin });
   if (!wasOnline) pushPresence(uid);
 
   // oddiy cheklov: soniyasiga 90 tadan ortiq xabar tashlab yuboriladi
@@ -453,7 +484,8 @@ io.on("connection", (socket) => {
     if (room.tour?.mode === "manual" && room.tour.games.length !== room.tour.size) return ack(cb, { ok: false, error: "TOUR_PICK" });
     room.phase = "playing";
     const seed = randomInt(1, 2 ** 31);
-    io.to(room.code).emit("match:start", { seed, game: room.game, difficulty: room.difficulty, tour: room.tour, state: publicState(room) });
+    room.match = { seed, game: room.game, difficulty: room.difficulty, tour: room.tour };
+    io.to(room.code).emit("match:start", { ...room.match, state: publicState(room) });
     broadcast(room);
     ack(cb, { ok: true });
   });
@@ -484,14 +516,18 @@ io.on("connection", (socket) => {
   socket.on("guest", (p) => {
     const room = roomOf();
     if (!room || socket.id === room.hostId || !allow()) return;
-    if (p?.type !== "key" && p?.type !== "tex") return;
-    io.to(room.hostId).emit("guest", { from: socket.id, type: p.type, key: typeof p.key === "string" ? p.key.slice(0, 80) : undefined });
+    if (p?.type !== "key" && p?.type !== "tex" && p?.type !== "load") return;
+    const pct = Number.isFinite(p.p) ? Math.max(0, Math.min(100, Math.round(p.p))) : undefined;
+    io.to(room.hostId).emit("guest", { from: socket.id, type: p.type, key: typeof p.key === "string" ? p.key.slice(0, 80) : undefined, p: pct });
   });
 
   socket.on("host:end", () => {
     const room = roomOf();
     if (!room || room.hostId !== socket.id) return;
     room.phase = "lobby";
+    room.match = null;
+    // o'yin tugadi: uzilib qaytmagan o'yinchilar endi kutilmaydi
+    for (const pl of [...room.players.values()]) if (pl.away) removePlayer(room.code, pl.id, pl.uid);
     for (const pl of room.players.values()) pl.ready = false;
     broadcast(room);
   });
@@ -499,7 +535,19 @@ io.on("connection", (socket) => {
   socket.on("disconnect", () => {
     clearInterval(refill);
     clearInterval(refillInv);
-    leave(socket);
+    const room = roomOf();
+    const pl = room?.players.get(socket.id);
+    if (room && pl && room.phase === "playing") {
+      // o'yin ketyapti: darhol chiqarmaymiz, qayta ulanishini kutamiz
+      pl.away = true;
+      const code = room.code;
+      setTimeout(() => {
+        const r = rooms.get(code);
+        const still = r?.players.get(socket.id);
+        if (still?.away) removePlayer(code, socket.id, uid);
+      }, GRACE_MS);
+      broadcast(room);
+    } else leave(socket);
     const set = online.get(uid);
     set?.delete(socket.id);
     if (set && !set.size) {

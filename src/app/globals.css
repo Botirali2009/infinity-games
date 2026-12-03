@@ -725,3 +725,16 @@ body.still .ol-hero-img{animation:none}
   .ol-otp input{font-size:22px}
   .ol-notices{bottom:150px}
 }
+
+/* onlayn o'yin: internet holati va "Siz" belgisi */
+.net-badge{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;padding:10px 18px;border-radius:999px;font:900 17px var(--display);text-transform:uppercase;letter-spacing:.02em;box-shadow:0 10px 26px rgba(0,0,0,.45);border:3px solid #1a1033;pointer-events:none;max-width:calc(100% - 24px)}
+.net-badge svg{width:24px;height:24px;flex:none}
+.net-badge.slow{background:#ffc93c;color:#1a1033;animation:netPulse 1.2s ease-in-out infinite}
+.net-badge.lost{background:#f04452;color:#fff}
+@keyframes netPulse{50%{transform:translateX(-50%) scale(1.04)}}
+.op-me{display:flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:999px;border:2px solid;background:rgba(0,0,0,.25);margin-left:6px}
+.op-me img{width:38px;height:38px;object-fit:contain}
+.op-me span{display:grid;line-height:1.1}
+.op-me small{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase}
+.op-me b{font:900 16px var(--display);text-transform:uppercase}
+@media (max-width:640px){.op-me span{display:none}.op-me{padding:4px}}

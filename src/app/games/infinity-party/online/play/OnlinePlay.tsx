@@ -3,24 +3,29 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui";
+import { CHARACTERS } from "@/games/infinity-party/config/characters";
 import { net, useNet } from "@/games/infinity-party/online/net";
 import { onlineSession } from "@/games/infinity-party/online/session";
+import type { NetHealth } from "@/games/infinity-party/online/sync";
 
 const LOBBY = "/games/infinity-party/online";
+const CHAR_COLOR = Object.fromEntries(CHARACTERS.map((c) => [c.id, c.color])) as Record<string, string>;
 
 /**
  * Onlayn o'yin sahifasi. Xona egasining qurilmasida o'yin hisoblanadi va ekrani boshqalarga uzatiladi;
  * mehmonlar o'z joystigi yoki klaviaturasi bilan boshqaradi. O'yin tugasa yoki egasi chiqsa — lobbiga qaytadi.
  */
 export default function OnlinePlay() {
-  const { room, you, match } = useNet();
+  const { room, you, match, status } = useNet();
   const router = useRouter();
   const stage = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [portrait, setPortrait] = useState(false);
   const [isFs, setIsFs] = useState(false);
+  const [health, setHealth] = useState<NetHealth>({ level: "ok", who: [] });
   const isHost = !!room && room.hostId === you;
+  const meP = room?.players.find((p) => p.id === you);
   // o'yin boshlangan paytdagi holat: seans o'yin davomida o'zgarmaydi
   const started = useRef(false);
 
@@ -34,8 +39,10 @@ export default function OnlinePlay() {
 
   // xona yoki o'yin yo'q bo'lsa (sahifa yangilandi, egasi to'xtatdi) — lobbiga
   useEffect(() => {
+    // internet uzilgan paytda chiqarib yubormaymiz: qayta ulanishni kutamiz
+    if (status === "offline" || status === "connecting") return;
     if (!room || !you || (!match && room.phase !== "playing")) router.replace(LOBBY);
-  }, [room, you, match, router]);
+  }, [room, you, match, status, router]);
 
   useEffect(() => {
     if (started.current || !room || !you || !match || !host.current) return;
@@ -49,6 +56,7 @@ export default function OnlinePlay() {
       difficulty: match.difficulty,
       tour: match.tour,
       humans: ordered.map((p) => p.character),
+      names: ordered.map((p) => p.name),
       slotOf,
       me: room.players.find((p) => p.id === you)?.character ?? ordered[0].character,
       exit: () => exitRef.current(),
@@ -59,6 +67,17 @@ export default function OnlinePlay() {
       if (cancelled || !host.current) return;
       destroy = mount(host.current);
       setReady(true);
+      import("@/games/infinity-party/online/sync").then(({ netHealth }) => {
+        const id = window.setInterval(() => {
+          const h = netHealth();
+          setHealth((o) => (o.level === h.level && o.who.join() === h.who.join() ? o : h));
+        }, 500);
+        const prev = destroy;
+        destroy = () => {
+          window.clearInterval(id);
+          prev?.();
+        };
+      });
     });
     return () => {
       cancelled = true;
@@ -105,6 +124,16 @@ export default function OnlinePlay() {
               {room ? `Xona ${room.code} · ${room.players.length} o'yinchi` : ""}
             </div>
           </div>
+          {meP && (
+            <div className="op-me" style={{ borderColor: CHAR_COLOR[meP.character] }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/party/lobby/${meP.character}.png`} alt="" />
+              <span>
+                <small>Siz</small>
+                <b style={{ color: CHAR_COLOR[meP.character] }}>{meP.name}</b>
+              </span>
+            </div>
+          )}
         </div>
         <div className="row">
           <button className="btn pri" onClick={fullscreen}><Icon name="expand" /> To&apos;liq ekran</button>
@@ -112,6 +141,20 @@ export default function OnlinePlay() {
       </div>
       <div className="stage-w party-stage" ref={stage}>
         <div ref={host} className="party-host" />
+        {ready && (status === "offline" || health.level !== "ok") && (
+          <div className={`net-badge ${status === "offline" || health.level === "lost" ? "lost" : "slow"}`} role="status">
+            <Icon name="wifi" />
+            <span>
+              {status === "offline"
+                ? "Internet yo'q: serverga ulanib bo'lmayapti"
+                : isHost
+                  ? `Internet sekin: ${health.who.join(", ")}`
+                  : health.level === "lost"
+                    ? "Aloqa uzildi: xona egasidan ma'lumot kelmayapti"
+                    : "Internet sekin"}
+            </span>
+          </div>
+        )}
         {!ready && (
           <div className="slot">
             <div className="spin" />
