@@ -1,9 +1,9 @@
 import * as Phaser from "phaser";
-import { recordMatch } from "../../core/record";
+import { endMatch } from "../../core/finish";
 import { humanTag, setLocalNames } from "../../core/names";
 import { onlineSession } from "../../online/session";
 import { CHARACTERS, getCharacter, type CharacterId } from "../../config/characters";
-import { countdown, HumanInput, pauseButton, showPause, showResults, type MatchConfig, botSkill } from "../../core/match";
+import { countdown, HumanInput, pauseButton, showPause, type MatchConfig, botSkill } from "../../core/match";
 import { Runner, type InputState } from "../../core/Runner";
 import { RIG_METRICS } from "../../config/rig.generated";
 import { FONT } from "../../ui/button";
@@ -296,14 +296,8 @@ export class BounceArenaScene extends Phaser.Scene {
     const order = [...this.players].sort((a, b) => b.score - a.score);
     order.forEach((p, i) => p.runner.celebrate(i === 0 || p.score === order[0].score));
     const rows = order.map((p) => ({ def: p.runner.def, human: p.human, detail: `{coin}${p.score}` }));
-    recordMatch(this.cfg, rows, this.bornAt);
-    showResults(
-      this,
-      rows,
-      this.cfg.mode,
-      () => this.scene.restart(this.cfg),
-      () => this.toMenu(),
-    );
+    // turnirda keyingi o'yinga o'tadi, oddiy o'yinda natijalar oynasi
+    endMatch(this, this.cfg, rows, this.bornAt, () => this.toMenu());
   }
 
   // ---------- pauza ----------

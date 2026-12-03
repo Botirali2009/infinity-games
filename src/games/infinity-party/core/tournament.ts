@@ -4,7 +4,7 @@ import { markHostUi } from "../online/session";
 import { CHARACTERS, type CharacterId } from "../config/characters";
 import { MINI_GAMES, getMiniGame, type MiniGameId } from "../config/minigames";
 import { button, FONT } from "../ui/button";
-import { pinToScreen, SCENE_OF, type ResultRow } from "./match";
+import { pinToScreen, rowPlace, SCENE_OF, winnerTitle, type ResultRow } from "./match";
 
 /**
  * TURNIR: 3, 5 yoki 7 ta mini-o'yin ketma-ket. Har o'yindagi o'rin uchun ochko: 1-o'rin 4, 2-o'rin 3, 3-o'rin 2, 4-o'rin 1.
@@ -40,13 +40,16 @@ export function newTour(games: MiniGameId[], size: TourSize, mode: Tour["mode"])
 }
 
 /** O'yin natijasini turnirga qo'shadi (yangi obyekt qaytaradi). */
+/** O'rin uchun ochko; jamoa o'yinida qatorning o'z ochkosi */
+export const rowPts = (r: ResultRow, i: number) => r.pts ?? PLACE_POINTS[rowPlace(r, i) - 1] ?? 0;
+
 export function addResult(t: Tour, rows: ResultRow[]): Tour {
   const points = { ...t.points };
   const wins = { ...t.wins };
   rows.forEach((r, i) => {
-    points[r.def.id] = (points[r.def.id] ?? 0) + (PLACE_POINTS[i] ?? 0);
+    points[r.def.id] = (points[r.def.id] ?? 0) + rowPts(r, i);
+    if (rowPlace(r, i) === 1) wins[r.def.id] = (wins[r.def.id] ?? 0) + 1;
   });
-  if (rows[0]) wins[rows[0].def.id] = (wins[rows[0].def.id] ?? 0) + 1;
   return { ...t, points, wins, index: t.index + 1, history: [...t.history, { game: t.games[t.index], order: rows.map((r) => r.def.id) }] };
 }
 
@@ -69,22 +72,22 @@ export function showTourStep(scene: Phaser.Scene, rows: ResultRow[], before: Tou
   const n = before.index + 1;
   const total = before.games.length;
   ov.add(scene.add.text(640, 104, `TURNIR · ${n}/${total}`, { fontFamily: FONT, fontSize: "20px", fontStyle: "900", color: "#b9b3e6" }).setOrigin(0.5));
-  const w = rows[0];
   /** inson: "ISM · PERSONAJ", bot: "PERSONAJ · bot" */
   const who = (id: CharacterId, name: string) => {
     const k = humans.indexOf(id);
     return k >= 0 ? `${humanTag(k + 1)} · ${name}` : `${name} · bot`;
   };
-  ov.add(scene.add.text(640, 146, `${getMiniGame(before.games[before.index]).title}: ${w.human ? humanTag(w.human) : w.def.name} YUTDI`, { fontFamily: FONT, fontSize: "34px", fontStyle: "900", color: "#ffc93c", stroke: "#000000", strokeThickness: 5 }).setOrigin(0.5));
+  ov.add(scene.add.text(640, 146, `${getMiniGame(before.games[before.index]).title}: ${winnerTitle(rows, "solo")}`, { fontFamily: FONT, fontSize: "34px", fontStyle: "900", color: "#ffc93c", stroke: "#000000", strokeThickness: 5 }).setOrigin(0.5));
 
   // chap: shu o'yin o'rinlari
   ov.add(scene.add.text(260, 200, "SHU O'YIN", { fontFamily: FONT, fontSize: "16px", fontStyle: "900", color: "#8f88c0" }).setOrigin(0, 0.5));
   rows.forEach((r, i) => {
     const y = 240 + i * 50;
-    ov.add(scene.add.text(260, y, `${i + 1}`, { fontFamily: FONT, fontSize: "26px", fontStyle: "900", color: i === 0 ? "#ffc93c" : "#ffffff" }).setOrigin(0, 0.5));
+    const pl = rowPlace(r, i);
+    ov.add(scene.add.text(260, y, `${pl}`, { fontFamily: FONT, fontSize: "26px", fontStyle: "900", color: pl === 1 ? "#ffc93c" : "#ffffff" }).setOrigin(0, 0.5));
     ov.add(scene.add.circle(306, y, 12, r.def.tint).setStrokeStyle(3, 0xffffff));
     ov.add(scene.add.text(328, y, who(r.def.id, r.def.name), { fontFamily: FONT, fontSize: "20px", fontStyle: "800", color: "#ffffff" }).setOrigin(0, 0.5));
-    ov.add(scene.add.text(600, y, `+${PLACE_POINTS[i] ?? 0}`, { fontFamily: FONT, fontSize: "22px", fontStyle: "900", color: "#3fe07f" }).setOrigin(1, 0.5));
+    ov.add(scene.add.text(600, y, `+${rowPts(r, i)}`, { fontFamily: FONT, fontSize: "22px", fontStyle: "900", color: "#3fe07f" }).setOrigin(1, 0.5));
   });
 
   // o'ng: umumiy jadval (ochko oshib boradi)

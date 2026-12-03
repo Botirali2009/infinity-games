@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import { humanTag } from "../../core/names";
-import { botSkill } from "../../core/match";
+import { botSkill, teamRows } from "../../core/match";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { Runner, type InputState } from "../../core/Runner";
 import { FONT } from "../../ui/button";
@@ -109,6 +109,8 @@ export class BasketballScene extends MatchScene {
       const home = team === 0 ? (seat.index < 2 ? 470 : 300) : seat.index < 2 ? 810 : 980;
       const r = new Runner(this, seat.def, home, GROUND - 41, seat.human ? humanTag(seat.human) : seat.def.name);
       r.facing = team === 0 ? 1 : -1;
+      // maydon chetidan chiqib ketmasin
+      r.body.setCollideWorldBounds(true);
       this.physics.add.collider(r.zone, solids);
       const pl: Player = { seat, r, team, home, wasGrounded: true, shootAt: 0, points: 0 };
       if (!seat.human) pl.bot = { skill: botSkill(this.cfg, seat.index), jumpUntil: 0, spot: 0 };
@@ -311,7 +313,9 @@ export class BasketballScene extends MatchScene {
     const [a, b] = this.score;
     const win = a === b ? -1 : a > b ? 0 : 1;
     this.players.forEach((p) => p.r.celebrate(p.team === win));
-    const order = [...this.players].sort((x, y) => (x.team === win ? -1 : 0) - (y.team === win ? -1 : 0) || y.points - x.points);
-    this.finish(order.map((p) => ({ def: p.seat.def, human: p.seat.human, detail: `${this.score[p.team]} : ${this.score[1 - p.team]}  {medal}${p.points}` })));
+    // jamoa o'yini: g'olib jamoaga teng ochko, yutqazganga 0; har kimning to'plari ko'rinadi
+    this.finish(
+      teamRows(this.players, (p) => p.team as 0 | 1, [a, b], (p) => ({ def: p.seat.def, human: p.seat.human, detail: `${this.score[p.team]} : ${this.score[1 - p.team]}  {medal}${p.points}` }), (x, y) => y.points - x.points),
+    );
   }
 }

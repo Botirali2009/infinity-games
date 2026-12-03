@@ -1,9 +1,9 @@
 import * as Phaser from "phaser";
-import { recordMatch } from "../../core/record";
+import { endMatch } from "../../core/finish";
 import { humanTag, setLocalNames } from "../../core/names";
 import { onlineSession } from "../../online/session";
 import { CHARACTERS, getCharacter, type CharacterId } from "../../config/characters";
-import { countdown, HumanInput, pauseButton, showPause, showResults, type MatchConfig, botSkill } from "../../core/match";
+import { countdown, HumanInput, pauseButton, showPause, type MatchConfig, botSkill } from "../../core/match";
 import { Runner } from "../../core/Runner";
 import { FONT } from "../../ui/button";
 import { Bot, type BotWorld, type Surface } from "./bot";
@@ -235,6 +235,39 @@ export class CrazyRunScene extends Phaser.Scene {
 
     this.camTarget = this.add.zone(LEVEL.start.x, 360, 1, 1);
     this.cameras.main.startFollow(this.camTarget, false, 0.12, 0.12, -180, 0);
+    this.split = undefined;
+    const hs = this.entrants.filter((e) => e.human);
+    if (hs.length === 2 && !this.cfg.online) this.setupSplit(hs[0].runner, hs[1].runner);
+  }
+
+  /**
+   * 2 kishi: ekran ikkiga bo'linadi, har yarmi o'z o'yinchisini ko'rsatadi (har kimning o'z checkpointi).
+   * HUD va oynalar alohida (to'liq ekran) kamerada chiziladi.
+   */
+  private split?: { cams: Phaser.Cameras.Scene2D.Camera[]; ui: Phaser.Cameras.Scene2D.Camera };
+
+  private setupSplit(a: Runner, b: Runner) {
+    const main = this.cameras.main;
+    main.stopFollow();
+    main.setViewport(0, 0, 638, 720);
+    main.startFollow(a.zone, false, 0.12, 0.12, -110, 0);
+    const second = this.cameras.add(642, 0, 638, 720).setBounds(0, 0, LEVEL.width, WORLD_HEIGHT);
+    second.startFollow(b.zone, false, 0.12, 0.12, -110, 0);
+    const ui = this.cameras.add(0, 0, 1280, 720);
+    this.split = { cams: [main, second], ui };
+    this.add.rectangle(640, 360, 4, 720, 0x1a1033).setScrollFactor(0).setDepth(99);
+    // har kadrdan oldin: ekranga qotgan narsalar (HUD, oynalar, joystik) — faqat UI kamerada, qolgani — o'yin kameralarida
+    const classify = () => {
+      const sp = this.split;
+      if (!sp) return;
+      const worldMask = sp.cams[0].id | sp.cams[1].id;
+      for (const o of this.children.list) {
+        const g = o as Phaser.GameObjects.GameObject & { scrollFactorX?: number; cameraFilter: number };
+        g.cameraFilter = g.scrollFactorX === 0 ? worldMask : sp.ui.id;
+      }
+    };
+    this.events.on(Phaser.Scenes.Events.PRE_RENDER, classify);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.PRE_RENDER, classify));
   }
 
   private surfaces(): Surface[] {
@@ -362,6 +395,7 @@ export class CrazyRunScene extends Phaser.Scene {
   }
 
   private updateCamera() {
+    if (this.split) return;
     const humans = this.entrants.filter((e) => e.human);
     const xs = humans.map((h) => h.runner.body.center.x);
     const target = humans.length > 1 ? (Math.min(...xs) + Math.max(...xs)) / 2 : xs[0];
@@ -409,14 +443,8 @@ export class CrazyRunScene extends Phaser.Scene {
     const order = this.standings();
     order.forEach((e, i) => e.runner.celebrate(i === 0));
     const rows = order.map((e) => ({ def: e.runner.def, human: e.human, detail: e.runner.finishTime !== null ? `{clock}${(e.runner.finishTime / 1000).toFixed(2)}` : "—" }));
-    recordMatch(this.cfg, rows, this.bornAt);
-    showResults(
-      this,
-      rows,
-      this.cfg.mode,
-      () => this.scene.restart(this.cfg),
-      () => this.toMenu(),
-    );
+    // turnirda keyingi o'yinga o'tadi, oddiy o'yinda natijalar oynasi
+    endMatch(this, this.cfg, rows, this.bornAt, () => this.toMenu());
   }
 
   // ---------- pauza ----------

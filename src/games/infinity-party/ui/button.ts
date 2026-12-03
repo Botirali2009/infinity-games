@@ -21,7 +21,8 @@ export function button(
   const lip = scene.add.rectangle(0, h / 2 - 4, w - 8, 6, dark).setOrigin(0.5);
   const txt = scene.add
     .text(0, opts.hint ? -6 : -2, label, { fontFamily: FONT, fontSize: "24px", fontStyle: "900", color: color === 0xffc93c ? "#1a1033" : "#ffffff" })
-    .setOrigin(0.5);
+    .setOrigin(0.5)
+    .setName("label");
   c.add([shadow, bg, lip, txt]);
   if (opts.hint) {
     c.add(scene.add.text(0, 18, opts.hint, { fontFamily: FONT, fontSize: "13px", fontStyle: "700", color: color === 0xffc93c ? "#5a4720" : "#d8dcff" }).setOrigin(0.5));

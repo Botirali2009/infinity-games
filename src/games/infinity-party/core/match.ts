@@ -343,6 +343,35 @@ export interface ResultRow {
   def: CharacterDef;
   human: number;
   detail: string;
+  /** teng o'rin (jamoa o'yinlari): bir jamoadagilar bir xil o'rinda */
+  place?: number;
+  /** turnir ochkosi (jamoa o'yinlarida: g'oliblarga teng, yutqazganlarga 0) */
+  pts?: number;
+}
+
+export const rowPlace = (r: ResultRow, i: number) => r.place ?? i + 1;
+
+/**
+ * Jamoa o'yini natijasi (futbol, basketbol, xokkey): g'olib jamoa a'zolari 1-o'rin va 4 ochko,
+ * yutqazgan jamoa 2-o'rin va 0 ochko; durangda hammaga 2 ochko.
+ */
+export function teamRows<T>(players: T[], teamOf: (p: T) => 0 | 1, score: [number, number], row: (p: T) => Omit<ResultRow, "place" | "pts">, extra?: (a: T, b: T) => number): ResultRow[] {
+  const win = score[0] === score[1] ? -1 : score[0] > score[1] ? 0 : 1;
+  const sorted = [...players].sort((a, b) => (teamOf(a) === win ? -1 : 0) - (teamOf(b) === win ? -1 : 0) || (extra ? extra(a, b) : 0));
+  return sorted.map((p) => {
+    const won = win === -1 || teamOf(p) === win;
+    return { ...row(p), place: won ? 1 : 2, pts: win === -1 ? 2 : won ? 4 : 0 };
+  });
+}
+
+/** Natija sarlavhasi: g'olib(lar) ismi, durang */
+export function winnerTitle(rows: ResultRow[], mode: MatchConfig["mode"]) {
+  const tops = rows.filter((r, i) => rowPlace(r, i) === 1);
+  if (tops.length === rows.length && rows.length > 1 && rows[0].place !== undefined) return "DURANG";
+  const nm = (r: ResultRow) => (r.human ? humanTag(r.human) : r.def.name);
+  if (tops.length > 1) return `${tops.map(nm).join(" VA ")} YUTDI`;
+  const w = rows[0];
+  return w.human ? (mode === "duo" ? `${humanTag(w.human)} G'OLIB!` : playerNames.length ? `${humanTag(w.human)} YUTDI` : "G'ALABA!") : `${w.def.name} YUTDI`;
 }
 
 /** Natijalar oynasi: o'rinlar, "Qayta" (Enter) va "Menyu" (Esc). */
@@ -351,12 +380,12 @@ export function showResults(scene: Phaser.Scene, rows: ResultRow[], mode: MatchC
   markHostUi(ov);
   ov.add(scene.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.6).setOrigin(0));
   ov.add(scene.add.rectangle(640, 340, 620, 470, 0x1a1033, 0.96).setStrokeStyle(5, 0xffc93c));
-  const w = rows[0];
-  const title = w.human ? (mode === "duo" ? `${humanTag(w.human)} G'OLIB!` : playerNames.length ? `${humanTag(w.human)} YUTDI` : "G'ALABA!") : `${w.def.name} YUTDI`;
+  const title = winnerTitle(rows, mode);
   ov.add(scene.add.text(640, 150, title, { fontFamily: FONT, fontSize: "48px", fontStyle: "900", color: "#ffc93c", stroke: "#000000", strokeThickness: 6 }).setOrigin(0.5));
   rows.forEach((r, i) => {
     const y = 230 + i * 56;
-    ov.add(scene.add.text(380, y, `${i + 1}`, { fontFamily: FONT, fontSize: "34px", fontStyle: "900", color: i === 0 ? "#ffc93c" : "#ffffff" }).setOrigin(0, 0.5));
+    const pl = rowPlace(r, i);
+    ov.add(scene.add.text(380, y, `${pl}`, { fontFamily: FONT, fontSize: "34px", fontStyle: "900", color: pl === 1 ? "#ffc93c" : "#ffffff" }).setOrigin(0, 0.5));
     ov.add(scene.add.circle(440, y, 14, r.def.tint).setStrokeStyle(3, 0xffffff));
     ov.add(scene.add.text(468, y, r.human ? `${humanTag(r.human)} · ${r.def.name}` : `${r.def.name} · bot`, { fontFamily: FONT, fontSize: "24px", fontStyle: "800", color: "#ffffff" }).setOrigin(0, 0.5));
     // natija tafsiloti ikonkalar bilan ({heart}3, {coin}12 ...)

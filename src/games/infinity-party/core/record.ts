@@ -1,6 +1,6 @@
 import { track } from "@/lib/stats";
 import { stream } from "../online/net";
-import type { MatchConfig, ResultRow } from "./match";
+import { rowPlace, type MatchConfig, type ResultRow } from "./match";
 import { playerNames } from "./names";
 import { recordLocal, recordTour } from "./stats";
 import type { CharacterId } from "../config/characters";
@@ -10,7 +10,7 @@ import type { CharacterId } from "../config/characters";
  * Onlaynda o'yin xona egasida hisoblanadi — u natijani mehmonlarga ham yuboradi, ular o'z statistikasiga yozadi.
  */
 export function recordMatch(cfg: MatchConfig, rows: ResultRow[], startedAt: number) {
-  const list = rows.map((r) => ({ c: r.def.id, h: r.human, n: r.human && playerNames[r.human - 1] ? playerNames[r.human - 1] : undefined }));
+  const list = rows.map((r, i) => ({ c: r.def.id, h: r.human, n: r.human && playerNames[r.human - 1] ? playerNames[r.human - 1] : undefined, p: r.place !== undefined ? rowPlace(r, i) : undefined }));
   recordLocal(cfg.game, list, { meSlot: 1, online: !!cfg.online, tour: !!cfg.tour });
   if (cfg.online) stream.event({ type: "result", game: cfg.game, rows: list, tour: !!cfg.tour });
   track({
