@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { botSkill } from "../../core/match";
+import { botSkill, teamRows } from "../../core/match";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { TopDownPlayer } from "../../core/TopDownPlayer";
 import { FONT } from "../../ui/button";
@@ -309,15 +309,12 @@ export class AirHockeyScene extends MatchScene {
   private end() {
     if (this.ended) return;
     this.ms.forEach((m) => (m.p.frozen = true));
-    const win: 0 | 1 = this.score[0] >= this.score[1] ? 0 : 1;
-    const order = [...this.ms].sort((a, b) => (a.team !== b.team ? (a.team === win ? -1 : 1) : a.seat.human ? -1 : b.seat.human ? 1 : b.goals - a.goals));
-    const sc = `${this.score[0]}:${this.score[1]}`;
     this.finish(
-      order.map((m) => ({
+      teamRows(this.ms, (m) => m.team, [this.score[0], this.score[1]], (m) => ({
         def: m.seat.def,
         human: m.seat.human,
-        detail: `${sc}${m.goals ? `  {hit}${m.goals}` : ""}`,
-      })),
+        detail: `${this.score[m.team]}:${this.score[1 - m.team]}${m.goals ? `  {hit}${m.goals}` : ""}`,
+      }), (x, y) => y.goals - x.goals),
     );
   }
 }

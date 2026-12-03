@@ -85,10 +85,25 @@ export function FavButton({ id, className = "fav" }: { id: string; className?: s
   );
 }
 
+/** Infinity Party dvigatelini oldindan yuklab qo'yish: kartochkaga sichqoncha borganda yoki bosilganda */
+let partyPrefetched = false;
+function prefetchParty() {
+  if (partyPrefetched) return;
+  partyPrefetched = true;
+  void import("@/games/infinity-party/core/createGame").catch(() => (partyPrefetched = false));
+}
+
 export function GameCard({ game }: { game: Game }) {
   const two = game.modes.includes("2P Local");
   return (
-    <Link href={`/games/${game.id}`} className={`card card-link ${game.soon ? "is-soon" : ""}`} style={{ ["--glow" as string]: game.colors[1] }} aria-label={game.title}>
+    <Link
+      href={`/games/${game.id}`}
+      className={`card card-link ${game.soon ? "is-soon" : ""}`}
+      style={{ ["--glow" as string]: game.colors[1] }}
+      aria-label={game.title}
+      onPointerEnter={game.id === "infinity-party" ? prefetchParty : undefined}
+      onTouchStart={game.id === "infinity-party" ? prefetchParty : undefined}
+    >
       <Cover game={game} />
       <div className="shade" />
       <div className="top-r">

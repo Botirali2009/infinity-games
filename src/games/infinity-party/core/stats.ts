@@ -182,6 +182,8 @@ export interface MatchRow {
   h: number;
   /** onlayn ism */
   n?: string;
+  /** teng o'rin (jamoa o'yinlari) */
+  p?: number;
 }
 
 /** Bitta mini-o'yin natijasi. rows — o'rinlar tartibida; meSlot — shu qurilma o'yinchisining inson raqami. */
@@ -200,11 +202,12 @@ function applyMatch(s: PartyStats, ev: Extract<StatEv, { k: "m" }>) {
   s.matches++;
   const g = (s.games[game] ??= { played: 0, wins: {}, myWins: 0 });
   g.played++;
+  const place = (i: number) => rows[i].p ?? i + 1;
   rows.forEach((r, i) => {
     const c = (s.chars[r.c] ??= blankChar());
     c.played++;
-    c.places += i + 1;
-    if (i === 0) {
+    c.places += place(i);
+    if (place(i) === 1) {
       c.wins++;
       if (r.h) c.humanWins++;
       else c.botWins++;
@@ -213,9 +216,10 @@ function applyMatch(s: PartyStats, ev: Extract<StatEv, { k: "m" }>) {
   });
   const myIdx = ev.me ? rows.findIndex((r) => r.h === ev.me) : -1;
   if (myIdx >= 0) {
+    const myPlace = place(myIdx);
     s.myMatches++;
-    s.myPlaces += myIdx + 1;
-    if (myIdx === 0) {
+    s.myPlaces += myPlace;
+    if (myPlace === 1) {
       s.myWins++;
       g.myWins++;
       s.streak++;
@@ -223,17 +227,17 @@ function applyMatch(s: PartyStats, ev: Extract<StatEv, { k: "m" }>) {
     } else s.streak = 0;
     if (ev.on) {
       s.online.matches++;
-      if (myIdx === 0) s.online.wins++;
+      if (myPlace === 1) s.online.wins++;
       // har bir boshqa inson o'yinchiga nisbatan: yuqori o'rin — yutish
       rows.forEach((r, i) => {
         if (!r.h || r.h === ev.me || !r.n) return;
         const v = (s.online.vs[r.n] ??= { w: 0, l: 0 });
-        if (myIdx < i) v.w++;
-        else v.l++;
+        if (myPlace < place(i)) v.w++;
+        else if (myPlace > place(i)) v.l++;
       });
     }
   }
-  s.history.unshift({ at: ev.at, game, order: rows.map((r) => [r.c, r.h]), me: myIdx + 1, online: ev.on, tour: ev.tr });
+  s.history.unshift({ at: ev.at, game, order: rows.map((r) => [r.c, r.h]), me: myIdx >= 0 ? place(myIdx) : 0, online: ev.on, tour: ev.tr });
   s.history.length = Math.min(s.history.length, HISTORY);
 }
 

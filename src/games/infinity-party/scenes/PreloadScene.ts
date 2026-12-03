@@ -61,8 +61,8 @@ export class PreloadScene extends Phaser.Scene {
     const shade = this.add.graphics();
     shade.fillGradientStyle(0x0b0620, 0x0b0620, 0x0b0620, 0x0b0620, 0, 0, 0.92, 0.92).fillRect(0, 440, 1280, 280);
 
-    const bar = new StripeBar(this, 640, 632, 560, 30, 0x2ecc40);
-    const pct = this.add.text(640, 590, "YUKLANMOQDA 0%", { fontFamily: FONT, fontSize: "24px", fontStyle: "900", color: "#ffffff", stroke: "#1a1033", strokeThickness: 6 }).setOrigin(0.5);
+    const bar = new StripeBar(this, 640, 632, 560, 30, 0x2ecc40).setValue(0.3, true);
+    const pct = this.add.text(640, 590, "YUKLANMOQDA 30%", { fontFamily: FONT, fontSize: "24px", fontStyle: "900", color: "#ffffff", stroke: "#1a1033", strokeThickness: 6 }).setOrigin(0.5);
     const tip = this.add.text(640, 684, TIPS[Math.floor(Math.random() * TIPS.length)], { fontFamily: FONT, fontSize: "17px", fontStyle: "700", color: "#d8d4ff" }).setOrigin(0.5);
     this.time.addEvent({ delay: 3200, loop: true, callback: () => tip.setText(TIPS[Math.floor(Math.random() * TIPS.length)]) });
 
@@ -70,8 +70,9 @@ export class PreloadScene extends Phaser.Scene {
     const guest = onlineSession.get()?.role === "guest";
     let sent = -1;
     this.load.on("progress", (p: number) => {
-      bar.setValue(p);
-      pct.setText(`YUKLANMOQDA ${Math.round(p * 100)}%`);
+      // sayt sahifasidagi birinchi bosqich (dvigatel) ~30% gacha to'ldirgan: chiziq orqaga qaytmasin
+      bar.setValue(0.3 + p * 0.7);
+      pct.setText(`YUKLANMOQDA ${Math.round(30 + p * 70)}%`);
       const q = Math.floor(p * 20) * 5;
       if (guest && q !== sent) {
         sent = q;

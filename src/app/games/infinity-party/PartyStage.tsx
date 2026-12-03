@@ -131,11 +131,12 @@ export default function PartyStage() {
       <div className="stage-w party-stage" ref={stage}>
         <div ref={host} className="party-host" />
         {phase !== "ready" && (
-          <div className="slot">
+          <div className={phase === "loading" ? "party-load" : "slot"}>
             {phase === "loading" ? (
               <>
-                <div className="spin" />
-                <h2>Yuklanmoqda</h2>
+                {/* o'yinning o'z yuklash ekrani bilan bir xil: poster va chiziq — ikki bosqich bitta bo'lib ko'rinadi */}
+                <div className="pl-bar"><i /></div>
+                <b>YUKLANMOQDA</b>
               </>
             ) : (
               <>

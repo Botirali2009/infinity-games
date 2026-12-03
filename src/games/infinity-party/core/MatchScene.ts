@@ -1,9 +1,9 @@
 import * as Phaser from "phaser";
-import { recordMatch } from "./record";
+import { endMatch } from "./finish";
+import { button } from "../ui/button";
 import { setLocalNames } from "./names";
 import { CHARACTERS, getCharacter, type CharacterDef } from "../config/characters";
-import { countdown, HumanInput, pauseButton, SCENE_OF, showPause, showResults, type MatchConfig, type ResultRow } from "./match";
-import { addResult, showTourStep } from "./tournament";
+import { countdown, HumanInput, pauseButton, showPause, type MatchConfig, type ResultRow } from "./match";
 import { onlineSession } from "../online/session";
 
 /** Bitta o'yinchi joyi: odam (slot 1..4) yoki bot (slot 0). */
@@ -43,6 +43,57 @@ export abstract class MatchScene extends Phaser.Scene {
     this.ended = false;
     this.paused = false;
     this.pauseUi = undefined;
+    this.fastK = 1;
+    this.fastBtn = undefined;
+    this.watchAcc = 0;
+  }
+
+  /* ---------- tezlashtirish: odamlar chiqib ketib, faqat botlar qolganda ---------- */
+  private fastK = 1;
+  private fastBtn?: Phaser.GameObjects.Container;
+  private watchAcc = 0;
+
+  /**
+   * O'yinchilar ro'yxati (seat + out/alive) bo'lgan maydonlarni topib, odamlar hammasi chiqib ketganini aniqlaydi.
+   * Mini-o'yinlarning har biri shu ko'rinishda saqlaydi, shuning uchun alohida yozish shart emas.
+   */
+  private humansOut(): boolean {
+    for (const v of Object.values(this as unknown as Record<string, unknown>)) {
+      if (!Array.isArray(v) || !v.length) continue;
+      const first = v[0] as { seat?: { human?: number }; out?: boolean; alive?: boolean };
+      if (!first || typeof first !== "object" || !first.seat || (!("out" in first) && !("alive" in first))) continue;
+      const isOut = (x: { out?: boolean; alive?: boolean }) => ("out" in x ? !!x.out : !x.alive);
+      const list = v as { seat: { human: number }; out?: boolean; alive?: boolean }[];
+      const humans = list.filter((x) => x.seat.human);
+      if (!humans.length) return false;
+      return humans.every(isOut) && list.some((x) => !x.seat.human && !isOut(x));
+    }
+    return false;
+  }
+
+  private setSpeed(k: number) {
+    this.fastK = k;
+    this.physics.world.timeScale = 1 / k;
+    this.time.timeScale = k;
+    this.tweens.timeScale = k;
+    this.anims.globalTimeScale = k;
+  }
+
+  private watchFast(deltaMs: number) {
+    this.watchAcc += deltaMs;
+    if (this.watchAcc < 500 || this.fastBtn || this.ended || !this.running) return;
+    this.watchAcc = 0;
+    if (!this.humansOut()) return;
+    const label = () => (this.fastK > 1 ? "ODDIY TEZLIK" : "TEZLASHTIRISH");
+    const toggle = () => {
+      this.setSpeed(this.fastK > 1 ? 1 : 4);
+      const t = this.fastBtn?.getByName("label") as Phaser.GameObjects.Text | null;
+      t?.setText(label());
+    };
+    this.fastBtn = button(this, 640, 660, label(), toggle, { w: 300, h: 54, color: 0x1769ff, hint: "F" });
+    this.fastBtn.setDepth(250);
+    this.input.keyboard?.on("keydown-F", toggle);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.setSpeed(1));
   }
 
   /** 4 ta joy: avval odamlar, keyin bo'sh personajlar botlarga. */
@@ -80,7 +131,8 @@ export abstract class MatchScene extends Phaser.Scene {
   /** Kadr boshida: o'yin soati. Pauzada null. */
   protected tick(deltaMs: number): number | null {
     if (this.paused) return null;
-    this.clock += Math.min(deltaMs, 50);
+    this.watchFast(deltaMs);
+    this.clock += Math.min(deltaMs, 50) * this.fastK;
     return this.clock;
   }
 
@@ -89,26 +141,11 @@ export abstract class MatchScene extends Phaser.Scene {
   }
 
   protected finish(rows: ResultRow[]) {
-    recordMatch(this.cfg, rows, this.bornAt);
     if (this.ended) return;
     this.ended = true;
-    const tour = this.cfg.tour;
-    if (tour) {
-      const after = addResult(tour, rows);
-      let moved = false;
-      const next = () => {
-        if (moved) return;
-        moved = true;
-        if (after.index >= after.games.length) this.scene.start("TourResults", { ...this.cfg, tour: after });
-        else {
-          const game = after.games[after.index];
-          this.scene.start(SCENE_OF[game]!, { ...this.cfg, game, tour: after });
-        }
-      };
-      showTourStep(this, rows, tour, after, this.cfg.humans, next, () => this.toMenu());
-      return;
-    }
-    showResults(this, rows, this.cfg.humans.length > 1 ? "duo" : "solo", () => this.scene.restart(this.cfg), () => this.toMenu());
+    this.setSpeed(1);
+    this.fastBtn?.destroy();
+    endMatch(this, this.cfg, rows, this.bornAt, () => this.toMenu());
   }
 
   protected onEsc() {

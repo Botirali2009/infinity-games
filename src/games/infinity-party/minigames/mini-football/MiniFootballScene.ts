@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import { humanTag } from "../../core/names";
-import { botSkill } from "../../core/match";
+import { botSkill, teamRows } from "../../core/match";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { Runner, type InputState } from "../../core/Runner";
 import { FONT } from "../../ui/button";
@@ -27,10 +27,13 @@ interface Player {
   team: 0 | 1;
   home: number;
   bot?: { skill: number; jumpUntil: number };
+  /** shu o'yinchi urgan gollar */
+  goals: number;
 }
 
 export class MiniFootballScene extends MatchScene {
   private players: Player[] = [];
+  private lastKick?: Player;
   private ball!: Phaser.Physics.Arcade.Image;
   private score: [number, number] = [0, 0];
   private scoreText!: Phaser.GameObjects.Text;
@@ -93,7 +96,8 @@ export class MiniFootballScene extends MatchScene {
       r.facing = team === 0 ? 1 : -1;
       this.physics.add.collider(r.zone, solids);
       this.physics.add.collider(r.zone, keepOut);
-      const pl: Player = { seat, r, team, home };
+      r.body.setCollideWorldBounds(true);
+      const pl: Player = { seat, r, team, home, goals: 0 };
       if (!seat.human) pl.bot = { skill: botSkill(this.cfg, seat.index), jumpUntil: 0 };
       this.players.push(pl);
     });
@@ -127,6 +131,7 @@ export class MiniFootballScene extends MatchScene {
     const rel = (b.velocity.x - rb.velocity.x) * nx + (b.velocity.y - rb.velocity.y) * ny;
     if (rel > 120) return; // to'p allaqachon uzoqlashmoqda
     this.nextKick.set(pl, time + 220);
+    this.lastKick = pl;
     const power = 470 + Math.abs(rb.velocity.x) * 0.6 + (rb.velocity.y < 0 ? 180 : 0);
     const vx = nx * power + rb.velocity.x * 0.4;
     // har zarba to'pni biroz ko'taradi: ikki o'yinchi orasida qisilib qolmasligi uchun
@@ -158,6 +163,9 @@ export class MiniFootballScene extends MatchScene {
 
   private goal(team: 0 | 1) {
     this.score[team]++;
+    // gol oxirgi tekkan o'yinchiga (o'z darvozasiga urilgan bo'lsa yozilmaydi)
+    if (this.lastKick && this.lastKick.team === team) this.lastKick.goals++;
+    this.lastKick = undefined;
     this.scoreText.setText(`${this.score[0]} : ${this.score[1]}`);
     this.banner.setText("GOL!").setVisible(true).setScale(0.4);
     this.tweens.add({ targets: this.banner, scale: 1, duration: 300, ease: "Back.out" });
@@ -222,12 +230,11 @@ export class MiniFootballScene extends MatchScene {
     const [a, b] = this.score;
     const winTeam = a === b ? -1 : a > b ? 0 : 1;
     this.players.forEach((p) => p.r.celebrate(p.team === winTeam));
-    const order = [...this.players].sort((x, y) => (x.team === winTeam ? -1 : 0) - (y.team === winTeam ? -1 : 0) || (x.seat.human ? -1 : 1));
     this.finish(
-      order.map((p) => ({
+      teamRows(this.players, (p) => p.team as 0 | 1, [a, b], (p) => ({
         def: p.seat.def,
         human: p.seat.human,
-        detail: `${this.score[p.team]} : ${this.score[1 - p.team]}`,
+        detail: `${this.score[p.team]} : ${this.score[1 - p.team]}${p.goals ? `  {hit}${p.goals}` : ""}`,
       })),
     );
   }
