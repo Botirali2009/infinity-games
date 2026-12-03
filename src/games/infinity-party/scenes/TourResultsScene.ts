@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import { humanTag } from "../core/names";
 import { onlineSession } from "../online/session";
+import { recordTourEnd } from "../core/record";
 import { newTour, pickRandom } from "../core/tournament";
 import { getMiniGame } from "../config/minigames";
 import type { MatchConfig } from "../core/match";
@@ -29,6 +30,7 @@ export class TourResultsScene extends Phaser.Scene {
       return k >= 0 ? humanTag(k + 1) : "bot";
     };
     const champ = table[0];
+    recordTourEnd(this.cfg, champ.def.id);
     this.add.text(640, 56, "TURNIR G'OLIBI", { fontFamily: FONT, fontSize: "26px", fontStyle: "900", color: "#d8d4ff" }).setOrigin(0.5);
     this.add.text(640, 100, pTag(champ.def.id) === "bot" ? champ.def.name : `${pTag(champ.def.id)} · ${champ.def.name}`, { fontFamily: FONT, fontSize: "50px", fontStyle: "900", color: "#ffc93c", stroke: "#3d2280", strokeThickness: 10 }).setOrigin(0.5);
 

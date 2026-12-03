@@ -1,4 +1,4 @@
-# Statistika rejasi (hali boshlanmagan)
+# Statistika rejasi
 
 Ikki xil statistika bor, ular alohida qilinadi:
 
@@ -11,7 +11,7 @@ Ikki xil statistika bor, ular alohida qilinadi:
 
 Sayt profili Party'dan qisqa xulosani (g'alabalar, kuboklar) o'qib ko'rsatadi, lekin hisob Party ichida yuritiladi.
 
-## 1-bosqich: Infinity Party statistikasi
+## 1-bosqich: Infinity Party statistikasi (tayyor: `core/stats.ts`, `scenes/StatsScene.ts`)
 
 ### Har bir o'yin tugaganda yoziladi
 - o'yin id, sana, rejim (oddiy / turnir / onlayn), qiyinlik

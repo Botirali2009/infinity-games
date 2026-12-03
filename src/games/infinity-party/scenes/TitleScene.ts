@@ -1,19 +1,7 @@
 import * as Phaser from "phaser";
 import type { MatchConfig } from "../core/match";
 import { FONT } from "../ui/button";
-
-type Draw = (g: Phaser.GameObjects.Graphics, c: number) => void;
-
-const ICON_PLAY: Draw = (g, c) => g.fillStyle(c).fillTriangle(-10, -14, -10, 14, 14, 0);
-const ICON_CUP: Draw = (g, c) => {
-  g.fillStyle(c).fillRoundedRect(-11, -14, 22, 17, { tl: 2, tr: 2, bl: 11, br: 11 }).fillRect(-3, 3, 6, 6).fillRoundedRect(-9, 9, 18, 5, 2);
-  g.lineStyle(3, c).strokeCircle(-14, -7, 5).strokeCircle(14, -7, 5);
-};
-const ICON_GLOBE: Draw = (g, c) => {
-  g.lineStyle(3, c).strokeCircle(0, 0, 14).strokeEllipse(0, 0, 12, 28);
-  g.beginPath().moveTo(-14, 0).lineTo(14, 0).strokePath();
-  g.beginPath().moveTo(-11, -8).lineTo(11, -8).moveTo(-11, 8).lineTo(11, 8).strokePath();
-};
+import { ICON_CHART, ICON_CUP, ICON_GLOBE, ICON_PLAY, type Draw } from "../ui/drawicons";
 
 /**
  * Infinity Party bosh sahifasi: poster, uchta katta tugma (O'ynash, Turnir, Onlayn).
@@ -60,6 +48,15 @@ export class TitleScene extends Phaser.Scene {
     });
     this.tweens.add({ targets: btns[0], scale: 1.04, duration: 800, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: 900 });
 
+    // statistika: o'ng yuqorida ikonka-tugma
+    const st = this.add.container(1210, 58);
+    const sbg = this.add.circle(0, 0, 32, 0x1a1033, 0.9).setStrokeStyle(4, 0xffc93c).setInteractive({ useHandCursor: true });
+    const sic = this.add.graphics();
+    ICON_CHART(sic, 0xffc93c);
+    st.add([sbg, sic]);
+    const stats = () => this.scene.start("Stats", this.last);
+    sbg.on("pointerover", () => st.setScale(1.08)).on("pointerout", () => st.setScale(1)).on("pointerup", stats);
+
     this.add.text(1268, 712, "1-4 o'yinchi · 28 mini-o'yin", { fontFamily: FONT, fontSize: "13px", fontStyle: "800", color: "#b9b3e6" }).setOrigin(1, 1);
 
     const kb = this.input.keyboard!;
@@ -67,6 +64,7 @@ export class TitleScene extends Phaser.Scene {
     kb.on("keydown-SPACE", play);
     kb.on("keydown-T", tour);
     kb.on("keydown-O", online);
+    kb.on("keydown-S", stats);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
   }
 
