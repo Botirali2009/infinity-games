@@ -4,6 +4,7 @@ import { FONT } from "../ui/button";
 import { getCharacter } from "../config/characters";
 import { levelOf, loadStats, localChar, localName, xpOf } from "../core/stats";
 import { StripeBar } from "../ui/stripebar";
+import { muteButton } from "../ui/mute";
 import { ICON_CHART, ICON_CUP, ICON_GLOBE, ICON_PLAY, type Draw } from "../ui/drawicons";
 
 /**
@@ -51,6 +52,7 @@ export class TitleScene extends Phaser.Scene {
     });
     this.tweens.add({ targets: btns[0], scale: 1.04, duration: 800, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: 900 });
 
+    muteButton(this, 1124, 58, 30);
     // statistika: o'ng yuqorida ikonka-tugma
     const st = this.add.container(1210, 58);
     const sbg = this.add.circle(0, 0, 32, 0x1a1033, 0.9).setStrokeStyle(4, 0xffc93c).setInteractive({ useHandCursor: true });
