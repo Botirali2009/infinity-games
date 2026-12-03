@@ -6,11 +6,13 @@ import { useEffect, useRef, useState } from "react";
 import { Controls, Cover, FavButton, Icon, Thumb } from "@/components/ui";
 import { GAMES, getGame, type Game } from "@/lib/games";
 import { useStore } from "@/lib/store";
+import { usePlayTimer } from "@/lib/usePlayTimer";
 
 type Phase = "ready" | "loading" | "error";
 
 export default function Player({ id }: { id: string }) {
   const g = getGame(id) as Game;
+  usePlayTimer(id);
   const { pushRecent, openModal, toast } = useStore();
   const stage = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);

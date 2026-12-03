@@ -13,3 +13,6 @@ server/party-server/data/
 .auto-update.log
 .next-build/
 .next-old/
+
+# statistika (server yozadi)
+data/

@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { recordMatch } from "../../core/record";
 import { humanTag } from "../../core/names";
 import { onlineSession } from "../../online/session";
 import { CHARACTERS, getCharacter, type CharacterId } from "../../config/characters";
@@ -36,8 +37,11 @@ export class CrazyRunScene extends Phaser.Scene {
     super("CrazyRun");
   }
 
+  private bornAt = 0;
+
   init(data: MatchConfig) {
     this.cfg = data;
+    this.bornAt = performance.now();
     this.entrants = [];
     this.movers = [];
     this.hammers = [];
@@ -403,9 +407,11 @@ export class CrazyRunScene extends Phaser.Scene {
     this.ended = true;
     const order = this.standings();
     order.forEach((e, i) => e.runner.celebrate(i === 0));
+    const rows = order.map((e) => ({ def: e.runner.def, human: e.human, detail: e.runner.finishTime !== null ? `{clock}${(e.runner.finishTime / 1000).toFixed(2)}` : "—" }));
+    recordMatch(this.cfg, rows, this.bornAt);
     showResults(
       this,
-      order.map((e) => ({ def: e.runner.def, human: e.human, detail: e.runner.finishTime !== null ? `{clock}${(e.runner.finishTime / 1000).toFixed(2)}` : "—" })),
+      rows,
       this.cfg.mode,
       () => this.scene.restart(this.cfg),
       () => this.toMenu(),

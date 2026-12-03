@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { recordMatch } from "./record";
 import { CHARACTERS, getCharacter, type CharacterDef } from "../config/characters";
 import { countdown, HumanInput, pauseButton, SCENE_OF, showPause, showResults, type MatchConfig, type ResultRow } from "./match";
 import { addResult, showTourStep } from "./tournament";
@@ -24,6 +25,8 @@ export abstract class MatchScene extends Phaser.Scene {
   protected paused = false;
   protected startAt = 0;
   private pauseUi?: Phaser.GameObjects.Container;
+  /** statistika uchun: sahna boshlangan payt */
+  protected bornAt = 0;
 
   /** gravityY: tepadan ko'rinishda 0, yon ko'rinishda (futbol) 1800 */
   constructor(key: string, gravityY = 0) {
@@ -32,6 +35,7 @@ export abstract class MatchScene extends Phaser.Scene {
 
   init(data: MatchConfig) {
     this.cfg = data;
+    this.bornAt = performance.now();
     this.clock = 0;
     this.running = false;
     this.ended = false;
@@ -83,6 +87,7 @@ export abstract class MatchScene extends Phaser.Scene {
   }
 
   protected finish(rows: ResultRow[]) {
+    recordMatch(this.cfg, rows, this.bornAt);
     if (this.ended) return;
     this.ended = true;
     const tour = this.cfg.tour;

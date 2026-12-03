@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui";
 import { useStore } from "@/lib/store";
+import { usePlayTimer } from "@/lib/usePlayTimer";
 
 type Phase = "loading" | "ready" | "error";
 
@@ -24,6 +25,7 @@ const PREVIEWS = [
 
 /** Phaser faqat shu sahifada va faqat brauzerda yuklanadi (boshqa sahifalar bundle'iga kirmaydi). */
 export default function PartyStage() {
+  usePlayTimer("infinity-party");
   const stage = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<Phase>("loading");

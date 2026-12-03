@@ -25,6 +25,7 @@ const ADMIN_NAV = [
   ["/admin/licenses", "Litsenziya", "lic"],
   ["/admin/ads", "Reklama", "ad"],
   ["/admin/reports", "Shikoyatlar", "flag"],
+  ["/admin/stats", "Statistika", "dash"],
 ] as const;
 const BOTTOM = [
   ["/", "Bosh", "home"],
@@ -252,6 +253,36 @@ function PwaActions() {
   );
 }
 
+/** Tepadagi profil belgisi: onlayn xonada kiritilgan ism (bo'lmasa "Mehmon"). */
+function UserChip() {
+  const [name, setName] = useState("Mehmon");
+  useEffect(() => {
+    const read = () => {
+      try {
+        setName(localStorage.getItem("ig_name") || "Mehmon");
+      } catch {
+        /* xotira yopiq */
+      }
+    };
+    read();
+    window.addEventListener("storage", read);
+    window.addEventListener("focus", read);
+    return () => {
+      window.removeEventListener("storage", read);
+      window.removeEventListener("focus", read);
+    };
+  }, []);
+  return (
+    <Link className="chip-user" href="/profile">
+      <span className="av">∞</span>
+      <span className="t">
+        {name}
+        <span className="lvl">Profil</span>
+      </span>
+    </Link>
+  );
+}
+
 export default function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const isAdmin = path.startsWith("/admin");
@@ -268,12 +299,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             <Logo text={false} id="lgM" />
             <SearchBox />
             <PwaActions />
-            <Link className="chip-user" href="/profile">
-              <span className="av">∞</span>
-              <span className="t">
-                Mehmon<span className="lvl">3-daraja</span>
-              </span>
-            </Link>
+            <UserChip />
           </header>
           {isAdmin && (
             <div className="atabs">
@@ -285,6 +311,9 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               <Link href="/" className="chp" style={{ textDecoration: "none" }}>
                 Saytga qaytish
               </Link>
+              <form method="post" action="/api/admin/logout" style={{ display: "inline" }}>
+                <button type="submit" className="chp">Chiqish</button>
+              </form>
             </div>
           )}
           <main className={`view ${path === "/" ? "home" : ""}`}>{children}</main>
