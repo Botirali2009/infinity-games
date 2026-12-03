@@ -3,6 +3,18 @@ import { CHARACTERS, partsFor } from "../config/characters";
 import { MINI_GAMES } from "../config/minigames";
 import { makeIcons } from "../core/icons";
 import { startOnline } from "../online/start";
+import { stream } from "../online/net";
+import { onlineSession } from "../online/session";
+import { FONT } from "../ui/button";
+import { StripeBar } from "../ui/stripebar";
+
+const TIPS = [
+  "Turnirda har o'yindagi o'rin uchun ochko yig'iladi",
+  "Telefonda joystik barmog'ingiz turgan joyda paydo bo'ladi",
+  "Do'stingizga 6 belgili xona kodini yuboring",
+  "Bir kompyuterda 4 kishigacha o'ynash mumkin",
+  "Pauza: Esc yoki tepadagi tugma",
+];
 
 /** scripts/party_assets.py kesib chiqargan elementlar */
 const ASSETS = ["ground_l", "ground_m", "ground_r", "dirt", "island", "plank", "metal", "spikes", "coin", "star", "speed", "spring", "flag", "finish", "bush", "plant", "mushroom", "rock", "dust", "hit", "sparkle", "crate"];
@@ -42,22 +54,32 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload() {
-    const { width, height } = this.scale;
-    const barW = 420;
-    const x = (width - barW) / 2;
-    const y = height / 2;
+    // poster Boot'da yuklangan: yuklash ekrani darhol chiroyli ko'rinadi
+    const bg = this.add.image(640, 360, "title");
+    bg.setScale(Math.max(1280 / bg.width, 720 / bg.height));
+    this.tweens.add({ targets: bg, scale: bg.scale * 1.05, duration: 9000, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    const shade = this.add.graphics();
+    shade.fillGradientStyle(0x0b0620, 0x0b0620, 0x0b0620, 0x0b0620, 0, 0, 0.92, 0.92).fillRect(0, 440, 1280, 280);
 
-    this.add.text(width / 2, y - 48, "INFINITY PARTY", { fontFamily: "system-ui, sans-serif", fontSize: "36px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5);
-    this.add.rectangle(x, y, barW, 14, 0x1d2540).setOrigin(0, 0.5);
-    const fill = this.add.rectangle(x, y, 1, 14, 0x1769ff).setOrigin(0, 0.5);
-    const label = this.add.text(width / 2, y + 30, "0%", { fontFamily: "system-ui, sans-serif", fontSize: "16px", color: "#8f9bbf" }).setOrigin(0.5);
+    const bar = new StripeBar(this, 640, 632, 560, 30, 0x2ecc40);
+    const pct = this.add.text(640, 590, "YUKLANMOQDA 0%", { fontFamily: FONT, fontSize: "24px", fontStyle: "900", color: "#ffffff", stroke: "#1a1033", strokeThickness: 6 }).setOrigin(0.5);
+    const tip = this.add.text(640, 684, TIPS[Math.floor(Math.random() * TIPS.length)], { fontFamily: FONT, fontSize: "17px", fontStyle: "700", color: "#d8d4ff" }).setOrigin(0.5);
+    this.time.addEvent({ delay: 3200, loop: true, callback: () => tip.setText(TIPS[Math.floor(Math.random() * TIPS.length)]) });
 
+    // onlayn mehmon: yuklanish foizini xona egasiga yuborib turadi
+    const guest = onlineSession.get()?.role === "guest";
+    let sent = -1;
     this.load.on("progress", (p: number) => {
-      fill.width = Math.max(1, barW * p);
-      label.setText(`${Math.round(p * 100)}%`);
+      bar.setValue(p);
+      pct.setText(`YUKLANMOQDA ${Math.round(p * 100)}%`);
+      const q = Math.floor(p * 20) * 5;
+      if (guest && q !== sent) {
+        sent = q;
+        stream.guest({ type: "load", p: q });
+      }
     });
     this.load.on("loaderror", (file: Phaser.Loader.File) => {
-      label.setText(`Yuklanmadi: ${file.key}`).setColor("#ff6b6b");
+      pct.setText(`Yuklanmadi: ${file.key}`).setColor("#ff6b6b");
     });
 
     for (const c of CHARACTERS) {
@@ -82,6 +104,6 @@ export class PreloadScene extends Phaser.Scene {
 
   create() {
     makeIcons(this);
-    if (!startOnline(this)) this.scene.start("Menu");
+    if (!startOnline(this)) this.scene.start("Title");
   }
 }

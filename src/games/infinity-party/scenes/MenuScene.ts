@@ -41,6 +41,16 @@ export class MenuScene extends Phaser.Scene {
       .text(640, 54, "INFINITY PARTY", { fontFamily: FONT, fontSize: "54px", fontStyle: "900", color: "#ffc93c", stroke: "#3d2280", strokeThickness: 12 })
       .setOrigin(0.5);
 
+    // orqaga: bosh sahifa (chap yuqori)
+    const back = this.add.container(64, 54).setDepth(5);
+    const bbg = this.add.circle(0, 0, 28, 0x1a1033, 0.92).setStrokeStyle(3, 0x9b5cff).setInteractive({ useHandCursor: true });
+    const arr = this.add.graphics();
+    arr.lineStyle(5, 0xffffff).beginPath().moveTo(10, 0).lineTo(-8, 0).moveTo(-1, -8).lineTo(-9, 0).lineTo(-1, 8).strokePath();
+    back.add([bbg, arr]);
+    const toTitle = () => this.scene.start("Title", this.last);
+    bbg.on("pointerover", () => back.setScale(1.08)).on("pointerout", () => back.setScale(1)).on("pointerup", toTitle);
+    this.input.keyboard!.on("keydown-ESC", toTitle);
+
     // turnir tugmasi (o'ng yuqori)
     const tb = this.add.container(1140, 54).setDepth(5);
     const tbg = this.add.rectangle(0, 0, 190, 50, 0xffc93c).setStrokeStyle(4, 0x1a1033).setInteractive({ useHandCursor: true });

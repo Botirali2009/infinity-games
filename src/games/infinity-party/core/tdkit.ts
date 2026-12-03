@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { humanTag } from "./names";
 import { FONT } from "../ui/button";
 import type { Seat } from "./MatchScene";
 import { RichLabel } from "./icons";
@@ -18,7 +19,7 @@ export function hudText(scene: Phaser.Scene, index: number) {
   return new RichLabel(scene, x, y, { bg: true }).setDepth(100);
 }
 
-export const seatName = (s: Seat) => (s.human ? `P${s.human}` : s.def.name);
+export const seatName = (s: Seat) => (s.human ? humanTag(s.human) : s.def.name);
 
 /** Tepada markazdagi soat; pauza tugmasi uchun {x:735,y:34} bo'sh qoladi. */
 export function timerBox(scene: Phaser.Scene, label: string, x = 640) {

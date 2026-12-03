@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { humanTag } from "../../core/names";
 import { onlineSession } from "../../online/session";
 import { CHARACTERS, getCharacter, type CharacterId } from "../../config/characters";
 import { countdown, HumanInput, pauseButton, showPause, showResults, type MatchConfig, botSkill } from "../../core/match";
@@ -158,7 +159,7 @@ export class BounceArenaScene extends Phaser.Scene {
     const all = [...humans.map((h) => ({ id: h.id, human: h.slot as 0 | 1 | 2 })), ...bots.map((b) => ({ id: b.id, human: 0 as const }))];
     const xs = [360, 920, 560, 720];
     all.forEach((e, i) => {
-      const tag = e.human ? `P${e.human}` : getCharacter(e.id).name;
+      const tag = e.human ? humanTag(e.human) : getCharacter(e.id).name;
       const runner = new Runner(this, getCharacter(e.id), xs[i], FLOOR - 41, tag);
       runner.facing = xs[i] < W / 2 ? 1 : -1;
       this.physics.add.collider(runner.zone, solids);
@@ -175,7 +176,7 @@ export class BounceArenaScene extends Phaser.Scene {
       this.add.rectangle(x, 40, 136, 52, 0x1a1033, 0.88).setStrokeStyle(3, p.runner.def.tint).setDepth(100);
       const m = RIG_METRICS[p.runner.def.id].body;
       this.add.image(x - 46, 40, `${p.runner.def.id}-body`).setOrigin(m.cx / m.w, m.cy / m.h).setScale(18 / m.r).setDepth(101);
-      this.add.text(x - 20, 28, p.human ? `P${p.human}` : p.runner.def.name, { fontFamily: FONT, fontSize: "12px", fontStyle: "900", color: p.runner.def.color }).setDepth(101);
+      this.add.text(x - 20, 28, p.human ? humanTag(p.human) : p.runner.def.name, { fontFamily: FONT, fontSize: "12px", fontStyle: "900", color: p.runner.def.color }).setDepth(101);
       return this.add.text(x - 20, 40, "0", { fontFamily: FONT, fontSize: "24px", fontStyle: "900", color: "#ffffff" }).setDepth(101);
     });
     this.add.rectangle(1110, 18, 110, 44, 0x1a1033, 0.88).setOrigin(1, 0).setStrokeStyle(3, 0x9b5cff).setDepth(100);

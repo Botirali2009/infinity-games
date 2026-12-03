@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { humanTag } from "../../core/names";
 import { botSkill } from "../../core/match";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { TD_RIG } from "../../config/td-rig.generated";
@@ -75,7 +76,7 @@ export class SnakeArenaScene extends MatchScene {
       const m = TD_RIG[seat.def.id];
       const face = this.add.image(0, 0, `td-${seat.def.id}-body`).setOrigin(m.cx / m.w, m.cy / m.h).setScale((R * 1.7) / m.r);
       const head = this.add.container(s.x, s.y, [face]).setDepth(12);
-      const tag = seat.human ? `P${seat.human}` : seat.def.name;
+      const tag = seat.human ? humanTag(seat.human) : seat.def.name;
       const label = this.add.text(s.x, s.y, tag, { fontFamily: FONT, fontSize: "13px", fontStyle: "900", color: "#ffffff", stroke: seat.def.color, strokeThickness: 5 }).setOrigin(0.5, 1).setDepth(40);
       const sn: Snake = { seat, trail, body: [], heading: s.h, grow: 0, score: 0, out: false, outAt: 0, head, label };
       if (!seat.human) sn.bot = { skill: botSkill(this.cfg, seat.index), next: 0, turn: 0 };
@@ -250,7 +251,7 @@ export class SnakeArenaScene extends MatchScene {
       }
     }
     this.draw();
-    this.snakes.forEach((s, i) => this.chips[i].setText(`${s.seat.human ? `P${s.seat.human}` : s.seat.def.name} ${s.score}`).setAlpha(s.out ? 0.45 : 1));
+    this.snakes.forEach((s, i) => this.chips[i].setText(`${s.seat.human ? humanTag(s.seat.human) : s.seat.def.name} ${s.score}`).setAlpha(s.out ? 0.45 : 1));
     if (!live) return;
     const left = Math.max(0, ROUND_MS - this.elapsed());
     const sec = Math.ceil(left / 1000);

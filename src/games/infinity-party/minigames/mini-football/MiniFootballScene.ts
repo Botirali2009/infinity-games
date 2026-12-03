@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { humanTag } from "../../core/names";
 import { botSkill } from "../../core/match";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { Runner, type InputState } from "../../core/Runner";
@@ -87,7 +88,7 @@ export class MiniFootballScene extends MatchScene {
     seats.forEach((seat) => {
       const team = (seat.index % 2) as 0 | 1;
       const home = team === 0 ? (seat.index < 2 ? 420 : 250) : seat.index < 2 ? 860 : 1030;
-      const tag = seat.human ? `P${seat.human}` : seat.def.name;
+      const tag = seat.human ? humanTag(seat.human) : seat.def.name;
       const r = new Runner(this, seat.def, home, GROUND - 41, tag);
       r.facing = team === 0 ? 1 : -1;
       this.physics.add.collider(r.zone, solids);

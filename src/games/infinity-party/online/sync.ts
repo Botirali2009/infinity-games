@@ -3,7 +3,7 @@ import { CHARACTERS } from "../config/characters";
 import { HumanInput, type MatchConfig } from "../core/match";
 import { FONT } from "../ui/button";
 import { stream } from "./net";
-import { noSync, onlineSession, remoteInput } from "./session";
+import { hostUi, noSync, onlineSession, remoteInput } from "./session";
 
 /**
  * Onlayn o'yin ekranini uzatish ("ko'zgu").
@@ -114,7 +114,17 @@ function propsOf(o: AnyGO): Record<string, unknown> | null {
 
 /* ====================== HOST ====================== */
 
+/** Hozirgi host sinxronizatori (OnlineWait sahnasi va internet belgisi o'qiydi) */
+export let hostSync: HostSync | null = null;
+/** Mehmon: hostdan oxirgi xabar kelgan payt (performance.now) */
+export const mirrorClock = { last: 0, started: 0 };
+
 export class HostSync {
+  /** mehmonlarning yuklanish foizi (socket id → 0..100) */
+  readonly loads = new Map<string, number>();
+  /** mehmondan oxirgi tugma xabari kelgan payt */
+  readonly lastIn = new Map<string, number>();
+  private lastSend = 0;
   private ids = new WeakMap<object, number>();
   private next = 1;
   private last = new Map<number, Record<string, unknown>>();
@@ -125,20 +135,38 @@ export class HostSync {
   private offs: (() => void)[] = [];
 
   constructor(private game: Phaser.Game) {
+    hostSync = this; // eslint-disable-line @typescript-eslint/no-this-alias
     game.events.on(Phaser.Core.Events.POST_RENDER, this.onFrame, this);
+    stream.event({ type: "hello" });
     this.offs.push(
       stream.on("input", (p) => {
         const m = p as { from: string; x: number; y: number; a: boolean; j: boolean; t: boolean };
         const slot = onlineSession.get()?.slotOf[m.from];
         if (slot) remoteInput[slot] = { x: m.x, y: m.y, a: m.a, j: m.j, t: m.t };
+        this.lastIn.set(m.from, performance.now());
       }),
       stream.on("match:left", (p) => {
         const slot = onlineSession.get()?.slotOf[(p as { id: string }).id];
         if (slot) remoteInput[slot] = { x: 0, y: 0, a: false, j: false, t: false };
+        this.loads.set((p as { id: string }).id, -1);
+      }),
+      // mehmon qayta ulandi: yangi socket id eski joyini oladi
+      stream.on("match:swap", (p) => {
+        const { from, to } = p as { from: string; to: string };
+        const sess = onlineSession.get();
+        if (!sess || !sess.slotOf[from]) return;
+        sess.slotOf[to] = sess.slotOf[from];
+        delete sess.slotOf[from];
+        this.loads.set(to, 100);
+        this.loads.delete(from);
+        this.lastIn.delete(from);
+        this.wantKey = true;
       }),
       stream.on("guest", (p) => {
-        const m = p as { type: string; key?: string };
-        if (m.type === "key") this.wantKey = true;
+        const m = p as { type: string; key?: string; from: string; p?: number };
+        if (m.type === "load") {
+          if (this.loads.get(m.from) !== -1) this.loads.set(m.from, m.p ?? 0);
+        } else if (m.type === "key") this.wantKey = true;
         else if (m.type === "tex" && m.key && this.game.textures.exists(m.key)) {
           try {
             const data = this.game.textures.getBase64(m.key);
@@ -152,6 +180,7 @@ export class HostSync {
   }
 
   destroy() {
+    if (hostSync === this) hostSync = null;
     this.game.events.off(Phaser.Core.Events.POST_RENDER, this.onFrame, this);
     this.offs.forEach((f) => f());
   }
@@ -171,7 +200,14 @@ export class HostSync {
     if (now - this.acc < 50) return;
     this.acc = now;
     const scene = this.game.scene.getScenes(true).find((s) => !SKIP_SCENES.has(s.scene.key));
-    if (!scene) return;
+    if (!scene) {
+      // host hali yuklayapti: mehmon aloqa borligini bilishi uchun bo'sh xabar
+      if (now - this.lastSend > 400) {
+        this.lastSend = now;
+        stream.snapshot({ s: "", o: [] });
+      }
+      return;
+    }
     const key = scene.scene.key;
     const full = this.wantKey || key !== this.sceneKey || now - this.lastKey > 2000;
     if (key !== this.sceneKey) {
@@ -220,12 +256,19 @@ export class HostSync {
         this.last.delete(id);
       }
     const cam = scene.cameras.main;
-    const msg = { s: key, c: [rd(cam.scrollX), rd(cam.scrollY), rd3(cam.zoom)], o: out, x: removed.length ? removed : undefined };
+    let w = false;
+    for (const o of hostUi) if ((o as Phaser.GameObjects.Container).scene === scene && (o as Phaser.GameObjects.Container).visible) w = true;
+    const msg = { s: key, c: [rd(cam.scrollX), rd(cam.scrollY), rd3(cam.zoom)], o: out, x: removed.length ? removed : undefined, w: w ? 1 : undefined };
     if (full) {
       this.wantKey = false;
       this.lastKey = now;
+      this.lastSend = now;
       stream.event({ type: "kf", ...msg });
-    } else if (out.length || removed.length) stream.snapshot(msg);
+    } else if (out.length || removed.length || now - this.lastSend > 400) {
+      // o'zgarish bo'lmasa ham ~0.4 s da bir "tirikman" xabari: mehmon internet holatini shundan biladi
+      this.lastSend = now;
+      stream.snapshot(msg);
+    }
   }
 }
 
@@ -255,6 +298,10 @@ export class MirrorScene extends Phaser.Scene {
   private waiting!: Phaser.GameObjects.Container;
   private asked = new Set<string>();
   private keyAskAt = 0;
+  private hint!: Phaser.GameObjects.Container;
+  private hintText!: Phaser.GameObjects.Text;
+  private hostWait = false;
+  private loadAcc = 0;
 
   constructor() {
     super("Mirror");
@@ -274,15 +321,27 @@ export class MirrorScene extends Phaser.Scene {
     this.waiting.add(this.add.rectangle(0, 0, 520, 120, 0x1a1033, 0.92).setStrokeStyle(4, 0x9b5cff));
     this.waiting.add(this.add.text(0, 0, "Xona egasining ekrani kutilmoqda", { fontFamily: FONT, fontSize: "24px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5));
 
+    // pastda: xona egasi bosadigan oynalarda ogohlantirish
+    this.hint = this.add.container(640, 668).setDepth(10001).setVisible(false);
+    this.hintText = this.add.text(0, 0, "", { fontFamily: FONT, fontSize: "20px", fontStyle: "900", color: "#1a1033" }).setOrigin(0.5);
+    const hbg = this.add.rectangle(0, 0, 10, 46, 0xffc93c).setStrokeStyle(4, 0x1a1033);
+    this.hint.add([hbg, this.hintText]);
+    this.hint.setData("bg", hbg);
+    mirrorClock.last = 0;
+    mirrorClock.started = performance.now();
+    this.loadAcc = 0;
+
     this.offs.push(
       stream.on("snapshot", (p) => this.apply(p as Msg, false)),
       stream.on("event", (p) => {
         const m = p as { type: string } & Msg & { key?: string; data?: string };
-        if (m.type === "kf") this.apply(m, true);
+        if (m.type === "hello") stream.guest({ type: "load", p: 100 });
+        else if (m.type === "kf") this.apply(m, true);
         else if (m.type === "tex" && m.key && m.data) this.addTexture(m.key, m.data);
       }),
     );
     stream.guest({ type: "key" });
+    stream.guest({ type: "load", p: 100 });
     const off = () => {
       this.offs.forEach((f) => f());
       this.offs = [];
@@ -439,13 +498,19 @@ export class MirrorScene extends Phaser.Scene {
 
   private apply(msg: Msg, full: boolean) {
     if (!this.sys.isActive()) return;
+    if (!msg.s) {
+      mirrorClock.last = performance.now();
+      return;
+    }
     if (msg.s !== this.sceneKey) {
       if (!full) return this.askKey();
       this.clear();
       this.sceneKey = msg.s;
     }
     this.lastMsg = performance.now();
+    mirrorClock.last = this.lastMsg;
     this.waiting.setVisible(false);
+    this.hostWait = !!msg.w;
     if (full) {
       const keep = new Set(msg.o.map((r) => r.i));
       for (const [id, m] of this.objs)
@@ -508,14 +573,61 @@ export class MirrorScene extends Phaser.Scene {
         stream.input(payload);
       }
     }
+    // xona egasi kutayotgan bo'lsa (o'yin boshlanmagan) — "yuklandim" xabarini takrorlab turamiz
+    this.loadAcc += dms;
+    if (this.loadAcc > 1500 && (this.sceneKey === "" || this.sceneKey === "OnlineWait")) {
+      this.loadAcc = 0;
+      stream.guest({ type: "load", p: 100 });
+    }
+    const text =
+      this.sceneKey === "OnlineWait"
+        ? "Boshqa o'yinchilar yuklanmoqda"
+        : this.sceneKey === "TourIntro" || this.sceneKey === "TourResults" || this.hostWait
+          ? "Xona egasi davom ettiradi"
+          : "";
+    if (text !== this.hintText.text) {
+      this.hintText.setText(text);
+      (this.hint.getData("bg") as Phaser.GameObjects.Rectangle).setSize(this.hintText.width + 48, 46);
+    }
+    this.hint.setVisible(!!text);
     // uzoq vaqt hech narsa kelmasa
     if (this.lastMsg && performance.now() - this.lastMsg > 5000) this.waiting.setVisible(true);
   }
 }
 
 interface Msg {
+  w?: number;
   s: string;
   c?: number[];
   o: Rec[];
   x?: number[];
+}
+
+export interface NetHealth {
+  level: "ok" | "slow" | "lost";
+  /** host uchun: interneti sekin mehmonlar ismi */
+  who: string[];
+}
+
+/** Internet holati: mehmon — hostdan xabar kelishi bo'yicha, host — mehmonlar tugmasi kelishi bo'yicha. */
+export function netHealth(): NetHealth {
+  const s = onlineSession.get();
+  const now = performance.now();
+  if (!s) return { level: "ok", who: [] };
+  if (s.role === "guest") {
+    const age = mirrorClock.last ? now - mirrorClock.last : now - mirrorClock.started;
+    if (!mirrorClock.started) return { level: "ok", who: [] };
+    return { level: age > 4000 ? "lost" : age > 900 ? "slow" : "ok", who: [] };
+  }
+  const who: string[] = [];
+  let lost = 0;
+  for (const [id, slot] of Object.entries(s.slotOf)) {
+    if (slot === 1 || hostSync?.loads.get(id) === -1) continue;
+    const t = hostSync?.lastIn.get(id);
+    if (t === undefined) continue;
+    const age = now - t;
+    if (age > 1200) who.push(s.names[slot - 1] || `P${slot}`);
+    if (age > 5000) lost++;
+  }
+  return { level: who.length ? (lost === who.length ? "lost" : "slow") : "ok", who };
 }

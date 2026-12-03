@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { humanTag } from "../../core/names";
 import { botSkill } from "../../core/match";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { TopDownPlayer } from "../../core/TopDownPlayer";
@@ -61,7 +62,7 @@ export class ColorRushScene extends MatchScene {
 
     this.seats(4).forEach((seat) => {
       const s = START[seat.index];
-      const tag = seat.human ? `P${seat.human}` : seat.def.name;
+      const tag = seat.human ? humanTag(seat.human) : seat.def.name;
       const p = new TopDownPlayer(this, seat.def, OX + s.c * CELL + CELL / 2, OY + s.r * CELL + CELL / 2, tag, 52);
       p.speed = 250;
       const cx = [180, 1100, 180, 1100][seat.index], cy = [36, 36, 36, 36][seat.index];

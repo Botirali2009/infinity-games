@@ -1,4 +1,6 @@
 import * as Phaser from "phaser";
+import { humanTag } from "./names";
+import { markHostUi } from "../online/session";
 import { CHARACTERS, type CharacterId } from "../config/characters";
 import { MINI_GAMES, getMiniGame, type MiniGameId } from "../config/minigames";
 import { button, FONT } from "../ui/button";
@@ -60,6 +62,7 @@ export function standings(t: Tour) {
  */
 export function showTourStep(scene: Phaser.Scene, rows: ResultRow[], before: Tour, after: Tour, humans: CharacterId[], onNext: () => void, onQuit: () => void) {
   const ov = scene.add.container(0, 0).setDepth(300);
+  markHostUi(ov);
   ov.add(scene.add.rectangle(0, 0, 1280, 720, 0, 0.001).setOrigin(0).setInteractive());
   ov.add(scene.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.65).setOrigin(0));
   ov.add(scene.add.rectangle(640, 350, 860, 560, 0x1a1033, 0.97).setStrokeStyle(5, 0xffc93c));
@@ -67,11 +70,12 @@ export function showTourStep(scene: Phaser.Scene, rows: ResultRow[], before: Tou
   const total = before.games.length;
   ov.add(scene.add.text(640, 104, `TURNIR · ${n}/${total}`, { fontFamily: FONT, fontSize: "20px", fontStyle: "900", color: "#b9b3e6" }).setOrigin(0.5));
   const w = rows[0];
-  const pTag = (id: CharacterId) => {
+  /** inson: "ISM · PERSONAJ", bot: "PERSONAJ · bot" */
+  const who = (id: CharacterId, name: string) => {
     const k = humans.indexOf(id);
-    return k >= 0 ? `P${k + 1}` : "bot";
+    return k >= 0 ? `${humanTag(k + 1)} · ${name}` : `${name} · bot`;
   };
-  ov.add(scene.add.text(640, 146, `${getMiniGame(before.games[before.index]).title}: ${w.def.name} YUTDI`, { fontFamily: FONT, fontSize: "34px", fontStyle: "900", color: "#ffc93c", stroke: "#000000", strokeThickness: 5 }).setOrigin(0.5));
+  ov.add(scene.add.text(640, 146, `${getMiniGame(before.games[before.index]).title}: ${w.human ? humanTag(w.human) : w.def.name} YUTDI`, { fontFamily: FONT, fontSize: "34px", fontStyle: "900", color: "#ffc93c", stroke: "#000000", strokeThickness: 5 }).setOrigin(0.5));
 
   // chap: shu o'yin o'rinlari
   ov.add(scene.add.text(260, 200, "SHU O'YIN", { fontFamily: FONT, fontSize: "16px", fontStyle: "900", color: "#8f88c0" }).setOrigin(0, 0.5));
@@ -79,7 +83,7 @@ export function showTourStep(scene: Phaser.Scene, rows: ResultRow[], before: Tou
     const y = 240 + i * 50;
     ov.add(scene.add.text(260, y, `${i + 1}`, { fontFamily: FONT, fontSize: "26px", fontStyle: "900", color: i === 0 ? "#ffc93c" : "#ffffff" }).setOrigin(0, 0.5));
     ov.add(scene.add.circle(306, y, 12, r.def.tint).setStrokeStyle(3, 0xffffff));
-    ov.add(scene.add.text(328, y, `${r.def.name} · ${pTag(r.def.id)}`, { fontFamily: FONT, fontSize: "20px", fontStyle: "800", color: "#ffffff" }).setOrigin(0, 0.5));
+    ov.add(scene.add.text(328, y, who(r.def.id, r.def.name), { fontFamily: FONT, fontSize: "20px", fontStyle: "800", color: "#ffffff" }).setOrigin(0, 0.5));
     ov.add(scene.add.text(600, y, `+${PLACE_POINTS[i] ?? 0}`, { fontFamily: FONT, fontSize: "22px", fontStyle: "900", color: "#3fe07f" }).setOrigin(1, 0.5));
   });
 

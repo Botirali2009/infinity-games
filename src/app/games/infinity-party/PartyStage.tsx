@@ -56,6 +56,18 @@ export default function PartyStage() {
     };
   }, [attempt]);
 
+  // o'yin ichidagi "Onlayn" tugmasi sayt sahifasiga o'tkazadi
+  useEffect(() => {
+    const on = (e: Event) => {
+      const path = (e as CustomEvent<string>).detail;
+      if (typeof path !== "string" || !path.startsWith("/")) return;
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      router.push(path);
+    };
+    window.addEventListener("party:nav", on);
+    return () => window.removeEventListener("party:nav", on);
+  }, [router]);
+
   useEffect(() => {
     const on = () => {
       setIsFs(!!document.fullscreenElement);

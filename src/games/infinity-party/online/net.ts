@@ -161,12 +161,24 @@ export function disconnect() {
 
 function bind(s: Socket) {
   s.on("connect", () => set({ status: "online" }));
-  s.on("disconnect", () => set({ status: "offline", room: null, you: null, match: null }));
+  // o'yin paytida uzilsa xona saqlanadi: server 30 soniya kutadi, qayta ulanganda o'sha joyga qaytaradi
+  s.on("disconnect", () => {
+    // qayta ulanganda server o'yindagi joyimizni qaytarsin
+    (s.auth as Record<string, unknown>).rejoin = !!state.match;
+    set(state.match ? { status: "offline" } : { status: "offline", room: null, you: null, match: null });
+  });
   s.io.on("reconnect_failed", () => set({ status: "offline" }));
-  s.on("session", (p: { uid: string; name: string; friends: Friend[]; incoming: Person[]; outgoing: Person[] }) => {
+  s.on("session", (p: { uid: string; name: string; friends: Friend[]; incoming: Person[]; outgoing: Person[]; rejoin?: { you: string; state: LobbyState; match: NetState["match"] } | null }) => {
     write(LS.uid, p.uid);
     write(LS.name, p.name);
-    set({ status: "online", me: { uid: p.uid, name: p.name }, friends: p.friends, incoming: p.incoming, outgoing: p.outgoing });
+    // qayta ulanishda server bizni taniy olishi uchun (birinchi ulanishda uid yo'q edi)
+    (s.auth as Record<string, unknown>).uid = p.uid;
+    const base = { status: "online" as const, me: { uid: p.uid, name: p.name }, friends: p.friends, incoming: p.incoming, outgoing: p.outgoing };
+    if (p.rejoin) set({ ...base, room: p.rejoin.state, you: p.rejoin.you, match: p.rejoin.match ? { ...p.rejoin.match, tour: p.rejoin.match.tour ?? null } : null });
+    else if (state.room) {
+      set({ ...base, room: null, you: null, match: null });
+      notice("Aloqa uzoq vaqt yo'q edi, xonadan chiqdingiz", "bad");
+    } else set(base);
   });
   s.on("friends:update", (p: { friends: Friend[]; incoming: Person[]; outgoing: Person[] }) => set({ friends: p.friends, incoming: p.incoming, outgoing: p.outgoing }));
   s.on("friend:request", (p: Person) => notice(`${p.name} do'stlik so'rovi yubordi`));
@@ -194,7 +206,7 @@ function bind(s: Socket) {
   });
   s.on("match:start", (p: { seed: number; game: MiniGameId; difficulty: Difficulty; tour: TourCfg | null }) => set({ match: { seed: p.seed, game: p.game, difficulty: p.difficulty, tour: p.tour ?? null } }));
   // o'yin oqimi: tashqi tinglovchilarga uzatiladi (online/sync.ts)
-  for (const ev of ["snapshot", "event", "input", "guest", "match:left"] as const) s.on(ev, (p: unknown) => streams[ev].forEach((fn) => fn(p)));
+  for (const ev of ["snapshot", "event", "input", "guest", "match:left", "match:swap"] as const) s.on(ev, (p: unknown) => streams[ev].forEach((fn) => fn(p)));
   s.on("match:aborted", () => {
     set({ match: null });
     notice("Xona egasi chiqib ketdi, o'yin to'xtadi", "bad");
@@ -284,8 +296,8 @@ export const net = {
 
 /* ---------- o'yin oqimi (host ↔ mehmonlar) ---------- */
 
-type StreamEv = "snapshot" | "event" | "input" | "guest" | "match:left";
-const streams: Record<StreamEv, Set<(p: unknown) => void>> = { snapshot: new Set(), event: new Set(), input: new Set(), guest: new Set(), "match:left": new Set() };
+type StreamEv = "snapshot" | "event" | "input" | "guest" | "match:left" | "match:swap";
+const streams: Record<StreamEv, Set<(p: unknown) => void>> = { snapshot: new Set(), event: new Set(), input: new Set(), guest: new Set(), "match:left": new Set(), "match:swap": new Set() };
 
 export const stream = {
   on(ev: StreamEv, fn: (p: unknown) => void) {
