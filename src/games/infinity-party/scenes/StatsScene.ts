@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { music } from "../core/sfx";
 import { CHARACTERS, getCharacter, type CharacterId } from "../config/characters";
 import { getMiniGame, type MiniGameId } from "../config/minigames";
 import type { MatchConfig } from "../core/match";
@@ -46,6 +47,7 @@ export class StatsScene extends Phaser.Scene {
   }
 
   create() {
+    music.play("menu");
     this.s = loadStats();
     this.tabBtns = [];
     backdrop(this);

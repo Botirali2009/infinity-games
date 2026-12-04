@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { music } from "../core/sfx";
 import { CHARACTERS, type CharacterId } from "../config/characters";
 import { recordLocal, recordTour, type MatchRow } from "../core/stats";
 import { HumanInput, type MatchConfig } from "../core/match";
@@ -314,6 +315,7 @@ export class MirrorScene extends Phaser.Scene {
     this.sceneKey = "";
     this.asked.clear();
     const sess = onlineSession.get();
+    music.forGame(sess?.game ?? "Mirror");
     const me = CHARACTERS.find((c) => c.id === sess?.me) ?? CHARACTERS[0];
     const cfg = { game: sess?.game ?? "sumo-push", difficulty: "medium", humans: [me.id], mode: "solo", p1: me.id, p2: me.id } as MatchConfig;
     this.input2 = new HumanInput(this, cfg, () => {}, [me]);

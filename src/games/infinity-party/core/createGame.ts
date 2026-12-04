@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { music } from "./sfx";
 import { BootScene } from "../scenes/BootScene";
 import { PreloadScene } from "../scenes/PreloadScene";
 import { MenuScene } from "../scenes/MenuScene";
@@ -68,6 +69,7 @@ export function mount(parent: HTMLElement): () => void {
   const sync = onlineSession.get()?.role === "host" ? new HostSync(game) : null;
   return () => {
     sync?.destroy();
+    music.stop();
     game.destroy(true);
   };
 }
