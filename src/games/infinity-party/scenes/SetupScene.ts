@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { TANK_ZONES } from "../minigames/tank-battle/TankBattleScene";
 import { CHARACTERS, type CharacterId } from "../config/characters";
 import { CONTROLS, SLOT_KEYS } from "../config/controls";
 import { getMiniGame, type MiniGameId } from "../config/minigames";
@@ -125,8 +126,11 @@ export class SetupScene extends Phaser.Scene {
   }
 
   private gamePanel(g: ReturnType<typeof getMiniGame>) {
-    this.add.image(320, 205, `thumb-${g.id}`).setDisplaySize(480, 300);
-    this.add.rectangle(320, 205, 480, 300).setStrokeStyle(4, 0xffc93c);
+    if (g.id === "tank-battle") this.mapPicker();
+    else {
+      this.add.image(320, 205, `thumb-${g.id}`).setDisplaySize(480, 300);
+      this.add.rectangle(320, 205, 480, 300).setStrokeStyle(4, 0xffc93c);
+    }
     this.add.text(320, 395, g.title, { fontFamily: FONT, fontSize: "36px", fontStyle: "900", color: "#ffc93c" }).setOrigin(0.5);
     this.add.text(320, 450, g.summary, { fontFamily: FONT, fontSize: "18px", fontStyle: "700", color: "#e6e2ff", align: "center", wordWrap: { width: 460 } }).setOrigin(0.5, 0);
     const hint = g.id === "tank-battle"
@@ -142,6 +146,33 @@ export class SetupScene extends Phaser.Scene {
       : "Klaviatura: P1 WASD · P2 o'qlar · P3 IJKL · P4 Num 8456\nTelefon: har kimga o'z burchagida joystik";
     this.add.text(320, 600, hint, { fontFamily: FONT, fontSize: "14px", fontStyle: "700", color: "#a8a2d8", align: "center", lineSpacing: 6 }).setOrigin(0.5);
 
+  }
+
+  /** Tank Battle: xarita tanlash (Dala, Cho'l, Shahar) */
+  private tankMap = 0;
+  private mapCards: Phaser.GameObjects.Rectangle[] = [];
+
+  private mapPicker() {
+    this.mapCards = [];
+    this.add.text(320, 70, "XARITA", { fontFamily: FONT, fontSize: "18px", fontStyle: "900", color: "#a8a2d8" }).setOrigin(0.5);
+    const big = this.add.image(320, 176, "thumb-tank-battle").setDisplaySize(360, 180);
+    this.add.rectangle(320, 176, 360, 180).setStrokeStyle(4, 0xffc93c);
+    const keys = ["thumb-tank-battle", "thumb-tank-desert", "thumb-tank-city"];
+    TANK_ZONES.forEach((z, i) => {
+      const x = 320 + (i - 1) * 150;
+      this.add.image(x, 306, keys[i]).setDisplaySize(130, 62);
+      const frame = this.add.rectangle(x, 306, 130, 62).setStrokeStyle(4, 0x5a33a8).setInteractive({ useHandCursor: true });
+      this.add.text(x, 352, z.name, { fontFamily: FONT, fontSize: "15px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5);
+      frame.on("pointerup", () => pick(i));
+      this.mapCards.push(frame);
+    });
+    const pick = (i: number) => {
+      this.tankMap = i;
+      big.setTexture(keys[i]).setDisplaySize(360, 180);
+      this.mapCards.forEach((c, k) => c.setStrokeStyle(k === i ? 5 : 4, k === i ? 0xffc93c : 0x5a33a8));
+    };
+    pick(this.tankMap);
+    this.input.keyboard?.on("keydown-M", () => pick((this.tankMap + 1) % TANK_ZONES.length));
   }
 
   private tourPanel() {
@@ -233,7 +264,7 @@ export class SetupScene extends Phaser.Scene {
       return;
     }
     const key = SCENE_OF[this.gameId];
-    if (key) this.scene.start(key, makeConfig(this.gameId, humans, this.difficulty));
+    if (key) this.scene.start(key, { ...makeConfig(this.gameId, humans, this.difficulty), map: this.gameId === "tank-battle" ? this.tankMap : undefined });
   }
 
   private back() {

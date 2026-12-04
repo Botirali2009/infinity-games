@@ -28,6 +28,8 @@ export interface MatchConfig {
   tour?: import("./tournament").Tour;
   /** onlayn xonada: P1 — shu qurilma, P2..P4 tugmalari tarmoqdan keladi (online/session.ts) */
   online?: boolean;
+  /** Tank Battle xaritasi (0 dala, 1 cho'l, 2 shahar); yo'q bo'lsa — tasodifiy */
+  map?: number;
 }
 
 export function makeConfig(game: MiniGameId, humans: CharacterId[], difficulty: Difficulty = "medium"): MatchConfig {
@@ -51,8 +53,6 @@ export const SCENE_OF: Partial<Record<MiniGameId, string>> = {
   "bounce-arena": "BounceArena",
   "chicken-catch": "ChickenCatch",
   "tank-battle": "TankBattle",
-  "tank-desert": "TankDesert",
-  "tank-city": "TankCity",
   "color-rush": "ColorRush",
   "sumo-push": "SumoPush",
   "bomb-tag": "BombTag",

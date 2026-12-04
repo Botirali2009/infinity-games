@@ -22,9 +22,10 @@ const COLOR_OF: Record<string, string> = { bolt: "blue", ray: "red", blaze: "yel
 // S po'lat, B g'isht, C quti, G buta (yashirinish), 1-4 boshlanish joylari
 /** Uchta zona: Dala (asl), Cho'l (ochiq, butalar ko'p), Shahar (tor ko'chalar, g'isht va po'lat ko'p) */
 export interface TankZone {
-  key: string;
+  name: string;
   tile: string;
-  tint?: number;
+  /** devor/quti/buta rasmlari: S po'lat, B g'isht, C quti, G buta */
+  tex: { S: string; B: string; C: string; G: string };
   map: string[];
 }
 const MAP = [
@@ -41,10 +42,11 @@ const MAP = [
   "SSSSSSSSSSSSSSSSSSSS",
 ];
 export const TANK_ZONES: TankZone[] = [
-  { key: "TankBattle", tile: "td-tile-dirt", map: MAP },
+  { name: "DALA", tile: "td-tile-dirt", tex: { S: "td-tank-steel", B: "td-tank-brick", C: "td-tank-crate", G: "td-tank-bush" }, map: MAP },
   {
-    key: "TankDesert",
+    name: "CHO'L",
     tile: "td-tile-sand",
+    tex: { S: "tz-desert-steel", B: "tz-desert-brick", C: "tz-desert-crate", G: "tz-desert-bush" },
     map: [
       "SSSSSSSSSSSSSSSSSSSS",
       "S3....G.......G...4S",
@@ -60,17 +62,18 @@ export const TANK_ZONES: TankZone[] = [
     ],
   },
   {
-    key: "TankCity",
+    name: "SHAHAR",
     tile: "td-tile-concrete",
+    tex: { S: "tz-city-steel", B: "tz-city-brick", C: "tz-city-crate", G: "tz-city-bush" },
     map: [
       "SSSSSSSSSSSSSSSSSSSS",
       "S3..B.S......S.B..4S",
       "S.BB..S.BBBB.S..BB.S",
-      "S.B...........C..B.S",
+      "S.B....G....G.C..B.S",
       "S...SSBB.SS.BBSS...S",
       "S.C......SS......C.S",
       "S...SSBB.SS.BBSS...S",
-      "S.B..C...........B.S",
+      "S.B..C.G....G....B.S",
       "S.BB..S.BBBB.S..BB.S",
       "S1..B.S......S.B..2S",
       "SSSSSSSSSSSSSSSSSSSS",
@@ -124,21 +127,25 @@ export class TankBattleScene extends MatchScene {
   private powers: { img: Phaser.GameObjects.Image; kind: PowerKind; x: number; y: number }[] = [];
   private timer!: Phaser.GameObjects.Text;
 
-  private tz: TankZone;
+  private tz: TankZone = TANK_ZONES[0];
 
-  constructor(zone: TankZone = TANK_ZONES[0]) {
-    super(zone.key);
-    this.tz = zone;
+  constructor() {
+    super("TankBattle");
   }
 
   create() {
+    // xarita: Setup'da tanlangan, turnir va onlaynda tasodifiy
+    const m = this.cfg.map;
+    this.tz = TANK_ZONES[m !== undefined && m >= 0 && m < TANK_ZONES.length ? m : Math.floor(Math.random() * TANK_ZONES.length)];
     this.walls = [];
     this.tanks = [];
     this.powers = [];
     this.grid = Array.from({ length: ROWS }, () => Array<Wall | null>(COLS).fill(null));
     this.physics.world.setBounds(0, 0, 1280, 720);
 
-    this.add.tileSprite(0, 0, 1280, 720, this.tz.tile).setOrigin(0).setTileScale(0.5).setDepth(-10);
+    const floor = this.add.tileSprite(0, 0, 1280, 720, this.tz.tile).setOrigin(0).setTileScale(0.5).setDepth(-10);
+    // shahar polini xiraroq qilamiz: devorlar ajralib tursin
+    if (this.tz.name === "SHAHAR") floor.setTint(0x8f8f9c);
     this.wallGroup = this.physics.add.staticGroup();
     this.shells = this.physics.add.group({ allowGravity: false });
 
@@ -148,7 +155,7 @@ export class TankBattleScene extends MatchScene {
         const x = c * CELL + CELL / 2, y = OY + r * CELL + CELL / 2;
         if (ch === "S" || ch === "B" || ch === "C") this.addWall(ch, c, r, x, y);
         else if (ch === "G") {
-          const b = this.add.image(x, y, "td-tank-bush").setDepth(30);
+          const b = this.add.image(x, y, this.tz.tex.G).setDepth(30);
           b.setScale((CELL * 1.25) / b.width);
         } else if (SPAWN_SEAT[ch] !== undefined) spawns[SPAWN_SEAT[ch]] = { x, y };
       }),
@@ -169,7 +176,7 @@ export class TankBattleScene extends MatchScene {
 
   // ---------- qurilish ----------
   private addWall(kind: "S" | "B" | "C", col: number, row: number, x: number, y: number) {
-    const key = kind === "S" ? "td-tank-steel" : kind === "B" ? "td-tank-brick" : "td-tank-crate";
+    const key = this.tz.tex[kind];
     const img = this.add.image(x, y, key).setDepth(5);
     img.setDisplaySize(CELL, CELL);
     if (kind === "C") img.setDisplaySize(CELL - 6, CELL - 6);
@@ -535,16 +542,3 @@ export class TankBattleScene extends MatchScene {
   }
 }
 
-/** Cho'l zonasi: ochiq maydon, yashirinish uchun butalar ko'p */
-export class TankDesertScene extends TankBattleScene {
-  constructor() {
-    super(TANK_ZONES[1]);
-  }
-}
-
-/** Shahar zonasi: tor ko'chalar, buziladigan g'isht devorlar */
-export class TankCityScene extends TankBattleScene {
-  constructor() {
-    super(TANK_ZONES[2]);
-  }
-}
