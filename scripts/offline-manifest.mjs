@@ -48,7 +48,7 @@ const addGame = (id, dir, pages) => {
 };
 const arcade = join(pub, "arcade");
 for (const e of readdirSync(arcade, { withFileTypes: true })) if (e.isDirectory()) addGame(e.name, join(arcade, e.name), [`/play/${e.name}`, `/games/${e.name}`]);
-if (existsSync(join(pub, "party"))) addGame("infinity-party", join(pub, "party"), ["/games/infinity-party"]);
+if (existsSync(join(pub, "party"))) addGame("infinity-party", join(pub, "party"), ["/games/infinity-party", "/games/infinity-party/lan"]);
 
 const out = join(next, "static", "offline");
 mkdirSync(out, { recursive: true });

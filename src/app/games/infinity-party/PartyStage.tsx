@@ -124,6 +124,7 @@ export default function PartyStage() {
         </div>
         <div className="row">
           <OfflineButton />
+          <Link className="btn" href="/games/infinity-party/lan" title="Internetsiz: bitta Wi-Fi yoki tochka"><Icon name="wifi" /> Internetsiz</Link>
           <Link className="btn" href="/games/infinity-party/online"><Icon name="globe" /> Onlayn xona</Link>
           <button className="btn pri" onClick={fullscreen}><Icon name="expand" /> To&apos;liq ekran</button>
         </div>

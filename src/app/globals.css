@@ -758,3 +758,47 @@ body.still .ol-hero-img{animation:none}
 .pl-bar i{display:block;height:100%;width:35%;border-radius:99px;background:repeating-linear-gradient(-45deg,rgba(255,255,255,.22) 0 12px,transparent 12px 24px),#2ecc40;background-size:34px 34px,auto;animation:plMove .6s linear infinite,plGrow 6s ease-out forwards}
 @keyframes plMove{to{background-position:34px 0,0 0}}
 @keyframes plGrow{from{width:4%}to{width:30%}}
+
+/* Internetsiz (QR bilan ulanadigan) o'yin */
+.lan-card{max-width:620px;margin:14px auto;padding:20px;border-radius:18px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;gap:14px}
+.lan-card h3{margin:0;font:800 20px var(--head,inherit);display:flex;align-items:center;gap:10px}
+.lan-err{max-width:620px;margin:10px auto 0;padding:10px 14px;border-radius:12px;background:rgba(255,92,108,.12);border:1px solid rgba(255,92,108,.35);color:var(--bad);font-weight:700;font-size:14px}
+.lan-name{display:flex;flex-direction:column;gap:6px;font-weight:800;font-size:13px;color:var(--muted)}
+.lan-name input,.lan-paste input{min-height:46px;padding:0 14px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line2);color:var(--text);font:700 16px var(--body)}
+.lan-chars{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.lan-chars button{aspect-ratio:1;padding:6px;border-radius:14px;background:var(--surface2);border:2px solid transparent;cursor:pointer}
+.lan-chars button.on{background:rgba(255,255,255,.08)}
+.lan-chars img{width:100%;height:100%;object-fit:contain}
+.lan-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lan-big{display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 10px;border-radius:16px;background:var(--surface2);border:1px solid var(--line2);color:var(--text);cursor:pointer}
+.lan-big:hover{border-color:var(--p1)}
+.lan-big svg{width:34px;height:34px;color:var(--p1)}
+.lan-big b{font-size:17px}
+.lan-big small{color:var(--muted);font-weight:700}
+.lan-roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.lan-p{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;border-radius:14px;background:var(--surface2);border:2px solid var(--line2);color:var(--text)}
+.lan-p img{width:64px;height:64px;object-fit:contain}
+.lan-p b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lan-p .sbtn{position:absolute;top:4px;right:4px;width:28px;height:28px}
+.lan-tag{position:absolute;top:6px;left:8px;color:var(--warn)}
+.lan-tag svg{width:18px;height:18px}
+.lan-add{border-style:dashed;justify-content:center;cursor:pointer;background:none}
+.lan-add svg{width:30px;height:30px;color:var(--p1)}
+.lan-go{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.lan-wait{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700}
+.lan-wait .spin,.lan-busy .spin{width:22px;height:22px;border-width:3px}
+.lan-qr-step{align-items:center;text-align:center}
+.lan-n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--p1);color:#fff;font-size:15px}
+.lan-qr{width:min(78vw,340px);aspect-ratio:1;border-radius:16px;background:#fff;image-rendering:pixelated}
+.lan-qr-wait{display:grid;place-items:center;background:var(--surface2)}
+.lan-scan{width:100%;display:flex;flex-direction:column;gap:10px;align-items:center}
+.lan-cam{position:relative;width:min(84vw,380px);aspect-ratio:1;border-radius:16px;overflow:hidden;background:#000;display:grid;place-items:center}
+.lan-cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lan-cam.off video{display:none}
+.lan-frame{position:absolute;inset:16%;border:3px solid rgba(255,255,255,.85);border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.lan-nocam{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--muted);font-weight:700}
+.lan-nocam svg{width:36px;height:36px}
+.lan-busy{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.5)}
+.lan-paste{display:flex;gap:8px;width:min(84vw,380px)}
+.lan-paste input{flex:1;min-width:0;font-size:13px}
+@media (max-width:560px){.lan-card{margin:10px 8px;padding:16px}}
