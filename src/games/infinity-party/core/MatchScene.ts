@@ -74,7 +74,8 @@ export abstract class MatchScene extends Phaser.Scene {
 
   private setSpeed(k: number) {
     this.fastK = k;
-    this.physics.world.timeScale = 1 / k;
+    // sahna yopilayotganda fizika dunyosi allaqachon o'chgan bo'lishi mumkin
+    if (this.physics?.world) this.physics.world.timeScale = 1 / k;
     this.time.timeScale = k;
     this.tweens.timeScale = k;
     this.anims.globalTimeScale = k;

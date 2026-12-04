@@ -11,6 +11,8 @@ export const ICON_KEYS: Record<string, string> = {
   clock: "ic-clock",
   hit: "ic-hit",
   bite: "ic-bite",
+  flag: "ic-flag",
+  down: "ic-down",
   coin: "a-coin",
   star: "a-star",
   fish: "fishing-fish_orange",
@@ -55,6 +57,16 @@ export function makeIcons(scene: Phaser.Scene) {
     g.fillStyle(0xffffff).fillCircle(32, 32, 20);
     g.fillStyle(0xf04452).fillCircle(32, 32, 12);
     g.fillStyle(0xffffff).fillCircle(32, 32, 5);
+  });
+  make("ic-flag", (g) => {
+    g.fillStyle(0x5b4636).fillRoundedRect(14, 6, 7, 54, 3);
+    g.fillStyle(0xffc93c).fillTriangle(21, 8, 56, 20, 21, 34);
+    g.fillStyle(0xfff4c2, 0.7).fillTriangle(21, 10, 40, 16, 21, 20);
+  });
+  make("ic-down", (g) => {
+    g.fillStyle(0x3d2280).fillCircle(32, 32, 28);
+    g.fillStyle(0xd8d4ff).fillCircle(32, 28, 17).fillRoundedRect(22, 34, 20, 14, 4);
+    g.fillStyle(0x1a1033).fillCircle(25, 28, 5).fillCircle(39, 28, 5).fillRect(28, 42, 3, 6).fillRect(33, 42, 3, 6);
   });
   make("ic-bite", (g) => {
     g.fillStyle(0x3f8f2c).fillCircle(32, 33, 27);
