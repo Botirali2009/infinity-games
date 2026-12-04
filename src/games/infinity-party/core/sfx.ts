@@ -1,5 +1,6 @@
 /**
- * O'yin ovozlari: fayl yuklanmaydi, hammasi brauzerning o'zida (WebAudio) sintez qilinadi — internetsiz ham ishlaydi.
+ * O'yin ovozlari: Kenney (CC0) ovoz fayllari, /party/sfx/*.mp3 (o'yin bilan birga yuklab olinadi, internetsiz ishlaydi).
+ * Fayl hali yuklanmagan bo'lsa, o'rniga brauzerda sintez qilingan ovoz chalinadi.
  * Ovoz o'chirilgani qurilmada eslab qolinadi.
  */
 const KEY = "ip_mute";
@@ -23,9 +24,44 @@ function ac() {
     master = ctx.createGain();
     master.gain.value = muted ? 0 : 0.5;
     master.connect(ctx.destination);
+    loadSamples(ctx);
   }
   if (ctx.state === "suspended") void ctx.resume();
   return ctx;
+}
+
+const SAMPLES = ["click", "tick", "go", "jump", "hit", "coin", "pop", "whoosh", "out", "win", "lose", "shoot", "boom", "power"] as const;
+type Sample = (typeof SAMPLES)[number];
+const buffers: Partial<Record<Sample, AudioBuffer>> = {};
+let loading = false;
+
+/** fayllarni bir marta yuklab, xotirada saqlaymiz */
+function loadSamples(c: AudioContext) {
+  if (loading) return;
+  loading = true;
+  for (const n of SAMPLES)
+    fetch(`/party/sfx/${n}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+      .then((b) => c.decodeAudioData(b))
+      .then((buf) => (buffers[n] = buf))
+      .catch(() => {});
+}
+
+/** fayldan chalish; yo'q bo'lsa false (sintezga o'tiladi) */
+function play(n: Sample, o: { vol?: number; jitter?: number } = {}) {
+  const c = ac();
+  const buf = buffers[n];
+  if (!c || !master || !buf) return false;
+  if (muted) return true;
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  // bir xil ovoz zerikarli bo'lmasin: balandligi biroz o'zgaradi
+  src.playbackRate.value = 1 + (Math.random() * 2 - 1) * (o.jitter ?? 0.06);
+  const g = c.createGain();
+  g.gain.value = o.vol ?? 1;
+  src.connect(g).connect(master);
+  src.start();
+  return true;
 }
 
 /** Brauzer ovozni faqat foydalanuvchi bosgandan keyin ruxsat beradi */
@@ -91,26 +127,39 @@ function throttle(name: string, ms: number) {
 }
 
 export const sfx = {
-  click: () => throttle("click", 60) && tone(660, 0.06, { type: "triangle", vol: 0.2 }),
-  tick: () => tone(520, 0.12, { type: "square", vol: 0.18 }),
+  click: () => throttle("click", 60) && (play("click", { vol: 0.8 }) || tone(660, 0.06, { type: "triangle", vol: 0.2 })),
+  tick: () => play("tick", { jitter: 0 }) || tone(520, 0.12, { type: "square", vol: 0.18 }),
   go: () => {
+    if (play("go", { jitter: 0 })) return;
     tone(784, 0.12, { type: "square", vol: 0.2 });
     tone(1046, 0.25, { type: "square", vol: 0.2, delay: 0.1 });
   },
-  jump: () => throttle("jump", 90) && tone(320, 0.14, { type: "square", vol: 0.12, to: 640 }),
+  jump: () => throttle("jump", 90) && (play("jump", { vol: 0.55 }) || tone(320, 0.14, { type: "square", vol: 0.12, to: 640 })),
   hit: () => {
     if (!throttle("hit", 80)) return;
+    if (play("hit", { vol: 0.9 })) return;
     noise(0.12, { vol: 0.35, hp: 500 });
     tone(180, 0.12, { type: "sawtooth", vol: 0.15, to: 80 });
   },
   coin: () => {
     if (!throttle("coin", 50)) return;
+    if (play("coin", { vol: 0.6 })) return;
     tone(988, 0.07, { type: "square", vol: 0.14 });
     tone(1319, 0.14, { type: "square", vol: 0.14, delay: 0.06 });
   },
-  pop: () => throttle("pop", 50) && tone(600, 0.08, { type: "sine", vol: 0.25, to: 200 }),
-  whoosh: () => throttle("whoosh", 120) && noise(0.2, { vol: 0.18, hp: 1500 }),
-  out: () => tone(400, 0.4, { type: "sawtooth", vol: 0.15, to: 90 }),
-  win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, i === 3 ? 0.4 : 0.14, { type: "square", vol: 0.18, delay: i * 0.12 })),
-  lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.22, { type: "triangle", vol: 0.2, delay: i * 0.16 })),
+  pop: () => throttle("pop", 50) && (play("pop", { vol: 0.8 }) || tone(600, 0.08, { type: "sine", vol: 0.25, to: 200 })),
+  whoosh: () => throttle("whoosh", 120) && (play("whoosh", { vol: 0.8 }) || noise(0.2, { vol: 0.18, hp: 1500 })),
+  out: () => play("out", { vol: 0.7 }) || tone(400, 0.4, { type: "sawtooth", vol: 0.15, to: 90 }),
+  win: () => play("win", { jitter: 0 }) || [523, 659, 784, 1046].forEach((f, i) => tone(f, i === 3 ? 0.4 : 0.14, { type: "square", vol: 0.18, delay: i * 0.12 })),
+  lose: () => play("lose", { jitter: 0 }) || [392, 330, 262].forEach((f, i) => tone(f, 0.22, { type: "triangle", vol: 0.2, delay: i * 0.16 })),
+  /** o'q uzish (tank) */
+  shoot: () => throttle("shoot", 70) && (play("shoot", { vol: 0.35, jitter: 0.1 }) || tone(900, 0.1, { type: "square", vol: 0.1, to: 300 })),
+  /** portlash: zarba + past shovqin */
+  boom: () => {
+    if (!throttle("boom", 90)) return;
+    play("boom", { vol: 0.9 });
+    noise(0.35, { vol: 0.25, hp: 120 });
+  },
+  /** bonus olish */
+  power: () => throttle("power", 100) && (play("power", { vol: 0.6, jitter: 0 }) || tone(660, 0.2, { type: "square", vol: 0.15, to: 1320 })),
 };

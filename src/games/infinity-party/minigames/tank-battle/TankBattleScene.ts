@@ -4,6 +4,7 @@ import { botSkill, teamRows } from "../../core/match";
 import { MatchScene, type Seat } from "../../core/MatchScene";
 import { banner } from "../../core/tdkit";
 import { FONT } from "../../ui/button";
+import { sfx } from "../../core/sfx";
 import { FLAG_CELL, TANK_MODES, TANK_ZONES, type TankMode, type TankZone } from "./maps";
 
 export { TANK_ZONES, TANK_MODES };
@@ -284,6 +285,7 @@ export class TankBattleScene extends MatchScene {
       s.setData("owner", t);
       s.setData("die", time + 1600);
     }
+    sfx.shoot();
     const f = this.add.image(t.body.center.x + Math.cos(t.angle) * 40, t.body.center.y + Math.sin(t.angle) * 40, "td-tank-flash").setDepth(26).setRotation(t.angle + Math.PI / 2);
     f.setScale(34 / f.height);
     this.tweens.add({ targets: f, alpha: 0, scale: f.scale * 1.3, duration: 120, onComplete: () => f.destroy() });
@@ -305,6 +307,7 @@ export class TankBattleScene extends MatchScene {
     if (w.hp <= 0) {
       this.grid[w.row][w.col] = null;
       this.boom(w.img.x, w.img.y, 90);
+      sfx.hit();
       const sc = this.add.image(w.img.x, w.img.y, "td-tank-scorch").setDepth(-5).setAlpha(0.7);
       sc.setScale(CELL / sc.width);
       if (w.kind === "C" && Math.random() < 0.45) this.dropPower(w.img.x, w.img.y);
@@ -338,6 +341,7 @@ export class TankBattleScene extends MatchScene {
       return;
     }
     this.boom(t.body.center.x, t.body.center.y, 120);
+    sfx.boom();
     this.cameras.main.shake(120, 0.006);
     if (by && by !== t) {
       by.kills += 1;
@@ -622,6 +626,7 @@ export class TankBattleScene extends MatchScene {
       // bonuslar
       for (const p of [...this.powers]) {
         if (Math.hypot(p.x - c.x, p.y - c.y) > 36) continue;
+        sfx.power();
         if (p.kind === "shield") t.shield = time + 8000;
         if (p.kind === "speed") t.speedUntil = time + 7000;
         if (p.kind === "triple") t.tripleUntil = time + 8000;
