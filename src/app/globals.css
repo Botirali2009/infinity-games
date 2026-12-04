@@ -765,8 +765,8 @@ body.still .ol-hero-img{animation:none}
 .lan-err{max-width:620px;margin:10px auto 0;padding:10px 14px;border-radius:12px;background:rgba(255,92,108,.12);border:1px solid rgba(255,92,108,.35);color:var(--bad);font-weight:700;font-size:14px}
 .lan-name{display:flex;flex-direction:column;gap:6px;font-weight:800;font-size:13px;color:var(--muted)}
 .lan-name input,.lan-paste input{min-height:46px;padding:0 14px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line2);color:var(--text);font:700 16px var(--body)}
-.lan-chars{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.lan-chars button{aspect-ratio:1;padding:6px;border-radius:14px;background:var(--surface2);border:2px solid transparent;cursor:pointer}
+.lan-chars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.lan-chars button{min-width:0;aspect-ratio:1;padding:6px;border-radius:14px;background:var(--surface2);border:2px solid transparent;cursor:pointer}
 .lan-chars button.on{background:rgba(255,255,255,.08)}
 .lan-chars img{width:100%;height:100%;object-fit:contain}
 .lan-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}

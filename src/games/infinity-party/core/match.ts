@@ -30,6 +30,8 @@ export interface MatchConfig {
   online?: boolean;
   /** Tank Battle xaritasi (0 dala, 1 cho'l, 2 shahar); yo'q bo'lsa — tasodifiy */
   map?: number;
+  /** Tank Battle rejimi; yo'q bo'lsa — klassik */
+  tankMode?: import("../minigames/tank-battle/maps").TankMode;
 }
 
 export function makeConfig(game: MiniGameId, humans: CharacterId[], difficulty: Difficulty = "medium"): MatchConfig {

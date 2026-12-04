@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { TANK_ZONES } from "../minigames/tank-battle/TankBattleScene";
+import { FLAG_CELL, TANK_MODES, TANK_ZONES, type TankMode } from "../minigames/tank-battle/maps";
 import { CHARACTERS, type CharacterId } from "../config/characters";
 import { CONTROLS, SLOT_KEYS } from "../config/controls";
 import { getMiniGame, type MiniGameId } from "../config/minigames";
@@ -126,16 +126,15 @@ export class SetupScene extends Phaser.Scene {
   }
 
   private gamePanel(g: ReturnType<typeof getMiniGame>) {
-    if (g.id === "tank-battle") this.mapPicker();
-    else {
-      this.add.image(320, 205, `thumb-${g.id}`).setDisplaySize(480, 300);
-      this.add.rectangle(320, 205, 480, 300).setStrokeStyle(4, 0xffc93c);
+    if (g.id === "tank-battle") {
+      this.tankPanel();
+      return;
     }
+    this.add.image(320, 205, `thumb-${g.id}`).setDisplaySize(480, 300);
+    this.add.rectangle(320, 205, 480, 300).setStrokeStyle(4, 0xffc93c);
     this.add.text(320, 395, g.title, { fontFamily: FONT, fontSize: "36px", fontStyle: "900", color: "#ffc93c" }).setOrigin(0.5);
     this.add.text(320, 450, g.summary, { fontFamily: FONT, fontSize: "18px", fontStyle: "700", color: "#e6e2ff", align: "center", wordWrap: { width: 460 } }).setOrigin(0.5, 0);
-    const hint = g.id === "tank-battle"
-      ? "Yurish: P1 WASD · P2 o'qlar · P3 IJKL · P4 Num 8456\nOtish: P1 Space · P2 Enter · P3 U · P4 Num 0\nTelefon: joystik, tank o'zi otadi"
-      : g.id === "pirate-island" || g.id === "fishing"
+    const hint = g.id === "pirate-island" || g.id === "fishing"
       ? (g.id === "fishing" ? "Qarmoq tashlash / tortish:\n" : "Otish:\n") + "P1 Space · P2 Enter · P3 U · P4 Num 0\nTelefon: joystikni torting"
       : g.id === "basketball"
       ? "Klaviatura: P1 A/D + W · P2 ←/→ + ↑\nTo'p qo'lingda sakrasang — o'zi otadi\nTelefon: joystik, yuqoriga tortish — sakrash/otish"
@@ -148,31 +147,85 @@ export class SetupScene extends Phaser.Scene {
 
   }
 
-  /** Tank Battle: xarita tanlash (Dala, Cho'l, Shahar) */
-  private tankMap = 0;
-  private mapCards: Phaser.GameObjects.Rectangle[] = [];
+  /** Tank Battle: xarita va rejim tanlash (Setup qayta ochilganda tanlov saqlanadi) */
+  private static tankMap = 0;
+  private static tankMode: TankMode = "classic";
 
-  private mapPicker() {
-    this.mapCards = [];
-    this.add.text(320, 70, "XARITA", { fontFamily: FONT, fontSize: "18px", fontStyle: "900", color: "#a8a2d8" }).setOrigin(0.5);
-    const big = this.add.image(320, 176, "thumb-tank-battle").setDisplaySize(360, 180);
-    this.add.rectangle(320, 176, 360, 180).setStrokeStyle(4, 0xffc93c);
-    const keys = ["thumb-tank-battle", "thumb-tank-desert", "thumb-tank-city"];
-    TANK_ZONES.forEach((z, i) => {
-      const x = 320 + (i - 1) * 150;
-      this.add.image(x, 306, keys[i]).setDisplaySize(130, 62);
-      const frame = this.add.rectangle(x, 306, 130, 62).setStrokeStyle(4, 0x5a33a8).setInteractive({ useHandCursor: true });
-      this.add.text(x, 352, z.name, { fontFamily: FONT, fontSize: "15px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5);
-      frame.on("pointerup", () => pick(i));
-      this.mapCards.push(frame);
-    });
-    const pick = (i: number) => {
-      this.tankMap = i;
-      big.setTexture(keys[i]).setDisplaySize(360, 180);
-      this.mapCards.forEach((c, k) => c.setStrokeStyle(k === i ? 5 : 4, k === i ? 0xffc93c : 0x5a33a8));
+  private tankPanel() {
+    const col = (hex: string) => Phaser.Display.Color.HexStringToColor(hex).color;
+    this.add.text(320, 62, "TANK BATTLE", { fontFamily: FONT, fontSize: "30px", fontStyle: "900", color: "#ffc93c" }).setOrigin(0.5);
+    // xaritaning kichik ko'rinishi (kataklardan chiziladi)
+    const prev = this.add.graphics();
+    const CS = 18, PW = 20 * CS, PH = 11 * CS, px = 320 - PW / 2, py = 92;
+    const draw = () => {
+      const z = TANK_ZONES[SetupScene.tankMap];
+      prev.clear();
+      prev.fillStyle(col(z.floor)).fillRect(px, py, PW, PH);
+      z.map.forEach((line, r) =>
+        [...line].forEach((ch, c) => {
+          const x = px + c * CS, y = py + r * CS;
+          if (ch === "S") prev.fillStyle(0x4a4f5c).fillRect(x, y, CS, CS).lineStyle(1, 0x2b2e36).strokeRect(x, y, CS, CS);
+          else if (ch === "B") prev.fillStyle(0xb5533c).fillRect(x + 1, y + 1, CS - 2, CS - 2);
+          else if (ch === "C") prev.fillStyle(0xd89a4a).fillRect(x + 3, y + 3, CS - 6, CS - 6);
+          else if (ch === "G") prev.fillStyle(0x2f8a3a).fillCircle(x + CS / 2, y + CS / 2, CS / 2);
+          else if (ch === "W") prev.fillStyle(0x2f7fd0).fillRect(x, y, CS, CS);
+          else if ("1234".includes(ch)) prev.fillStyle(SLOT_COLORS[Number(ch) - 1]).fillCircle(x + CS / 2, y + CS / 2, CS / 2 - 2).lineStyle(2, 0xffffff).strokeCircle(x + CS / 2, y + CS / 2, CS / 2 - 2);
+        }),
+      );
+      if (SetupScene.tankMode === "ctf")
+        FLAG_CELL.forEach((f, i) => {
+          const x = px + f.c * CS + CS / 2, y = py + f.r * CS + CS / 2;
+          prev.fillStyle(i ? 0xff4d5e : 0x3b8bff, 0.9).fillTriangle(x - 3, y - 8, x + 8, y - 4, x - 3, y);
+          prev.fillStyle(0xffffff).fillRect(x - 4, y - 9, 2, 16);
+        });
+      prev.lineStyle(4, 0xffc93c).strokeRect(px, py, PW, PH);
     };
-    pick(this.tankMap);
-    this.input.keyboard?.on("keydown-M", () => pick((this.tankMap + 1) % TANK_ZONES.length));
+    // xaritalar: 2 qator tugma
+    const mapBtns: { bg: Phaser.GameObjects.Rectangle; t: Phaser.GameObjects.Text }[] = [];
+    TANK_ZONES.forEach((z, i) => {
+      const per = Math.ceil(TANK_ZONES.length / 2);
+      const row = Math.floor(i / per), k = i % per;
+      const x = 320 + (k - (per - 1) / 2) * 124, y = 318 + row * 44;
+      const bg = this.add.rectangle(x, y, 116, 36, 0x1a1033, 0.95).setStrokeStyle(3, 0x5a33a8).setInteractive({ useHandCursor: true });
+      const t = this.add.text(x, y, z.name, { fontFamily: FONT, fontSize: "15px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5);
+      bg.on("pointerup", () => pickMap(i));
+      mapBtns.push({ bg, t });
+    });
+    this.add.text(320, 392, "REJIM", { fontFamily: FONT, fontSize: "15px", fontStyle: "900", color: "#a8a2d8" }).setOrigin(0.5);
+    const modeBtns: { id: TankMode; bg: Phaser.GameObjects.Rectangle; t: Phaser.GameObjects.Text }[] = [];
+    TANK_MODES.forEach((m, i) => {
+      const x = 320 + (i - 1) * 160;
+      const bg = this.add.rectangle(x, 428, 150, 42, 0x1a1033, 0.95).setStrokeStyle(3, 0x5a33a8).setInteractive({ useHandCursor: true });
+      const t = this.add.text(x, 428, m.name, { fontFamily: FONT, fontSize: "18px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5);
+      bg.on("pointerup", () => pickMode(m.id));
+      modeBtns.push({ id: m.id, bg, t });
+    });
+    const desc = this.add.text(320, 470, "", { fontFamily: FONT, fontSize: "17px", fontStyle: "700", color: "#e6e2ff", align: "center", wordWrap: { width: 470 } }).setOrigin(0.5, 0);
+    const pickMap = (i: number) => {
+      SetupScene.tankMap = i;
+      mapBtns.forEach((b, k) => {
+        b.bg.setFillStyle(k === i ? 0xffc93c : 0x1a1033, 0.95).setStrokeStyle(3, k === i ? 0xffffff : 0x5a33a8);
+        b.t.setColor(k === i ? "#1a1033" : "#ffffff");
+      });
+      draw();
+    };
+    const pickMode = (id: TankMode) => {
+      SetupScene.tankMode = id;
+      modeBtns.forEach((b) => {
+        const on = b.id === id;
+        b.bg.setFillStyle(on ? 0xffc93c : 0x1a1033, 0.95).setStrokeStyle(3, on ? 0xffffff : 0x5a33a8);
+        b.t.setColor(on ? "#1a1033" : "#ffffff");
+      });
+      desc.setText(TANK_MODES.find((m) => m.id === id)!.desc);
+      draw();
+    };
+    pickMap(Math.min(SetupScene.tankMap, TANK_ZONES.length - 1));
+    pickMode(SetupScene.tankMode);
+    this.input.keyboard?.on("keydown-M", () => pickMap((SetupScene.tankMap + 1) % TANK_ZONES.length));
+    this.input.keyboard?.on("keydown-R", () => pickMode(TANK_MODES[(TANK_MODES.findIndex((m) => m.id === SetupScene.tankMode) + 1) % TANK_MODES.length].id));
+    this.add
+      .text(320, 600, "Yurish: P1 WASD · P2 o'qlar · P3 IJKL · P4 Num 8456\nOtish: P1 Space · P2 Enter · P3 U · P4 Num 0\nTelefon: joystik, tank o'zi otadi", { fontFamily: FONT, fontSize: "14px", fontStyle: "700", color: "#a8a2d8", align: "center", lineSpacing: 6 })
+      .setOrigin(0.5);
   }
 
   private tourPanel() {
@@ -264,7 +317,7 @@ export class SetupScene extends Phaser.Scene {
       return;
     }
     const key = SCENE_OF[this.gameId];
-    if (key) this.scene.start(key, { ...makeConfig(this.gameId, humans, this.difficulty), map: this.gameId === "tank-battle" ? this.tankMap : undefined });
+    if (key) this.scene.start(key, { ...makeConfig(this.gameId, humans, this.difficulty), ...(this.gameId === "tank-battle" ? { map: SetupScene.tankMap, tankMode: SetupScene.tankMode } : {}) });
   }
 
   private back() {
