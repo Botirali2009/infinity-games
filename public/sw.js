@@ -307,7 +307,17 @@ async function status() {
   }
   const downloaded = await readMeta("games", {});
   const games = {};
-  for (const [id, d] of Object.entries(downloaded)) games[id] = { bytes: d.bytes, at: d.at };
+  let lost = false;
+  for (const [id, d] of Object.entries(downloaded)) {
+    // brauzer keshni o'chirgan bo'lsa — o'yin yuklanmagan deb ko'rsatamiz (aks holda internetsiz ochilmay qoladi)
+    if (!(await caches.has(GAME(id)))) {
+      delete downloaded[id];
+      lost = true;
+      continue;
+    }
+    games[id] = { bytes: d.bytes, at: d.at };
+  }
+  if (lost) await writeMeta("games", downloaded);
   // chala qolgan yuklamalar: sahifa ochilganda o'zi davom ettiriladi
   const pending = (await readMeta("pending", [])).filter((id) => !games[id] && !running.has(id));
   return { version: V, ready, sizes, games, fresh: await readMeta("new", []), busy: [...running.keys()], pending };
