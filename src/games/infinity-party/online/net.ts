@@ -381,19 +381,33 @@ export const net = {
 type StreamEv = "snapshot" | "event" | "input" | "guest" | "match:left" | "match:swap";
 const streams: Record<StreamEv, Set<(p: unknown) => void>> = { snapshot: new Set(), event: new Set(), input: new Set(), guest: new Set(), "match:left": new Set(), "match:swap": new Set() };
 
+/**
+ * Mahalliy tarmoq (internetsiz, QR orqali ulangan) o'yinda oqim serverdan emas, to'g'ridan-to'g'ri
+ * WebRTC kanallari orqali ketadi (online/lan.ts shu yerga o'z uzatgichini qo'yadi).
+ */
+type LanTx = (ev: "snapshot" | "event" | "input" | "guest", d: unknown) => void;
+let lanTx: LanTx | null = null;
+export function setLanTransport(tx: LanTx | null) {
+  lanTx = tx;
+}
+/** LAN dan kelgan xabarni o'yin tinglovchilariga beradi */
+export function lanDeliver(ev: StreamEv, payload: unknown) {
+  streams[ev].forEach((f) => f(payload));
+}
+
 export const stream = {
   on(ev: StreamEv, fn: (p: unknown) => void) {
     streams[ev].add(fn);
     return () => streams[ev].delete(fn);
   },
   /** host → hammaga: tez, yo'qolishi mumkin */
-  snapshot: (d: unknown) => socket?.volatile.emit("snapshot", d),
+  snapshot: (d: unknown) => (lanTx ? lanTx("snapshot", d) : socket?.volatile.emit("snapshot", d)),
   /** host → hammaga: ishonchli */
-  event: (d: unknown) => socket?.emit("event", d),
+  event: (d: unknown) => (lanTx ? lanTx("event", d) : socket?.emit("event", d)),
   /** mehmon → host: tugmalar */
-  input: (d: unknown) => socket?.volatile.emit("input", d),
+  input: (d: unknown) => (lanTx ? lanTx("input", d) : socket?.volatile.emit("input", d)),
   /** mehmon → host: so'rov */
-  guest: (d: unknown) => socket?.emit("guest", d),
+  guest: (d: unknown) => (lanTx ? lanTx("guest", d) : socket?.emit("guest", d)),
   id: () => socket?.id ?? null,
 };
 
