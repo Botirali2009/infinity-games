@@ -84,6 +84,7 @@ function onMessage(e: MessageEvent) {
     const s = m as unknown as StatusMsg;
     const downloads: Record<string, DlState> = {};
     for (const id of Object.keys(s.games)) downloads[id] = { s: "done", p: 100 };
+    if (Object.keys(s.games).length) keepStorage();
     for (const id of s.busy) downloads[id] = state.downloads[id]?.s === "dl" ? state.downloads[id] : { s: "dl", p: 0 };
     // chala qolgan yuklama (sahifa yangilangan yoki brauzer to'xtatgan): qolgan joyidan davom etadi
     for (const id of s.pending ?? []) {
@@ -188,12 +189,21 @@ function start() {
     .catch(() => {});
 }
 
+/**
+ * Brauzer joy kam bo'lganda saytning keshini o'zi o'chirib yuborishi mumkin (shunda yuklab olingan o'yin
+ * yana "Yuklab olish" bo'lib qoladi). Doimiy saqlashni so'raymiz — o'rnatilgan ilovada odatda darhol beriladi.
+ */
+function keepStorage() {
+  void navigator.storage?.persist?.().catch(() => false);
+}
+
 export function download(id: string) {
   if (!navigator.serviceWorker?.controller && !reg?.active) {
     set({ error: { id, message: "Offline rejim hali tayyor emas. Sahifani yangilab, qayta urinib ko'ring." } });
     return;
   }
   set({ downloads: { ...state.downloads, [id]: { s: "dl", p: 0 } }, error: null });
+  keepStorage();
   post({ type: "download", id });
 }
 
