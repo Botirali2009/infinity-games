@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
-import { sfx } from "./sfx";
-import { muteButton } from "../ui/mute";
+import { music, sfx } from "./sfx";
+import { musicButton, muteButton } from "../ui/mute";
 import { humanTag, playerNames } from "./names";
 import type { CharacterDef, CharacterId } from "../config/characters";
 import { RIG_METRICS } from "../config/rig.generated";
@@ -376,6 +376,7 @@ export function showPause(scene: Phaser.Scene, h: { resume: () => void; restart:
   ov.add(button(scene, 640, 390, "QAYTA BOSHLASH", h.restart, { w: 320, color: 0x1769ff }));
   ov.add(button(scene, 640, 480, "MENYU", h.menu, { w: 320, color: 0x5a33a8 }));
   ov.add(muteButton(scene, 830, 186));
+  ov.add(musicButton(scene, 450, 186));
   pinToScreen(ov);
   return ov;
 }
@@ -400,6 +401,8 @@ export function resetClock(scene: Phaser.Scene) {
 
 export function countdown(scene: Phaser.Scene, onGo: () => void) {
   resetClock(scene);
+  music.forGame(scene.scene.key);
+  music.duck(false);
   const t = scene.add
     .text(640, 300, "3", { fontFamily: FONT, fontSize: "140px", fontStyle: "900", color: "#ffc93c", stroke: "#1a1033", strokeThickness: 14 })
     .setOrigin(0.5)
@@ -456,6 +459,7 @@ export function winnerTitle(rows: ResultRow[], mode: MatchConfig["mode"]) {
 
 /** Natijalar oynasi: o'rinlar, "Qayta" (Enter) va "Menyu" (Esc). */
 export function showResults(scene: Phaser.Scene, rows: ResultRow[], mode: MatchConfig["mode"], onRetry: () => void, onMenu: () => void) {
+  music.duck(true);
   const ov = scene.add.container(0, 0).setScrollFactor(0).setDepth(300);
   markHostUi(ov);
   ov.add(scene.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.6).setOrigin(0));

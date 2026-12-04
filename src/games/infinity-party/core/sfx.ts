@@ -163,3 +163,104 @@ export const sfx = {
   /** bonus olish */
   power: () => throttle("power", 100) && (play("power", { vol: 0.6, jitter: 0 }) || tone(660, 0.2, { type: "square", vol: 0.15, to: 1320 })),
 };
+
+/* ---------- fon musiqasi (Juhani Junkala, CC0): /party/music/*.mp3 ---------- */
+
+const MUSIC_KEY = "ip_music_off";
+/** asl (WAV) uzunligi: mp3 oxiridagi bo'sh joysiz, uzluksiz aylanishi uchun */
+const TRACKS = { menu: 11.294, game1: 74.254, game2: 72.796, game3: 81.896, ending: 44.651 } as const;
+export type Track = keyof typeof TRACKS;
+const MUSIC_VOL = 0.32;
+let musicOff = (() => {
+  try {
+    return localStorage.getItem(MUSIC_KEY) === "1";
+  } catch {
+    return false;
+  }
+})();
+const musicBufs: Partial<Record<Track, Promise<AudioBuffer | null>>> = {};
+let current: { name: Track; src: AudioBufferSourceNode; gain: GainNode } | null = null;
+let wanted: Track | null = null;
+
+function loadTrack(c: AudioContext, n: Track) {
+  musicBufs[n] ??= fetch(`/party/music/${n}.mp3`)
+    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+    .then((b) => c.decodeAudioData(b))
+    .catch(() => null);
+  return musicBufs[n]!;
+}
+
+function fadeOut(cur: NonNullable<typeof current>, c: AudioContext, sec = 0.6) {
+  const t = c.currentTime;
+  cur.gain.gain.cancelScheduledValues(t);
+  cur.gain.gain.setValueAtTime(cur.gain.gain.value, t);
+  cur.gain.gain.linearRampToValueAtTime(0, t + sec);
+  cur.src.stop(t + sec + 0.05);
+}
+
+async function startTrack(n: Track) {
+  const c = ac();
+  if (!c || !master) return;
+  const buf = await loadTrack(c, n);
+  // yuklanguncha boshqa trek so'ralgan bo'lsa yoki musiqa o'chirilgan bo'lsa — chalmaymiz
+  if (!buf || wanted !== n || musicOff || current?.name === n) return;
+  if (current) fadeOut(current, c);
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  src.loop = true;
+  src.loopStart = 0;
+  src.loopEnd = Math.min(buf.duration, TRACKS[n]);
+  const gain = c.createGain();
+  gain.gain.setValueAtTime(0, c.currentTime);
+  gain.gain.linearRampToValueAtTime(MUSIC_VOL, c.currentTime + 0.8);
+  src.connect(gain).connect(master);
+  src.start();
+  current = { name: n, src, gain };
+}
+
+export const music = {
+  /** shu trekni chalish (allaqachon chalinayotgan bo'lsa — davom etadi) */
+  play(n: Track) {
+    wanted = n;
+    if (current?.name === n) return;
+    void startTrack(n);
+  },
+  /** o'yin uchun trek: bir o'yin doim bir xil musiqa bilan */
+  forGame(id: string) {
+    let h = 0;
+    for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    music.play((["game1", "game2", "game3"] as const)[h % 3]);
+  },
+  /** natija oynasida musiqa pasayadi (yutish/yutqazish kuyi eshitilsin) */
+  duck(on: boolean) {
+    const c = ctx;
+    if (!c || !current) return;
+    const t = c.currentTime;
+    current.gain.gain.cancelScheduledValues(t);
+    current.gain.gain.setValueAtTime(current.gain.gain.value, t);
+    current.gain.gain.linearRampToValueAtTime(on ? MUSIC_VOL * 0.25 : MUSIC_VOL, t + 0.4);
+  },
+  stop() {
+    wanted = null;
+    if (current && ctx) fadeOut(current, ctx, 0.3);
+    current = null;
+  },
+  isOff: () => musicOff,
+  setOff(off: boolean) {
+    musicOff = off;
+    try {
+      localStorage.setItem(MUSIC_KEY, off ? "1" : "0");
+    } catch {
+      /* */
+    }
+    if (off) {
+      const w = wanted;
+      music.stop();
+      wanted = w;
+    } else if (wanted) {
+      const w = wanted;
+      wanted = null;
+      music.play(w);
+    }
+  },
+};

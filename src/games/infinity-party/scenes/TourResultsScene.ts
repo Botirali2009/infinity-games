@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { music } from "../core/sfx";
 import { humanTag } from "../core/names";
 import { onlineSession } from "../online/session";
 import { recordTourEnd } from "../core/record";
@@ -22,6 +23,7 @@ export class TourResultsScene extends Phaser.Scene {
   }
 
   create() {
+    music.play("ending");
     backdrop(this);
     const tour = this.cfg.tour!;
     const table = standings(tour);

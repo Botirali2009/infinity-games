@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { music } from "../core/sfx";
 import { getCharacter } from "../config/characters";
 import { backdrop } from "../scenes/MenuScene";
 import { button, FONT } from "../ui/button";
@@ -26,6 +27,7 @@ export class OnlineWaitScene extends Phaser.Scene {
   }
 
   create() {
+    music.play("menu");
     const s = onlineSession.get();
     if (!s) return;
     this.rows = [];

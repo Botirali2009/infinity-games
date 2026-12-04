@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { music } from "../core/sfx";
 import { getMiniGame } from "../config/minigames";
 import { SCENE_OF, type MatchConfig } from "../core/match";
 import { button, FONT } from "../ui/button";
@@ -17,6 +18,7 @@ export class TourIntroScene extends Phaser.Scene {
   }
 
   create() {
+    music.play("menu");
     backdrop(this);
     const games = this.cfg.tour!.games;
     this.add.text(640, 120, `TURNIR · ${games.length} O'YIN`, { fontFamily: FONT, fontSize: "56px", fontStyle: "900", color: "#ffc93c", stroke: "#3d2280", strokeThickness: 12 }).setOrigin(0.5);

@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { music } from "../core/sfx";
 import { FLAG_CELL, TANK_MODES, TANK_ZONES, type TankMode } from "../minigames/tank-battle/maps";
 import { CHARACTERS, type CharacterId } from "../config/characters";
 import { CONTROLS, SLOT_KEYS } from "../config/controls";
@@ -70,6 +71,7 @@ export class SetupScene extends Phaser.Scene {
   }
 
   create() {
+    music.play("menu");
     backdrop(this);
     const g = getMiniGame(this.gameId);
 

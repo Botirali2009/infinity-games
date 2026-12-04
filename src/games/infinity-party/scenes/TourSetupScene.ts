@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { music } from "../core/sfx";
 import type { CharacterId } from "../config/characters";
 import { MINI_GAMES, type MiniGameId } from "../config/minigames";
 import type { Difficulty } from "../core/match";
@@ -43,6 +44,7 @@ export class TourSetupScene extends Phaser.Scene {
   }
 
   create() {
+    music.play("menu");
     backdrop(this);
     this.add.text(640, 50, "TURNIR", { fontFamily: FONT, fontSize: "52px", fontStyle: "900", color: "#ffc93c", stroke: "#3d2280", strokeThickness: 12 }).setOrigin(0.5);
     this.add.text(640, 98, "Bir nechta o'yin ketma-ket: har o'yinda o'ringa qarab ochko, oxirida eng ko'p ochko yutadi", { fontFamily: FONT, fontSize: "16px", fontStyle: "700", color: "#d8d4ff" }).setOrigin(0.5);

@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { music } from "../core/sfx";
 import type { MatchConfig } from "../core/match";
 import { SCENE_OF } from "../core/match";
 import { MINI_GAMES, type MiniGameDef, type MiniGameId } from "../config/minigames";
@@ -36,6 +37,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   create() {
+    music.play("menu");
     backdrop(this);
     this.add
       .text(640, 54, "INFINITY PARTY", { fontFamily: FONT, fontSize: "54px", fontStyle: "900", color: "#ffc93c", stroke: "#3d2280", strokeThickness: 12 })
