@@ -67,7 +67,25 @@ export function mount(parent: HTMLElement): () => void {
   if (typeof window !== "undefined" && window.location.search.includes("debug")) (window as unknown as { __party?: Phaser.Game }).__party = game;
   // onlayn xona egasi: ekran holatini mehmonlarga uzatadi
   const sync = onlineSession.get()?.role === "host" ? new HostSync(game) : null;
+  // To'liq ekranga o'tish/burish paytida joy o'lchami o'zgaradi, lekin Phaser buni har doim sezmaydi:
+  // shunda o'yin kichik bo'lib qoladi va bosishlar tugmalarga tushmaydi. O'lcham o'zgarsa qayta moslaymiz.
+  const refresh = () => {
+    if (!game.isBooted) return;
+    game.scale.refresh();
+  };
+  const later = () => [0, 150, 500].forEach((ms) => setTimeout(refresh, ms));
+  const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(later) : null;
+  ro?.observe(parent);
+  document.addEventListener("fullscreenchange", later);
+  window.addEventListener("orientationchange", later);
+  // boshqa ilovaga o'tib qaytganda (telefonda) ham
+  const vis = () => document.visibilityState === "visible" && later();
+  document.addEventListener("visibilitychange", vis);
   return () => {
+    ro?.disconnect();
+    document.removeEventListener("fullscreenchange", later);
+    window.removeEventListener("orientationchange", later);
+    document.removeEventListener("visibilitychange", vis);
     sync?.destroy();
     music.stop();
     game.destroy(true);

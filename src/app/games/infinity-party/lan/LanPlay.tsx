@@ -310,6 +310,7 @@ function Scanner({ onCode, busy }: { onCode: (code: string) => void; busy: boole
         const cv = document.createElement("canvas");
         const ctx = cv.getContext("2d", { willReadFrequently: true })!;
         let last = 0;
+        let lastCode = "";
         const tick = (t: number) => {
           if (!live) return;
           raf = requestAnimationFrame(tick);
@@ -322,7 +323,9 @@ function Scanner({ onCode, busy }: { onCode: (code: string) => void; busy: boole
           cv.height = h;
           ctx.drawImage(v, 0, 0, w, h);
           const r = jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "dontInvert" });
-          if (r?.data?.startsWith("IGL1.")) {
+          // bir xil kodni qayta-qayta yubormaymiz (ekranda turgan QR har kadrda o'qiladi)
+          if (r?.data?.startsWith("IGL1.") && r.data !== lastCode) {
+            lastCode = r.data;
             done.current = true;
             navigator.vibrate?.(60);
             cb.current(r.data);

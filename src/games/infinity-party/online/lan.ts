@@ -259,6 +259,8 @@ export const lan = {
     if (a.t !== "a") throw new Error("Bu javob kodi emas. Mehmonning ekranidagi QR ni skanerlang");
     const p = peers.get(a.p);
     if (!p) throw new Error("Bu kod boshqa taklifga tegishli. Yangi o'yinchi qo'shishni qaytadan boshlang");
+    // kamera bir kodni ikki marta o'qishi mumkin: javob allaqachon qabul qilingan bo'lsa, jim o'tamiz
+    if (p.pc.signalingState !== "have-local-offer") return;
     await p.pc.setRemoteDescription({ type: "answer", sdp: a.s });
   },
 
