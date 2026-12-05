@@ -32,11 +32,23 @@ export interface MatchConfig {
   map?: number;
   /** Tank Battle rejimi; yo'q bo'lsa — klassik */
   tankMode?: import("../minigames/tank-battle/maps").TankMode;
+  /** false — bo'sh joylar botlarga berilmaydi (faqat odamlar; kamida 2 kishi bo'lsa) */
+  bots?: boolean;
 }
 
-export function makeConfig(game: MiniGameId, humans: CharacterId[], difficulty: Difficulty = "medium"): MatchConfig {
+export function makeConfig(game: MiniGameId, humans: CharacterId[], difficulty: Difficulty = "medium", bots = true): MatchConfig {
   const p2 = humans[1] ?? CHARACTER_IDS.find((c) => c !== humans[0])!;
-  return { game, humans, difficulty, mode: humans.length > 1 ? "duo" : "solo", p1: humans[0], p2 };
+  return { game, humans, difficulty, mode: humans.length > 1 ? "duo" : "solo", p1: humans[0], p2, bots };
+}
+
+/** Nechta bot qo'shiladi: botsiz rejimda 0 (yolg'iz o'yinchi bo'lsa baribir botlar bilan). */
+export function botCount(cfg: Pick<MatchConfig, "humans" | "bots"> & Partial<Pick<MatchConfig, "game" | "tankMode">>, total = 4) {
+  if (cfg.bots === false && cfg.humans.length >= 2) {
+    // jamoaviy o'yinda 3 kishi bo'lsa 2 ga 1 bo'lib qolmasin: bitta bot qo'shiladi
+    const team = ["air-hockey", "basketball", "mini-football"].includes(cfg.game ?? "") || (cfg.game === "tank-battle" && cfg.tankMode === "ctf");
+    return team && cfg.humans.length % 2 === 1 ? 1 : 0;
+  }
+  return Math.max(0, total - cfg.humans.length);
 }
 
 /** Bot mahorati (0..1): qiyinlik va bot tartib raqamiga qarab. */

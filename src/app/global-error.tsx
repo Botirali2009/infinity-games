@@ -10,8 +10,9 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
   useEffect(() => {
     const chunk = /ChunkLoadError|Loading chunk|Failed to fetch dynamically imported module|Importing a module script failed/i.test(`${error?.name} ${error?.message}`);
     try {
-      if (chunk && !sessionStorage.getItem("ig_reloaded")) {
-        sessionStorage.setItem("ig_reloaded", "1");
+      const last = Number(sessionStorage.getItem("ig_reloaded") || 0);
+      if (chunk && Date.now() - last > 30_000) {
+        sessionStorage.setItem("ig_reloaded", String(Date.now()));
         window.location.reload();
       }
     } catch {

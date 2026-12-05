@@ -135,8 +135,10 @@ self.addEventListener("activate", (event) => {
     (async () => {
       const keys = await caches.keys();
       await Promise.all(keys.filter((k) => k.startsWith("shell-") && k !== SHELL).map((k) => caches.delete(k)));
-      // eski sahifalar eski chunklarga ishora qiladi
-      await caches.delete(RUNTIME);
+      // eski sahifalar o'chiriladi; /_next/static fayllari (nomida xesh bor, o'zgarmaydi) qoladi —
+      // yangilanishdan oldin ochilgan sahifa ham kerakli fayllarini topa oladi
+      const rt = await caches.open(RUNTIME);
+      for (const r of await rt.keys()) if (!new URL(r.url).pathname.startsWith("/_next/static/")) await rt.delete(r);
       const metaCache = await caches.open(META);
       for (const r of await metaCache.keys()) {
         const p = new URL(r.url).pathname;
@@ -342,7 +344,7 @@ async function fromCaches(request, ignoreSearch = false) {
 async function networkFirstPage(request) {
   try {
     const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 6000);
+    const t = setTimeout(() => ctrl.abort(), 4000);
     const r = await fetch(request, { signal: ctrl.signal });
     clearTimeout(t);
     if (r.ok && r.type === "basic") {
@@ -370,9 +372,16 @@ async function cacheFirst(request, store) {
   return r;
 }
 
+/** tarmoq so'rovi vaqt chegarasi bilan: internetsiz Wi-Fi/tochkada so'rov uzoq osilib qolmasin */
+function fetchT(request, ms) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  return fetch(request, { signal: ctrl.signal }).finally(() => clearTimeout(t));
+}
+
 async function networkWithFallback(request) {
   try {
-    return await fetch(request);
+    return await fetchT(request, 5000);
   } catch {
     const hit = await fromCaches(request);
     if (hit) return hit;
@@ -394,7 +403,7 @@ self.addEventListener("fetch", (event) => {
 
   // Next.js RSC so'rovlari: internet bo'lmasa xato qaytadi, Next o'zi sahifani to'liq yuklaydi
   if (req.headers.get("RSC") || url.searchParams.has("_rsc")) {
-    event.respondWith(fetch(req).catch(() => Response.error()));
+    event.respondWith(fetchT(req, 3500).catch(() => Response.error()));
     return;
   }
   if (req.mode === "navigate") {

@@ -4,7 +4,7 @@ import { button } from "../ui/button";
 import { applyBotHandicap } from "./handicap";
 import { setLocalNames } from "./names";
 import { CHARACTERS, getCharacter, type CharacterDef } from "../config/characters";
-import { countdown, HumanInput, pauseButton, showPause, type MatchConfig, type ResultRow } from "./match";
+import { botCount, countdown, HumanInput, pauseButton, showPause, type MatchConfig, type ResultRow } from "./match";
 import { onlineSession } from "../online/session";
 
 /** Bitta o'yinchi joyi: odam (slot 1..4) yoki bot (slot 0). */
@@ -103,7 +103,7 @@ export abstract class MatchScene extends Phaser.Scene {
     const humans = this.cfg.humans.map((id, i) => ({ index: i, def: getCharacter(id), human: i + 1 }));
     const taken = new Set(this.cfg.humans);
     const bots = CHARACTERS.filter((c) => !taken.has(c.id))
-      .slice(0, Math.max(0, total - humans.length))
+      .slice(0, botCount(this.cfg, total))
       .map((def, k) => ({ index: humans.length + k, def, human: 0 }));
     return [...humans, ...bots];
   }

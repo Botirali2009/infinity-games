@@ -3,7 +3,8 @@ import { music } from "../core/sfx";
 import { humanTag } from "../core/names";
 import { onlineSession } from "../online/session";
 import { recordTourEnd } from "../core/record";
-import { newTour, pickRandom } from "../core/tournament";
+import { newTour, pickRandom, TEAM_HEX, TEAM_NAMES, teamStandings, tourGameCfg } from "../core/tournament";
+import type { MiniGameId } from "../config/minigames";
 import { getMiniGame } from "../config/minigames";
 import type { MatchConfig } from "../core/match";
 import { standings } from "../core/tournament";
@@ -34,7 +35,14 @@ export class TourResultsScene extends Phaser.Scene {
     const champ = table[0];
     recordTourEnd(this.cfg, champ.def.id);
     this.add.text(640, 56, "TURNIR G'OLIBI", { fontFamily: FONT, fontSize: "26px", fontStyle: "900", color: "#d8d4ff" }).setOrigin(0.5);
-    this.add.text(640, 100, pTag(champ.def.id) === "bot" ? champ.def.name : `${pTag(champ.def.id)} · ${champ.def.name}`, { fontFamily: FONT, fontSize: "50px", fontStyle: "900", color: "#ffc93c", stroke: "#3d2280", strokeThickness: 10 }).setOrigin(0.5);
+    if (tour.cup === "teams") {
+      // 2x2: g'olib jamoa va hisob
+      const [a, b] = teamStandings(tour);
+      const draw = a.pts === b.pts && a.wins === b.wins;
+      this.add.text(640, 100, draw ? "DURANG" : TEAM_NAMES[a.team], { fontFamily: FONT, fontSize: "50px", fontStyle: "900", color: draw ? "#ffc93c" : TEAM_HEX[a.team], stroke: "#1a1033", strokeThickness: 10 }).setOrigin(0.5);
+      this.add.text(640, 146, `${a.pts} : ${b.pts}`, { fontFamily: FONT, fontSize: "26px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5);
+    } else
+      this.add.text(640, 100, pTag(champ.def.id) === "bot" ? champ.def.name : `${pTag(champ.def.id)} · ${champ.def.name}`, { fontFamily: FONT, fontSize: "50px", fontStyle: "900", color: "#ffc93c", stroke: "#3d2280", strokeThickness: 10 }).setOrigin(0.5);
 
     // shohsupa: 2 - 1 - 3
     const spots = [
@@ -89,12 +97,9 @@ export class TourResultsScene extends Phaser.Scene {
 
   private again() {
     const t = this.cfg.tour!;
-    if (this.cfg.online) {
-      // onlaynda o'sha sozlama bilan yangi turnir (tasodifiyda o'yinlar qayta tanlanadi)
-      const games = t.mode === "random" ? pickRandom(t.size, this.cfg.humans.length) : t.games;
-      this.scene.start("TourIntro", { ...this.cfg, game: games[0], tour: newTour(games, t.size, t.mode) });
-      return;
-    }
-    this.scene.start("TourSetup", { size: t.size, mode: t.mode, games: t.mode === "manual" ? t.games : undefined, humans: this.cfg.humans, difficulty: this.cfg.difficulty });
+    // o'sha kubok va sozlama bilan yangi turnir (tasodifiy kuboklarda o'yinlar qayta tanlanadi)
+    const games: MiniGameId[] = t.cup === "tank" || t.mode === "manual" ? t.games : pickRandom(t.size, this.cfg.humans.length);
+    const tour = newTour(games, t.size, t.mode, t.cup, t.teamOf);
+    this.scene.start("TourIntro", { ...tourGameCfg({ ...this.cfg, game: games[0] }, tour), tour });
   }
 }

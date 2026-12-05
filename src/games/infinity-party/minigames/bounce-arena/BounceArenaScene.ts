@@ -4,7 +4,7 @@ import { applyBotHandicap } from "../../core/handicap";
 import { humanTag, setLocalNames } from "../../core/names";
 import { onlineSession } from "../../online/session";
 import { CHARACTERS, getCharacter, type CharacterId } from "../../config/characters";
-import { countdown, HumanInput, pauseButton, showPause, type MatchConfig, botSkill } from "../../core/match";
+import { botCount, countdown, HumanInput, pauseButton, showPause, type MatchConfig, botSkill } from "../../core/match";
 import { Runner, type InputState } from "../../core/Runner";
 import { RIG_METRICS } from "../../config/rig.generated";
 import { FONT } from "../../ui/button";
@@ -162,7 +162,7 @@ export class BounceArenaScene extends Phaser.Scene {
     const humans: { id: CharacterId; slot: 1 | 2 }[] = [{ id: this.cfg.p1, slot: 1 }];
     if (this.cfg.mode === "duo") humans.push({ id: this.cfg.p2, slot: 2 });
     const taken = new Set(humans.map((h) => h.id));
-    const bots = CHARACTERS.filter((c) => !taken.has(c.id)).slice(0, 4 - humans.length);
+    const bots = CHARACTERS.filter((c) => !taken.has(c.id)).slice(0, botCount({ humans: humans.map((h) => h.id), bots: this.cfg.bots }));
     const all = [...humans.map((h) => ({ id: h.id, human: h.slot as 0 | 1 | 2 })), ...bots.map((b) => ({ id: b.id, human: 0 as const }))];
     const xs = [360, 920, 560, 720];
     all.forEach((e, i) => {
