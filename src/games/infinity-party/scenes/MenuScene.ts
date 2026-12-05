@@ -63,8 +63,8 @@ export class MenuScene extends Phaser.Scene {
     const tt = this.add.text(12, 0, "TURNIR", { fontFamily: FONT, fontSize: "22px", fontStyle: "900", color: "#1a1033" }).setOrigin(0.5);
     tb.add([tbg, cup, tt]);
     tbg.on("pointerover", () => tb.setScale(1.05)).on("pointerout", () => tb.setScale(1));
-    tbg.on("pointerup", () => this.scene.start("TourSetup", { humans: this.last?.humans ?? ["bolt"], difficulty: this.last?.difficulty ?? "medium" }));
-    this.input.keyboard!.on("keydown-T", () => this.scene.start("TourSetup", { humans: this.last?.humans ?? ["bolt"], difficulty: this.last?.difficulty ?? "medium" }));
+    tbg.on("pointerup", () => this.scene.start("TourCup", { humans: this.last?.humans ?? ["bolt"], difficulty: this.last?.difficulty ?? "medium", bots: this.last?.bots ?? true }));
+    this.input.keyboard!.on("keydown-T", () => this.scene.start("TourCup", { humans: this.last?.humans ?? ["bolt"], difficulty: this.last?.difficulty ?? "medium", bots: this.last?.bots ?? true }));
 
     // sahifalar: o'q tugmalari va nuqtalar
     const pages = Math.ceil(MINI_GAMES.length / PER_PAGE);

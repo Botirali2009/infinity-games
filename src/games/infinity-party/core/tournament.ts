@@ -7,13 +7,20 @@ import { button, FONT } from "../ui/button";
 import { pinToScreen, rowPlace, SCENE_OF, winnerTitle, type ResultRow } from "./match";
 
 /**
- * TURNIR: 3, 5 yoki 7 ta mini-o'yin ketma-ket. Har o'yindagi o'rin uchun ochko: 1-o'rin 4, 2-o'rin 3, 3-o'rin 2, 4-o'rin 1.
- * Oxirida eng ko'p ochko to'plagan g'olib (teng bo'lsa — ko'proq g'alaba).
+ * TURNIR: 5, 7 yoki 9 ta mini-o'yin ketma-ket. O'rin uchun ochko o'yindagi ishtirokchilar soniga qarab:
+ * 4 kishi bo'lsa 4-3-2-1, 3 kishi — 3-2-1, 2 kishi — 2-1. Oxirida eng ko'p ochko to'plagan g'olib (teng bo'lsa — ko'proq g'alaba).
+ * Kuboklar: tasodifiy, chempionat (o'yinlar qo'lda tanlanadi), 2x2 (jamoaviy: P1+P3 va P2+P4), tank kubogi.
  */
 
-export const TOUR_SIZES = [3, 5, 7] as const;
-export type TourSize = (typeof TOUR_SIZES)[number];
+export const TOUR_SIZES = [5, 7, 9] as const;
+/** onlayn xonada 3/5/7 ham bo'lishi mumkin */
+export type TourSize = number;
 export const PLACE_POINTS = [4, 3, 2, 1];
+export type TourCup = "random" | "champ" | "teams" | "tank";
+export const CUP_NAMES: Record<TourCup, string> = { random: "TASODIFIY", champ: "CHEMPIONAT", teams: "2 x 2", tank: "TANK KUBOGI" };
+export const TEAM_NAMES = ["KO'K JAMOA", "QIZIL JAMOA"];
+export const TEAM_TINT = [0x3b8bff, 0xff4d5e];
+export const TEAM_HEX = ["#6aa8ff", "#ff7480"];
 
 export interface Tour {
   games: MiniGameId[];
@@ -25,6 +32,9 @@ export interface Tour {
   /** turnir sozlamasi — "yana" tugmasi uchun */
   size: TourSize;
   mode: "random" | "manual";
+  cup?: TourCup;
+  /** 2x2 kubogida: personaj → jamoa (0 ko'k: P1, P3; 1 qizil: P2, P4) */
+  teamOf?: Partial<Record<CharacterId, 0 | 1>>;
 }
 
 export const playable = (humans: number) => MINI_GAMES.filter((g) => g.status === "ready" && SCENE_OF[g.id] && g.players.max >= humans);
@@ -35,22 +45,46 @@ export function pickRandom(size: number, humans: number): MiniGameId[] {
   return pool.slice(0, size);
 }
 
-export function newTour(games: MiniGameId[], size: TourSize, mode: Tour["mode"]): Tour {
-  return { games, index: 0, points: {}, wins: {}, history: [], size, mode };
+export function newTour(games: MiniGameId[], size: TourSize, mode: Tour["mode"], cup?: TourCup, teamOf?: Tour["teamOf"]): Tour {
+  return { games, index: 0, points: {}, wins: {}, history: [], size, mode, cup: cup ?? (mode === "manual" ? "champ" : "random"), teamOf };
+}
+
+/** Jamoalar: o'rinlar tartibi bo'yicha odamlar, keyin botlar; juft joylar ko'k, toq joylar qizil (o'yinlardagi bilan bir xil) */
+export function makeTeams(humans: CharacterId[]): Tour["teamOf"] {
+  const order = [...humans, ...CHARACTERS.map((c) => c.id).filter((id) => !humans.includes(id))].slice(0, 4);
+  return Object.fromEntries(order.map((id, i) => [id, (i % 2) as 0 | 1]));
+}
+
+/** Tank kubogida har o'yin boshqa rejim va tasodifiy xarita */
+const TANK_CYCLE = ["classic", "knockout", "ctf"] as const;
+/** Turnirdagi navbatdagi o'yin sozlamasi */
+export function tourGameCfg<T extends { game: MiniGameId; map?: number; tankMode?: (typeof TANK_CYCLE)[number] }>(cfg: T, tour: Tour): T {
+  const game = tour.games[tour.index];
+  if (tour.cup === "tank") return { ...cfg, game, map: undefined, tankMode: TANK_CYCLE[tour.index % TANK_CYCLE.length] };
+  return { ...cfg, game, map: undefined, tankMode: undefined };
 }
 
 /** O'yin natijasini turnirga qo'shadi (yangi obyekt qaytaradi). */
 /** O'rin uchun ochko; jamoa o'yinida qatorning o'z ochkosi */
-export const rowPts = (r: ResultRow, i: number) => r.pts ?? PLACE_POINTS[rowPlace(r, i) - 1] ?? 0;
+export const rowPts = (r: ResultRow, i: number, n = 4) => r.pts ?? Math.max(0, n - rowPlace(r, i) + 1);
 
 export function addResult(t: Tour, rows: ResultRow[]): Tour {
   const points = { ...t.points };
   const wins = { ...t.wins };
   rows.forEach((r, i) => {
-    points[r.def.id] = (points[r.def.id] ?? 0) + rowPts(r, i);
+    points[r.def.id] = (points[r.def.id] ?? 0) + rowPts(r, i, rows.length);
     if (rowPlace(r, i) === 1) wins[r.def.id] = (wins[r.def.id] ?? 0) + 1;
   });
   return { ...t, points, wins, index: t.index + 1, history: [...t.history, { game: t.games[t.index], order: rows.map((r) => r.def.id) }] };
+}
+
+/** 2x2: jamoalar ochkosi (a'zolar ochkosi yig'indisi) */
+export function teamStandings(t: Tour) {
+  const teams = [0, 1].map((team) => {
+    const members = CHARACTERS.filter((c) => t.teamOf?.[c.id] === team);
+    return { team, members, pts: members.reduce((s, c) => s + (t.points[c.id] ?? 0), 0), wins: members.reduce((s, c) => s + (t.wins[c.id] ?? 0), 0) };
+  });
+  return teams.sort((a, b) => b.pts - a.pts || b.wins - a.wins);
 }
 
 export function standings(t: Tour) {
@@ -87,12 +121,30 @@ export function showTourStep(scene: Phaser.Scene, rows: ResultRow[], before: Tou
     ov.add(scene.add.text(260, y, `${pl}`, { fontFamily: FONT, fontSize: "26px", fontStyle: "900", color: pl === 1 ? "#ffc93c" : "#ffffff" }).setOrigin(0, 0.5));
     ov.add(scene.add.circle(306, y, 12, r.def.tint).setStrokeStyle(3, 0xffffff));
     ov.add(scene.add.text(328, y, who(r.def.id, r.def.name), { fontFamily: FONT, fontSize: "20px", fontStyle: "800", color: "#ffffff" }).setOrigin(0, 0.5));
-    ov.add(scene.add.text(600, y, `+${rowPts(r, i)}`, { fontFamily: FONT, fontSize: "22px", fontStyle: "900", color: "#3fe07f" }).setOrigin(1, 0.5));
+    ov.add(scene.add.text(600, y, `+${rowPts(r, i, rows.length)}`, { fontFamily: FONT, fontSize: "22px", fontStyle: "900", color: "#3fe07f" }).setOrigin(1, 0.5));
   });
 
-  // o'ng: umumiy jadval (ochko oshib boradi)
+  // o'ng: umumiy jadval (ochko oshib boradi); 2x2 da jamoalar
   ov.add(scene.add.text(680, 200, "UMUMIY", { fontFamily: FONT, fontSize: "16px", fontStyle: "900", color: "#8f88c0" }).setOrigin(0, 0.5));
-  const table = standings(after);
+  if (after.cup === "teams") {
+    const prevT = teamStandings(before);
+    const teams = teamStandings(after);
+    const maxT = Math.max(1, ...teams.map((s) => s.pts));
+    teams.forEach((s, i) => {
+      const y = 250 + i * 80;
+      const prev = prevT.find((p) => p.team === s.team)?.pts ?? 0;
+      ov.add(scene.add.text(680, y - 22, TEAM_NAMES[s.team], { fontFamily: FONT, fontSize: "16px", fontStyle: "900", color: TEAM_HEX[s.team] }).setOrigin(0, 0.5));
+      s.members.forEach((m, k) => ov.add(scene.add.circle(880 + k * 24, y - 22, 9, m.tint).setStrokeStyle(2, 0xffffff)));
+      ov.add(scene.add.rectangle(680, y + 6, 296, 24, 0x0b0620).setOrigin(0, 0.5));
+      const bar = scene.add.rectangle(680, y + 6, Math.max(2, (296 * prev) / maxT), 24, TEAM_TINT[s.team]).setOrigin(0, 0.5);
+      ov.add(bar);
+      scene.tweens.add({ targets: bar, width: Math.max(2, (296 * s.pts) / maxT), duration: 700, delay: 250, ease: "Cubic.out" });
+      const t = scene.add.text(990, y + 6, `${prev}`, { fontFamily: FONT, fontSize: "24px", fontStyle: "900", color: "#ffffff" }).setOrigin(0, 0.5);
+      ov.add(t);
+      scene.tweens.addCounter({ from: prev, to: s.pts, duration: 700, delay: 250, onUpdate: (tw) => t.setText(`${Math.round(tw.getValue() ?? s.pts)}`) });
+    });
+  }
+  const table = after.cup === "teams" ? [] : standings(after);
   const maxPts = Math.max(1, ...table.map((s) => s.pts), PLACE_POINTS[0] * total);
   table.forEach((s, i) => {
     const y = 240 + i * 50;
@@ -111,7 +163,20 @@ export function showTourStep(scene: Phaser.Scene, rows: ResultRow[], before: Tou
   const nextTitle = last ? "" : getMiniGame(after.games[after.index]).title;
   if (!last) ov.add(scene.add.text(640, 482, `Keyingi: ${nextTitle}`, { fontFamily: FONT, fontSize: "18px", fontStyle: "800", color: "#d8d4ff" }).setOrigin(0.5));
   ov.add(button(scene, 520, 550, last ? "YAKUNIY NATIJA" : "KEYINGI O'YIN", onNext, { w: 300, hint: "Enter" }));
-  ov.add(button(scene, 820, 550, "CHIQISH", onQuit, { w: 200, color: 0x5a33a8, hint: "Esc" }));
+  // chiqish: tasodifan bosilsa turnir yo'qolmasin — tasdiq so'raladi
+  const ask = () => {
+    if (scene.children.getByName("quitAsk")) return;
+    const q = scene.add.container(0, 0).setDepth(330).setName("quitAsk");
+    markHostUi(q);
+    q.add(scene.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.6).setOrigin(0).setInteractive());
+    q.add(scene.add.rectangle(640, 360, 520, 240, 0x1a1033, 0.98).setStrokeStyle(5, 0xf04452));
+    q.add(scene.add.text(640, 300, "TURNIRDAN CHIQASIZMI?", { fontFamily: FONT, fontSize: "30px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5));
+    q.add(scene.add.text(640, 340, "Ochkolar saqlanmaydi", { fontFamily: FONT, fontSize: "16px", fontStyle: "800", color: "#d8d4ff" }).setOrigin(0.5));
+    q.add(button(scene, 530, 410, "CHIQISH", onQuit, { w: 190, color: 0xf04452 }));
+    q.add(button(scene, 750, 410, "DAVOM", () => q.destroy(), { w: 190, color: 0x5a33a8 }));
+    pinToScreen(q);
+  };
+  ov.add(button(scene, 820, 550, "CHIQISH", ask, { w: 200, color: 0x5a33a8, hint: "Esc" }));
   pinToScreen(ov);
   scene.data.set("uiOpen", true);
   scene.input.keyboard?.once("keydown-ENTER", onNext);

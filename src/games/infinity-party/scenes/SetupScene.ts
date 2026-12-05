@@ -6,7 +6,8 @@ import { CONTROLS, SLOT_KEYS } from "../config/controls";
 import { getMiniGame, type MiniGameId } from "../config/minigames";
 import { RIG_METRICS } from "../config/rig.generated";
 import { makeConfig, SCENE_OF, type Difficulty, type MatchConfig } from "../core/match";
-import { newTour, pickRandom } from "../core/tournament";
+import { CUP_NAMES, makeTeams, newTour, pickRandom, tourGameCfg } from "../core/tournament";
+import { drawTrophy } from "./TourCupScene";
 import type { TourDraft } from "./TourSetupScene";
 import { button, FONT } from "../ui/button";
 import { backdrop } from "./MenuScene";
@@ -247,17 +248,23 @@ export class SetupScene extends Phaser.Scene {
 
   private tourPanel() {
     const d = this.draft!;
-    this.add.text(320, 80, "TURNIR", { fontFamily: FONT, fontSize: "40px", fontStyle: "900", color: "#ffc93c" }).setOrigin(0.5);
-    this.add.text(320, 124, `${d.size} ta o'yin · ${d.mode === "random" ? "tasodifiy" : "qo'lda tanlangan"}`, { fontFamily: FONT, fontSize: "18px", fontStyle: "800", color: "#e6e2ff" }).setOrigin(0.5);
-    if (d.mode === "manual") {
+    const cup = d.cup ?? (d.mode === "manual" ? "champ" : "random");
+    const g = this.add.graphics({ x: 320, y: 150 }).setScale(0.62);
+    drawTrophy(g, cup === "tank" ? 0x3fd07f : cup === "teams" ? 0xff6b6b : cup === "champ" ? 0xffc93c : 0xb06cff);
+    this.add.text(320, 230, CUP_NAMES[cup], { fontFamily: FONT, fontSize: "38px", fontStyle: "900", color: "#ffc93c" }).setOrigin(0.5);
+    this.add.text(320, 270, `${d.size} ta o'yin`, { fontFamily: FONT, fontSize: "18px", fontStyle: "800", color: "#e6e2ff" }).setOrigin(0.5);
+    const info = (s: string) => this.add.text(320, 330, s, { fontFamily: FONT, fontSize: "19px", fontStyle: "800", color: "#d8d4ff", align: "center", lineSpacing: 8, wordWrap: { width: 460 } }).setOrigin(0.5, 0);
+    if (cup === "champ") {
+      const per = Math.ceil(d.games.length / 2);
       d.games.forEach((id, i) => {
-        const y = 170 + i * 62;
-        this.add.image(150, y + 22, `thumb-${id}`).setDisplaySize(84, 52);
-        this.add.text(206, y + 22, `${i + 1}. ${getMiniGame(id).title}`, { fontFamily: FONT, fontSize: "18px", fontStyle: "900", color: "#ffffff" }).setOrigin(0, 0.5);
+        const col = Math.floor(i / per), row = i % per;
+        const x = 90 + col * 232, y = 312 + row * 56;
+        this.add.image(x + 34, y + 22, `thumb-${id}`).setDisplaySize(68, 42);
+        this.add.text(x + 76, y + 22, `${i + 1}. ${getMiniGame(id).title}`, { fontFamily: FONT, fontSize: "14px", fontStyle: "900", color: "#ffffff", wordWrap: { width: 150 } }).setOrigin(0, 0.5);
       });
-    } else {
-      this.add.text(320, 300, "O'yinlar BOSHLASH bosilganda\no'yinchilar soniga qarab\ntasodifiy tanlanadi", { fontFamily: FONT, fontSize: "22px", fontStyle: "800", color: "#d8d4ff", align: "center", lineSpacing: 8 }).setOrigin(0.5);
-    }
+    } else if (cup === "teams") info("Ko'k jamoa: P1 va P3\nQizil jamoa: P2 va P4\n\nJamoa a'zolarining ochkolari qo'shiladi. O'yinlar tasodifiy, bo'sh joylarni botlar egallaydi.");
+    else if (cup === "tank") info("Faqat Tank Battle: har o'yinda boshqa xarita va rejim (Klassik, Nokaut, Bayroq).");
+    else info("O'yinlar BOSHLASH bosilganda o'yinchilar soniga qarab tasodifiy tanlanadi.");
     if (this.maxPlayers() < 4) this.add.text(320, 640, `Tanlangan o'yinlarda ko'pi bilan ${this.maxPlayers()} kishi o'ynaydi`, { fontFamily: FONT, fontSize: "14px", fontStyle: "700", color: "#ffc93c" }).setOrigin(0.5);
   }
 
@@ -352,8 +359,12 @@ export class SetupScene extends Phaser.Scene {
     const humans = this.picks.slice(0, this.count).map((k) => CHARACTERS[k].id) as CharacterId[];
     if (this.draft) {
       const d = this.draft;
-      const games = d.mode === "manual" ? d.games : pickRandom(d.size, humans.length);
-      this.scene.start("TourIntro", { ...makeConfig(games[0], humans, this.difficulty, this.bots), tour: newTour(games, d.size, d.mode) });
+      const cup = d.cup ?? (d.mode === "manual" ? "champ" : "random");
+      const games = cup === "champ" ? d.games : cup === "tank" ? Array<MiniGameId>(d.size).fill("tank-battle") : pickRandom(d.size, humans.length);
+      // 2x2 da jamoalar to'liq bo'lishi kerak: bo'sh joylarga doim botlar
+      const bots = cup === "teams" ? true : this.bots;
+      const tour = newTour(games, d.size, d.mode, cup, cup === "teams" ? makeTeams(humans) : undefined);
+      this.scene.start("TourIntro", { ...tourGameCfg(makeConfig(games[0], humans, this.difficulty, bots), tour), tour });
       return;
     }
     const key = SCENE_OF[this.gameId];
@@ -363,7 +374,8 @@ export class SetupScene extends Phaser.Scene {
   private back() {
     const humans = this.picks.slice(0, this.count).map((k) => CHARACTERS[k].id) as CharacterId[];
     if (this.draft) {
-      this.scene.start("TourSetup", { size: this.draft.size, mode: this.draft.mode, games: this.draft.games, humans, difficulty: this.difficulty });
+      if ((this.draft.cup ?? (this.draft.mode === "manual" ? "champ" : "random")) === "champ") this.scene.start("TourSetup", { size: this.draft.size, games: this.draft.games, humans, difficulty: this.difficulty, bots: this.bots });
+      else this.scene.start("TourCup", { humans, difficulty: this.difficulty, bots: this.bots });
       return;
     }
     this.scene.start("Menu", makeConfig(this.gameId, humans, this.difficulty, this.bots));
