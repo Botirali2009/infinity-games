@@ -38,7 +38,7 @@ export class TitleScene extends Phaser.Scene {
     }
 
     const base = { humans: this.last?.humans ?? ["bolt"], difficulty: this.last?.difficulty ?? "medium" };
-    const play = () => this.scene.start("Menu", this.last);
+    const play = () => this.scene.start("Players", this.last);
     const tour = () => this.scene.start("TourSetup", base);
     const online = () => window.dispatchEvent(new CustomEvent("party:nav", { detail: "/games/infinity-party/online" }));
 

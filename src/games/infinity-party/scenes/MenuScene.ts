@@ -49,7 +49,8 @@ export class MenuScene extends Phaser.Scene {
     const arr = this.add.graphics();
     arr.lineStyle(5, 0xffffff).beginPath().moveTo(10, 0).lineTo(-8, 0).moveTo(-1, -8).lineTo(-9, 0).lineTo(-1, 8).strokePath();
     back.add([bbg, arr]);
-    const toTitle = () => this.scene.start("Title", this.last);
+    // orqaga: o'yinchilar sonini tanlashga
+    const toTitle = () => this.scene.start("Players", this.last);
     bbg.on("pointerover", () => back.setScale(1.08)).on("pointerout", () => back.setScale(1)).on("pointerup", toTitle);
     this.input.keyboard!.on("keydown-ESC", toTitle);
 
@@ -98,11 +99,16 @@ export class MenuScene extends Phaser.Scene {
     kb.on("keydown-ENTER", () => this.open(this.sel));
     kb.on("keydown-SPACE", () => this.open(this.sel));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
+    // tanlangan odamlar soniga mos birinchi o'yindan boshlaymiz
+    const n = this.last?.humans?.length ?? 1;
+    if (MINI_GAMES[this.sel] && MINI_GAMES[this.sel].players.max < n) this.sel = Math.max(0, MINI_GAMES.findIndex((g) => g.players.max >= n));
     this.select(this.sel);
   }
 
   private card(g: MiniGameDef, x: number, y: number, i: number) {
     const ready = g.status === "ready" && !!SCENE_OF[g.id];
+    // tanlangan odamlar soniga sig'maydigan o'yin
+    const tooMany = (this.last?.humans?.length ?? 1) > g.players.max;
     const c = this.add.container(x, y);
     const shadow = this.add.rectangle(4, 8, CARD_W, CARD_H, 0x000000, 0.35);
     const img = this.add.image(0, 0, `thumb-${g.id}`).setDisplaySize(CARD_W, CARD_H);
@@ -121,7 +127,13 @@ export class MenuScene extends Phaser.Scene {
       const chipT = this.add.text(-CARD_W / 2 + 76, -CARD_H / 2 + 22, "TEZ ORADA", { fontFamily: FONT, fontSize: "12px", fontStyle: "900", color: "#d8d4ff" }).setOrigin(0.5);
       c.add([chip, lock, chipT]);
     }
-    img.setInteractive({ useHandCursor: ready });
+    if (ready && tooMany) {
+      img.setTint(0x6a6a80);
+      const chip = this.add.rectangle(0, -CARD_H / 2 + 22, 170, 28, 0x1a1033, 0.92).setStrokeStyle(2, 0xffc93c);
+      const chipT = this.add.text(0, -CARD_H / 2 + 22, `${g.players.max} KISHIGACHA`, { fontFamily: FONT, fontSize: "13px", fontStyle: "900", color: "#ffc93c" }).setOrigin(0.5);
+      c.add([chip, chipT]);
+    }
+    img.setInteractive({ useHandCursor: ready && !tooMany });
     img.on("pointerover", () => this.select(i));
     img.on("pointerup", () => this.open(i));
     return { def: g, c, frame, index: i };
@@ -159,11 +171,11 @@ export class MenuScene extends Phaser.Scene {
   private open(i: number) {
     const k = this.cards.find((c) => c.index === i);
     if (!k) return;
-    if (k.def.status !== "ready" || !SCENE_OF[k.def.id]) {
+    if (k.def.status !== "ready" || !SCENE_OF[k.def.id] || (this.last?.humans?.length ?? 1) > k.def.players.max) {
       this.tweens.add({ targets: k.c, x: k.c.x + 8, duration: 50, yoyo: true, repeat: 2 });
       return;
     }
-    this.scene.start("Setup", { game: k.def.id as MiniGameId, humans: this.last?.humans ?? ["bolt"], difficulty: this.last?.difficulty ?? "medium" });
+    this.scene.start("Setup", { game: k.def.id as MiniGameId, humans: this.last?.humans ?? ["bolt"], difficulty: this.last?.difficulty ?? "medium", bots: this.last?.bots ?? true });
   }
 }
 
