@@ -63,7 +63,7 @@ export class TitleScene extends Phaser.Scene {
     const sic = this.add.graphics();
     ICON_CHART(sic, 0xffc93c);
     st.add([sbg, sic]);
-    const stats = () => this.scene.start("Stats", { ...this.last, tab: "UMUMIY" });
+    const stats = () => this.scene.start("Stats", { ...this.last, tab: "REYTING" });
     const profile = () => this.scene.start("Stats", { ...this.last, tab: "PROFIL" });
 
     // profil: chap yuqorida avatar, ism va daraja (Stickman Party'dek)
