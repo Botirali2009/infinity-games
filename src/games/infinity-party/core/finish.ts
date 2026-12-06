@@ -25,5 +25,5 @@ export function endMatch(scene: Phaser.Scene, cfg: MatchConfig, rows: ResultRow[
     showTourStep(scene, rows, tour, after, cfg.humans, next, toMenu);
     return;
   }
-  showResults(scene, rows, cfg.humans.length > 1 ? "duo" : "solo", () => scene.scene.restart(cfg), toMenu);
+  showResults(scene, rows, cfg, () => scene.scene.restart(cfg), toMenu);
 }

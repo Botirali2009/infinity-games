@@ -4,7 +4,7 @@ import { FONT } from "../ui/button";
 import { getCharacter } from "../config/characters";
 import { levelOf, loadStats, localChar, localName, xpOf } from "../core/stats";
 import { StripeBar } from "../ui/stripebar";
-import { musicButton, muteButton } from "../ui/mute";
+import { settingsButton } from "../ui/settings";
 import { music } from "../core/sfx";
 import { ICON_CHART, ICON_CUP, ICON_GLOBE, ICON_PLAY, type Draw } from "../ui/drawicons";
 
@@ -38,7 +38,7 @@ export class TitleScene extends Phaser.Scene {
     }
 
     const base = { humans: this.last?.humans ?? ["bolt"], difficulty: this.last?.difficulty ?? "medium" };
-    const play = () => this.scene.start("Players", this.last);
+    const play = () => this.scene.start("Menu", this.last);
     const tour = () => this.scene.start("TourCup", base);
     const online = () => window.dispatchEvent(new CustomEvent("party:nav", { detail: "/games/infinity-party/online" }));
 
@@ -53,8 +53,7 @@ export class TitleScene extends Phaser.Scene {
     });
     this.tweens.add({ targets: btns[0], scale: 1.04, duration: 800, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: 900 });
 
-    muteButton(this, 1124, 58, 30);
-    musicButton(this, 1038, 58, 30);
+    settingsButton(this, 1124, 58, 30);
     music.play("menu");
     // statistika: o'ng yuqorida ikonka-tugma
     const st = this.add.container(1210, 58);

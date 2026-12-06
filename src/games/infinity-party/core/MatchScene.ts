@@ -181,7 +181,7 @@ export abstract class MatchScene extends Phaser.Scene {
   protected toMenu() {
     if (this.cfg.online) return onlineSession.get()?.exit();
     // turnirdan chiqilsa — turnir sozlash sahifasiga, oddiy o'yindan — o'yin sozlashga
-    if (this.cfg.tour) this.scene.start("TourSetup", { ...this.cfg, tour: undefined, size: this.cfg.tour.size, mode: this.cfg.tour.mode });
-    else this.scene.start("Setup", this.cfg);
+    if (this.cfg.tour) this.scene.start("TourCup", { humans: this.cfg.humans, bots: this.cfg.bots });
+    else this.scene.start("Menu", { ...this.cfg, tour: undefined });
   }
 }
