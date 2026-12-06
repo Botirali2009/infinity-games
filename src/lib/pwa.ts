@@ -78,7 +78,7 @@ interface StatusMsg {
 const resumed = new Set<string>();
 
 function onMessage(e: MessageEvent) {
-  const m = e.data as { type: string; id?: string; done?: number; total?: number; updating?: boolean; message?: string };
+  const m = e.data as { type: string; id?: string; done?: number; total?: number; message?: string };
   if (!m || typeof m !== "object") return;
   if (m.type === "status") {
     const s = m as unknown as StatusMsg;
@@ -96,16 +96,7 @@ function onMessage(e: MessageEvent) {
     set({ ready: s.ready, sizes: s.sizes, fresh: s.fresh, downloads });
   } else if (m.type === "dl-progress" && m.id) {
     const p = m.total ? Math.round(((m.done ?? 0) / m.total) * 100) : 0;
-    if (m.updating) {
-      const cur = state.downloads[m.id];
-      set({ downloads: { ...state.downloads, [m.id]: { s: cur?.s ?? "done", p: cur?.p ?? 100, updating: (m.done ?? 0) < (m.total ?? 0) } } });
-    } else set({ downloads: { ...state.downloads, [m.id]: { s: "dl", p: Math.min(99, p) } } });
-  } else if (m.type === "dl-done" && m.id) {
-    set({ downloads: { ...state.downloads, [m.id]: { s: "done", p: 100 } }, fresh: state.fresh.filter((x) => x !== m.id) });
-  } else if (m.type === "dl-cancel" && m.id) {
-    const d = { ...state.downloads };
-    delete d[m.id];
-    set({ downloads: d });
+    set({ downloads: { ...state.downloads, [m.id]: { s: "dl", p: Math.min(99, p) } } });
   } else if (m.type === "dl-error" && m.id) {
     const d = { ...state.downloads };
     delete d[m.id];
@@ -129,7 +120,11 @@ function start() {
   started = true;
   const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
   set({ standalone, online: navigator.onLine });
-  window.addEventListener("online", () => set({ online: true }));
+  window.addEventListener("online", () => {
+    resumed.clear();
+    set({ online: true });
+    post({ type: "status" });
+  });
   window.addEventListener("offline", () => set({ online: false }));
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
@@ -172,7 +167,10 @@ function start() {
     if (state.update && !reloading) {
       reloading = true;
       window.location.reload();
-    } else post({ type: "status" });
+    } else {
+      resumed.clear();
+      post({ type: "status" });
+    }
   });
   navigator.serviceWorker
     .register(`/sw.js?v=${encodeURIComponent(v)}`, { scope: "/" })
@@ -202,6 +200,7 @@ export function download(id: string) {
     set({ error: { id, message: "Offline rejim hali tayyor emas. Sahifani yangilab, qayta urinib ko'ring." } });
     return;
   }
+  resumed.delete(id);
   set({ downloads: { ...state.downloads, [id]: { s: "dl", p: 0 } }, error: null });
   keepStorage();
   post({ type: "download", id });

@@ -74,11 +74,10 @@ async function fetchFile(url) {
         return new Response(body, { status: r.status, headers: r.headers });
       }
       clearTimeout(t);
-      if (r.status === 404) return null;
     } catch {
       clearTimeout(t);
     }
-    await new Promise((res) => setTimeout(res, 800 * (a + 1)));
+    if (a < 2) await new Promise((res) => setTimeout(res, 800 * (a + 1)));
   }
   return null;
 }
@@ -120,10 +119,6 @@ self.addEventListener("install", (event) => {
         return; // manifest yo'q (masalan dev rejimda) — oddiy tarmoq bilan ishlaymiz
       }
       await cacheAll(SHELL, [...m.shell.files, ...m.shell.pages]);
-      // yuklangan o'yinlarning sahifalari yangi chunklarga bog'langan, shuning uchun yangidan olinadi
-      const downloaded = await readMeta("games", {});
-      const pages = Object.keys(downloaded).flatMap((id) => (m.games[id] ? m.games[id].pages : []));
-      if (pages.length) await cacheAll(SHELL, pages);
       // birinchi o'rnatishda kutish shart emas
       if (!self.registration.active) self.skipWaiting();
     })(),
@@ -144,47 +139,22 @@ self.addEventListener("activate", (event) => {
         const p = new URL(r.url).pathname;
         if (p.startsWith("/__meta/manifest-") && p !== `/__meta/manifest-${V}`) await metaCache.delete(r);
       }
+      await markNewGames();
       await self.clients.claim();
-      refreshGames();
     })(),
   );
 });
 
-/** Yangi versiyada yuklangan o'yinlarning o'zgargan fayllarini yangilaydi va yangi o'yinlarni belgilaydi. */
-async function refreshGames() {
-  let m;
-  try {
-    m = await getManifest();
-  } catch {
-    return;
-  }
+async function markNewGames() {
+  const m = await getManifest().catch(() => null);
+  if (!m) return;
   const known = await readMeta("known", null);
   const ids = Object.keys(m.games);
   if (known) {
     const fresh = ids.filter((id) => !known.includes(id));
-    const prevNew = await readMeta("new", []);
-    await writeMeta("new", [...new Set([...prevNew, ...fresh])]);
+    await updateMeta("new", [], (previous) => [...new Set([...previous, ...fresh])]);
   }
   await writeMeta("known", ids);
-
-  const downloaded = await readMeta("games", {});
-  for (const id of Object.keys(downloaded)) {
-    const g = m.games[id];
-    if (!g) continue;
-    const old = downloaded[id].files || {};
-    const changed = Object.keys(g.files).filter((u) => old[u] !== g.files[u]);
-    const removed = Object.keys(old).filter((u) => !(u in g.files));
-    if (!changed.length && !removed.length) continue;
-    await broadcast({ type: "dl-progress", id, done: 0, total: changed.length, updating: true });
-    const failed = await cacheAll(GAME(id), changed, (done, total) => broadcast({ type: "dl-progress", id, done, total, updating: true }));
-    const cache = await caches.open(GAME(id));
-    await Promise.all(removed.map((u) => cache.delete(u)));
-    if (!failed) {
-      downloaded[id] = { files: g.files, bytes: g.bytes, at: Date.now() };
-      await writeMeta("games", downloaded);
-    }
-  }
-  await broadcast({ type: "status", ...(await status()) });
 }
 
 /* ---------- yuklab olish ----------
@@ -195,28 +165,49 @@ async function refreshGames() {
 /** @type {Map<string, { cancel: boolean }>} */
 const running = new Map();
 
-async function setPending(id, on) {
-  const p = await readMeta("pending", []);
-  const next = on ? [...new Set([...p, id])] : p.filter((x) => x !== id);
-  await writeMeta("pending", next);
+// Bir vaqtda yuklanayotgan o'yinlar umumiy ro'yxatdagi yozuvlarni yo'qotmasin.
+let metadataUpdates = Promise.resolve();
+function updateMeta(key, fallback, update) {
+  const next = metadataUpdates.then(async () => writeMeta(key, update(await readMeta(key, fallback))));
+  metadataUpdates = next.catch(() => {});
+  return next;
 }
+
+function setPending(id, on) {
+  return updateMeta("pending", [], (ids) => on ? [...new Set([...ids, id])] : ids.filter((x) => x !== id));
+}
+
+async function cachedURLs(name) {
+  if (!(await caches.has(name))) return new Set();
+  const cache = await caches.open(name);
+  return new Set((await cache.keys()).map((request) => request.url));
+}
+
+const cached = (urls, path) => urls.has(new URL(path, self.location.origin).href);
+const shellPaths = (m) => [...m.shell.files, ...m.shell.pages];
 
 async function download(id) {
   if (running.has(id)) return;
   const job = { cancel: false };
   running.set(id, job);
   try {
-    await setPending(id, true);
     const m = await getManifest();
     const g = m.games[id];
-    if (!g) throw new Error("o'yin topilmadi");
+    if (!g) throw new Error("O'yin topilmadi");
+    await setPending(id, true);
+    const saved = (await readMeta("games", {}))[id];
+    const partKey = `part-${id}`;
+    const part = { ...saved?.files, ...(await readMeta(partKey, {})) };
+    const assets = await cachedURLs(GAME(id));
+    const shell = await cachedURLs(SHELL);
     const all = Object.keys(g.files);
-    const part = await readMeta(`part-${id}`, {});
-    const todo = all.filter((u) => part[u] !== g.files[u]);
-    const total = all.length + g.pages.length;
-    let done = all.length - todo.length;
-    let lastSave = 0;
+    const pages = [...shellPaths(m), ...g.pages];
+    const todo = all.filter((url) => part[url] !== g.files[url] || !cached(assets, url));
+    const missingPages = pages.filter((url) => !cached(shell, url));
+    const total = all.length + pages.length;
+    let done = total - todo.length - missingPages.length;
     let lastSend = 0;
+    let lastSave = Date.now();
     const tell = async (force) => {
       const now = Date.now();
       if (!force && now - lastSend < 250) return;
@@ -224,115 +215,99 @@ async function download(id) {
       await broadcast({ type: "dl-progress", id, done, total });
     };
     await tell(true);
-    const failed = await cacheAll(
-      GAME(id),
-      todo,
-      async (_d, _t, url, ok) => {
+
+    const assetFailures = await cacheAll(GAME(id), todo, async (_d, _t, url, ok) => {
+      if (ok) {
+        part[url] = g.files[url];
         done++;
-        if (ok) part[url] = g.files[url];
         if (Date.now() - lastSave > 2000) {
           lastSave = Date.now();
-          await writeMeta(`part-${id}`, part);
+          await writeMeta(partKey, part);
         }
-        await tell(false);
-      },
-      job,
-    );
-    await writeMeta(`part-${id}`, part);
-    if (job.cancel) throw new Error("CANCEL");
-    if (failed > Math.max(2, all.length * 0.02)) throw new Error(`${failed} ta fayl yuklanmadi. Internetni tekshirib, qayta bosing: qolgan joyidan davom etadi`);
-    await cacheAll(SHELL, g.pages, async () => {
-      done++;
+      }
       await tell(false);
     }, job);
-    if (job.cancel) throw new Error("CANCEL");
-    const downloaded = await readMeta("games", {});
-    downloaded[id] = { files: g.files, bytes: g.bytes, at: Date.now() };
-    await writeMeta("games", downloaded);
-    const fresh = (await readMeta("new", [])).filter((x) => x !== id);
-    await writeMeta("new", fresh);
-    const mc = await caches.open(META);
-    await mc.delete(`/__meta/part-${id}`);
+    await writeMeta(partKey, part);
+    const shellFailures = await cacheAll(SHELL, missingPages, async (_d, _t, _url, ok) => {
+      if (ok) done++;
+      await tell(false);
+    }, job);
+
+    if (job.cancel) return;
+    if (assetFailures || shellFailures) throw new Error("Yuklash tugamadi. Qayta urinib ko'ring.");
+
+    const gameCache = await caches.open(GAME(id));
+    await Promise.all(Object.keys(part).filter((url) => !(url in g.files)).map((url) => gameCache.delete(url)));
+    await updateMeta("games", {}, (games) => ({ ...games, [id]: { version: V, files: g.files, bytes: g.bytes, at: Date.now() } }));
+    await updateMeta("new", [], (ids) => ids.filter((x) => x !== id));
+    await (await caches.open(META)).delete(`/__meta/${partKey}`);
     await setPending(id, false);
-    await broadcast({ type: "dl-done", id });
   } catch (e) {
-    const msg = String((e && e.message) || e);
-    if (msg === "CANCEL") {
-      await caches.delete(GAME(id));
-      const mc = await caches.open(META);
-      await mc.delete(`/__meta/part-${id}`);
-      await setPending(id, false);
-      await broadcast({ type: "dl-cancel", id });
-    } else {
-      // tayyor fayllar saqlanadi: qayta bosilsa davom etadi
-      await setPending(id, false);
-      await broadcast({ type: "dl-error", id, message: msg });
-    }
+    if (!job.cancel) await broadcast({ type: "dl-error", id, message: String(e?.message || e) });
   } finally {
-    running.delete(id);
-    await broadcast({ type: "status", ...(await status()) });
+    try {
+      if (job.cancel) await removeSavedGame(id);
+    } finally {
+      running.delete(id);
+      await broadcast({ type: "status", ...(await status()) });
+    }
   }
 }
 
-async function cancel(id) {
-  const job = running.get(id);
-  if (job) job.cancel = true;
-  else {
-    // ishlamayotgan, lekin chala qolgan yuklama
-    await caches.delete(GAME(id));
-    const mc = await caches.open(META);
-    await mc.delete(`/__meta/part-${id}`);
-    await setPending(id, false);
-    await broadcast({ type: "dl-cancel", id });
-    await broadcast({ type: "status", ...(await status()) });
-  }
+async function removeSavedGame(id) {
+  await caches.delete(GAME(id));
+  await (await caches.open(META)).delete(`/__meta/part-${id}`);
+  await updateMeta("games", {}, (games) => {
+    delete games[id];
+    return games;
+  });
+  await setPending(id, false);
 }
 
 async function remove(id) {
-  await caches.delete(GAME(id));
-  await (await caches.open(META)).delete(`/__meta/part-${id}`);
-  const downloaded = await readMeta("games", {});
-  delete downloaded[id];
-  await writeMeta("games", downloaded);
+  const job = running.get(id);
+  if (job) {
+    job.cancel = true;
+    return;
+  }
+  await removeSavedGame(id);
   await broadcast({ type: "status", ...(await status()) });
 }
 
 async function status() {
-  let sizes = {};
-  let ready = false;
-  try {
-    const m = await getManifest();
-    ready = true;
-    for (const [id, g] of Object.entries(m.games)) sizes[id] = g.bytes;
-  } catch {
-    /* manifest yo'q */
-  }
-  const downloaded = await readMeta("games", {});
+  const m = await getManifest().catch(() => null);
+  const sizes = {};
   const games = {};
-  let lost = false;
-  for (const [id, d] of Object.entries(downloaded)) {
-    // brauzer keshni o'chirgan bo'lsa — o'yin yuklanmagan deb ko'rsatamiz (aks holda internetsiz ochilmay qoladi)
-    if (!(await caches.has(GAME(id)))) {
-      delete downloaded[id];
-      lost = true;
-      continue;
-    }
-    games[id] = { bytes: d.bytes, at: d.at };
+  const pending = new Set(await readMeta("pending", []));
+  const downloaded = await readMeta("games", {});
+  if (m) {
+    for (const [id, g] of Object.entries(m.games)) sizes[id] = g.bytes;
+    const shell = await cachedURLs(SHELL);
+    const shellReady = shellPaths(m).every((url) => cached(shell, url));
+    await Promise.all(Object.entries(downloaded).map(async ([id, d]) => {
+      const g = m.games[id];
+      if (!g || running.has(id)) return;
+      if (shellReady && d.version === V && g.pages.every((url) => cached(shell, url))) {
+        const assets = await cachedURLs(GAME(id));
+        if (Object.keys(g.files).every((url) => d.files[url] === g.files[url] && cached(assets, url))) {
+          games[id] = { bytes: d.bytes, at: d.at };
+          return;
+        }
+      }
+      pending.add(id);
+    }));
   }
-  if (lost) await writeMeta("games", downloaded);
-  // chala qolgan yuklamalar: sahifa ochilganda o'zi davom ettiriladi
-  const pending = (await readMeta("pending", [])).filter((id) => !games[id] && !running.has(id));
-  return { version: V, ready, sizes, games, fresh: await readMeta("new", []), busy: [...running.keys()], pending };
+  const retry = [...pending].filter((id) => m?.games[id] && !games[id] && !running.has(id));
+  return { version: V, ready: !!m, sizes, games, fresh: await readMeta("new", []), busy: [...running.keys()], pending: retry };
 }
 
 self.addEventListener("message", (event) => {
   const msg = event.data || {};
   if (msg.type === "skip-waiting") self.skipWaiting();
   else if (msg.type === "download") event.waitUntil(download(msg.id));
-  else if (msg.type === "remove") event.waitUntil(remove(msg.id));
-  else if (msg.type === "cancel") event.waitUntil(cancel(msg.id));
+  else if (msg.type === "remove" || msg.type === "cancel") event.waitUntil(remove(msg.id));
   else if (msg.type === "status") event.waitUntil(status().then((s) => event.source && event.source.postMessage({ type: "status", ...s })));
-  else if (msg.type === "seen-new") event.waitUntil(writeMeta("new", []));
+  else if (msg.type === "seen-new") event.waitUntil(updateMeta("new", [], () => []));
 });
 
 /* ---------- so'rovlar ---------- */
@@ -406,6 +381,10 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(fetchT(req, 3500).catch(() => Response.error()));
     return;
   }
+  if (url.pathname.startsWith("/arcade/")) {
+    event.respondWith(cacheFirst(req, false));
+    return;
+  }
   if (req.mode === "navigate") {
     event.respondWith(networkFirstPage(req));
     return;
@@ -415,7 +394,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   // o'yin fayllari: avval yuklangan nusxa (internetsiz ishlashi va tezligi uchun)
-  if (url.pathname.startsWith("/arcade/") || url.pathname.startsWith("/party/") || url.pathname.startsWith("/covers/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/brand/")) {
+  if (url.pathname.startsWith("/party/") || url.pathname.startsWith("/covers/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/brand/")) {
     event.respondWith(cacheFirst(req, false));
     return;
   }

@@ -16,3 +16,7 @@ server/party-server/data/
 
 # statistika (server yozadi)
 data/
+
+# Playwright
+/test-results/
+/playwright-report/

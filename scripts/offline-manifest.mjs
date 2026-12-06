@@ -19,7 +19,8 @@ const walk = (dir) =>
 
 // Brauzer so'rovidagi URL bilan bir xil bo'lishi uchun faqat %, # va ? ni kodlaymiz.
 const esc = (p) => p.split(sep).join("/").replace(/%/g, "%25").replace(/#/g, "%23").replace(/\?/g, "%3F");
-const staticUrl = (file) => "/_next/static/" + esc(relative(join(next, "static"), file));
+// Next.js dinamik route chunklarida [id] brauzerga %5Bid%5D shaklida beriladi.
+const staticUrl = (file) => "/_next/static/" + esc(relative(join(next, "static"), file)).replace(/\[/g, "%5B").replace(/\]/g, "%5D");
 const pubUrl = (file) => "/" + esc(relative(pub, file));
 const hash = (file) => createHash("sha1").update(readFileSync(file)).digest("hex").slice(0, 12);
 const skip = (f) => /\.(md|map)$/i.test(f) || /(^|[\\/])\.[^\\/]+$/.test(f);
