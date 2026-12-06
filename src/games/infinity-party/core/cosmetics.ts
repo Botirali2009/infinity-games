@@ -28,3 +28,8 @@ export function attachHat(
   container.add(hat);
   return hat;
 }
+
+export function tankSkin(scene: Phaser.Scene, id: CharacterId) {
+  const key = shopItem(equippedFor(id).tank)?.inGame;
+  return key && scene.textures.exists(key) ? key : undefined;
+}

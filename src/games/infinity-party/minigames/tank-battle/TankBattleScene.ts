@@ -1,3 +1,4 @@
+import { tankSkin } from "../../core/cosmetics";
 import * as Phaser from "phaser";
 import { humanTag } from "../../core/names";
 import { botSkill, teamRows } from "../../core/match";
@@ -219,7 +220,8 @@ export class TankBattleScene extends MatchScene {
     const body = zone.body as Phaser.Physics.Arcade.Body;
     body.setCircle(TANK_R).setCollideWorldBounds(true);
     const ring = this.mode === "ctf" ? this.add.circle(at.x, at.y, 34, TEAM_TINT[team], 0.28).setStrokeStyle(3, TEAM_TINT[team], 0.95).setDepth(19) : null;
-    const hull = this.add.image(at.x, at.y, `td-tank-hull_${color}`).setDepth(20);
+    const skin = seat.human ? tankSkin(this, seat.def.id) : undefined;
+    const hull = this.add.image(at.x, at.y, skin ?? `td-tank-hull_${color}`).setDepth(20);
     hull.setScale(58 / hull.height);
     const turret = this.add.image(at.x, at.y, `td-tank-tur_${color}`).setDepth(21).setOrigin(0.5, 0.62);
     turret.setScale(50 / turret.height);

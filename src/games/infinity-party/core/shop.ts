@@ -16,7 +16,7 @@ export interface ShopItem {
 
 export const RARITY_PRICE = { common: 150, rare: 400, epic: 900, legendary: 2000 };
 const item = (id: string, slot: Slot, name: string, rarity: Rarity): ShopItem =>
-  ({ id, slot, name, rarity, price: RARITY_PRICE[rarity], texture: `shop-${id}` });
+  ({ id, slot, name, rarity, price: RARITY_PRICE[rarity], texture: `shop-${id}`, ...(slot === "tank" ? { inGame: `shop-${id}-hull` } : {}) });
 
 export const SHOP_ITEMS = [
   item("hat_cap", "hat", "Kepka", "common"),
