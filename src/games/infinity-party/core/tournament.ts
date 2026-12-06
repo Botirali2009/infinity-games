@@ -7,9 +7,10 @@ import { button, FONT } from "../ui/button";
 import { pinToScreen, rowPlace, SCENE_OF, winnerTitle, type ResultRow } from "./match";
 
 /**
- * TURNIR: 5, 7 yoki 9 ta mini-o'yin ketma-ket. O'rin uchun ochko o'yindagi ishtirokchilar soniga qarab:
- * 4 kishi bo'lsa 4-3-2-1, 3 kishi — 3-2-1, 2 kishi — 2-1. Oxirida eng ko'p ochko to'plagan g'olib (teng bo'lsa — ko'proq g'alaba).
- * Kuboklar: tasodifiy, chempionat (o'yinlar qo'lda tanlanadi), 2x2 (jamoaviy: P1+P3 va P2+P4), tank kubogi.
+ * TURNIR. O'rin uchun ochko: 4 kishi bo'lsa +3, +2, +1, 0 (3 kishi: +2, +1, 0). Jamoaviy o'yinda g'olib jamoa +3, durang +1.
+ * Kuboklar: tasodifiy (3 o'yin, slot-mashinada), chempionat (5/7/9, qo'lda yoki tasodifiy tanlanadi),
+ * 2x2 (3 ta jamoaviy o'yin: P1+P3 va P2+P4), tank kubogi (3 ta tank jangi, slot-mashinada).
+ * Oxirida eng ko'p ochko to'plagan g'olib (teng bo'lsa — ko'proq g'alaba).
  */
 
 export const TOUR_SIZES = [5, 7, 9] as const;
@@ -33,6 +34,8 @@ export interface Tour {
   size: TourSize;
   mode: "random" | "manual";
   cup?: TourCup;
+  /** har o'yin uchun qo'shimcha sozlama (tank: xarita va rejim) */
+  opts?: { map?: number; tankMode?: "classic" | "knockout" | "ctf" }[];
   /** 2x2 kubogida: personaj → jamoa (0 ko'k: P1, P3; 1 qizil: P2, P4) */
   teamOf?: Partial<Record<CharacterId, 0 | 1>>;
 }
@@ -45,9 +48,12 @@ export function pickRandom(size: number, humans: number): MiniGameId[] {
   return pool.slice(0, size);
 }
 
-export function newTour(games: MiniGameId[], size: TourSize, mode: Tour["mode"], cup?: TourCup, teamOf?: Tour["teamOf"]): Tour {
-  return { games, index: 0, points: {}, wins: {}, history: [], size, mode, cup: cup ?? (mode === "manual" ? "champ" : "random"), teamOf };
+export function newTour(games: MiniGameId[], size: TourSize, mode: Tour["mode"], cup?: TourCup, teamOf?: Tour["teamOf"], opts?: Tour["opts"]): Tour {
+  return { games, index: 0, points: {}, wins: {}, history: [], size, mode, cup: cup ?? (mode === "manual" ? "champ" : "random"), teamOf, opts };
 }
+
+/** 2x2 kubogi o'yinlari: faqat jamoaviy (tank — bayroq rejimida) */
+export const TEAM_POOL: { game: MiniGameId; tankMode?: "ctf" }[] = [{ game: "basketball" }, { game: "mini-football" }, { game: "air-hockey" }, { game: "tank-battle", tankMode: "ctf" }];
 
 /** Jamoalar: o'rinlar tartibi bo'yicha odamlar, keyin botlar; juft joylar ko'k, toq joylar qizil (o'yinlardagi bilan bir xil) */
 export function makeTeams(humans: CharacterId[]): Tour["teamOf"] {
@@ -60,13 +66,15 @@ const TANK_CYCLE = ["classic", "knockout", "ctf"] as const;
 /** Turnirdagi navbatdagi o'yin sozlamasi */
 export function tourGameCfg<T extends { game: MiniGameId; map?: number; tankMode?: (typeof TANK_CYCLE)[number] }>(cfg: T, tour: Tour): T {
   const game = tour.games[tour.index];
+  const o = tour.opts?.[tour.index];
+  if (o) return { ...cfg, game, map: o.map, tankMode: o.tankMode };
   if (tour.cup === "tank") return { ...cfg, game, map: undefined, tankMode: TANK_CYCLE[tour.index % TANK_CYCLE.length] };
   return { ...cfg, game, map: undefined, tankMode: undefined };
 }
 
 /** O'yin natijasini turnirga qo'shadi (yangi obyekt qaytaradi). */
 /** O'rin uchun ochko; jamoa o'yinida qatorning o'z ochkosi */
-export const rowPts = (r: ResultRow, i: number, n = 4) => r.pts ?? Math.max(0, n - rowPlace(r, i) + 1);
+export const rowPts = (r: ResultRow, i: number, n = 4) => r.pts ?? Math.max(0, n - rowPlace(r, i));
 
 export function addResult(t: Tour, rows: ResultRow[]): Tour {
   const points = { ...t.points };

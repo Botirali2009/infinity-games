@@ -175,11 +175,16 @@ export class SumoPushScene extends MatchScene {
   private think(w: Wrestler, time: number) {
     const bot = w.bot!;
     if (time < bot.next) return bot.plan;
-    bot.next = time + 140 + Math.random() * 160 * (1 - bot.skill);
+    // qiyinlik: oson bot sekin o'ylaydi, ko'p xato qiladi, chetni kech sezadi va kam zarba beradi
+    const diff = this.cfg.difficulty ?? "medium";
+    const easy = diff === "easy", hard = diff === "hard";
+    bot.next = time + (easy ? 340 : hard ? 140 : 200) + Math.random() * (easy ? 320 : 160) * (1 - bot.skill);
+    // ba'zan e'tibori chalg'iydi: bir lahza turib qoladi
+    if (Math.random() < (easy ? 0.22 : hard ? 0 : 0.08)) return (bot.plan = { x: 0, y: 0, dash: false });
     const me = w.p;
     const dc = Math.hypot(me.x - ISLAND.x, (me.y - ISLAND.y) * 1.15);
-    // chetga yaqin bo'lsa avval markazga qaytadi
-    if (dc > this.radius() * 0.72) {
+    // chetga yaqin bo'lsa avval markazga qaytadi (oson bot buni kech sezadi, ba'zan umuman sezmaydi)
+    if (dc > this.radius() * (easy ? 0.9 : hard ? 0.72 : 0.8) && Math.random() > (easy ? 0.35 : 0)) {
       const a = Math.atan2(ISLAND.y - me.y, ISLAND.x - me.x);
       return (bot.plan = { x: Math.cos(a), y: Math.sin(a), dash: false });
     }
@@ -189,10 +194,12 @@ export class SumoPushScene extends MatchScene {
     const prey = foes.sort((a, b) => Math.hypot(b.p.x - ISLAND.x, b.p.y - ISLAND.y) - Math.hypot(a.p.x - ISLAND.x, a.p.y - ISLAND.y))[Math.random() < bot.skill ? 0 : foes.length - 1];
     const out = Math.atan2(prey.p.y - ISLAND.y, prey.p.x - ISLAND.x);
     // raqibning markaz tomonidagi nuqtaga borib, tashqariga itaradi
-    const tx = prey.p.x - Math.cos(out) * 40, ty = prey.p.y - Math.sin(out) * 40;
+    const miss = easy ? 80 : hard ? 0 : 30;
+    const tx = prey.p.x - Math.cos(out) * 40 + (Math.random() - 0.5) * miss * 2, ty = prey.p.y - Math.sin(out) * 40 + (Math.random() - 0.5) * miss * 2;
     const dx = tx - me.x, dy = ty - me.y;
     const d = Math.hypot(dx, dy) || 1;
-    const dashNow = Math.hypot(prey.p.x - me.x, prey.p.y - me.y) < 150 && Math.random() < 0.3 + bot.skill * 0.5;
+    const dashP = easy ? 0.08 : hard ? 0.3 + bot.skill * 0.5 : 0.18 + bot.skill * 0.3;
+    const dashNow = Math.hypot(prey.p.x - me.x, prey.p.y - me.y) < 150 && Math.random() < dashP;
     return (bot.plan = { x: dx / d, y: dy / d, dash: dashNow });
   }
 

@@ -303,3 +303,31 @@ export function levelOf(xp: number) {
   while (50 * (level + 1) * level <= xp) level++;
   return { level, xp, from: 50 * level * (level - 1), next: 50 * (level + 1) * level };
 }
+
+/**
+ * Reyting (High Score): har o'yinda o'ringa ×10 ochko (4 kishi: 40-30-20-10, 2 kishi: 20-10), turnir g'olibiga +100.
+ * Personaj bo'yicha (odam yoki bot bo'lib o'ynaganidan qat'i nazar). Hodisalardan hisoblanadi — eski o'yinlar ham kiradi.
+ * since: faqat shu vaqtdan keyingi o'yinlar (hafta reytingi uchun).
+ */
+export function highScores(since = 0): Record<CharacterId, { pts: number; wins: number; games: number }> {
+  const out = Object.fromEntries(CHARACTERS.map((c) => [c.id, { pts: 0, wins: 0, games: 0 }])) as Record<CharacterId, { pts: number; wins: number; games: number }>;
+  const evs = [...loadEvents().events].sort((a, b) => a.at - b.at);
+  // oxirgi "tozalash"dan keyingilari
+  let start = 0;
+  evs.forEach((e, i) => e.k === "r" && (start = i + 1));
+  for (const e of evs.slice(start)) {
+    if (e.at < since) continue;
+    if (e.k === "m") {
+      const n = e.rows.length;
+      e.rows.forEach((r, i) => {
+        const o = out[r.c];
+        if (!o) return;
+        const place = r.p ?? i + 1;
+        o.pts += Math.max(0, n - place + 1) * 10;
+        o.games++;
+        if (place === 1) o.wins++;
+      });
+    } else if (e.k === "t" && out[e.champ]) out[e.champ].pts += 100;
+  }
+  return out;
+}

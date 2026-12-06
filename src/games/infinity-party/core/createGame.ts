@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { music } from "./sfx";
+import { fixContainerInput } from "./inputfix";
 import { BootScene } from "../scenes/BootScene";
 import { PreloadScene } from "../scenes/PreloadScene";
 import { MenuScene } from "../scenes/MenuScene";
@@ -41,6 +42,9 @@ import { TitleScene } from "../scenes/TitleScene";
 import { StatsScene } from "../scenes/StatsScene";
 import { PlayersScene } from "../scenes/PlayersScene";
 import { TourCupScene } from "../scenes/TourCupScene";
+import { TankPickScene } from "../scenes/TankPickScene";
+import { TourSpinScene } from "../scenes/TourSpinScene";
+import { TourStepScene } from "../scenes/TourStepScene";
 import { onlineSession } from "../online/session";
 
 /** Mantiqiy o'lcham: barcha sahnalar shu koordinatalarda chiziladi, Scale.FIT ekranga moslaydi. */
@@ -52,6 +56,7 @@ export const GAME_HEIGHT = 720;
  * Faqat brauzerda chaqiriladi (sahifa uni dynamic import orqali yuklaydi).
  */
 export function mount(parent: HTMLElement): () => void {
+  fixContainerInput();
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
@@ -62,7 +67,7 @@ export function mount(parent: HTMLElement): () => void {
     physics: { default: "arcade", arcade: { gravity: { x: 0, y: 1800 }, debug: false } },
     render: { antialias: true, pixelArt: false },
     input: { keyboard: true, gamepad: false, activePointers: 5 },
-    scene: [BootScene, PreloadScene, MenuScene, SetupScene, CrazyRunScene, BounceArenaScene, ChickenCatchScene, TankBattleScene, ColorRushScene, SumoPushScene, BombTagScene, MicroRallyScene, MiniFootballScene, FloorFallScene, MeteorRainScene, SnakeArenaScene, LavaRiseScene, SnowBrawlScene, LaserTrapScene, GoldRushScene, HotFloorScene, ZombieChaseScene, AirHockeyScene, TreasureHuntScene, ShrinkingArenaScene, FallingBlocksScene, PirateIslandScene, FishingScene, BalloonPopScene, WhackAMoleScene, RocketRushScene, BasketballScene, TourSetupScene, TourIntroScene, TourResultsScene, MirrorScene, OnlineWaitScene, TitleScene, StatsScene, PlayersScene, TourCupScene],
+    scene: [BootScene, PreloadScene, MenuScene, SetupScene, CrazyRunScene, BounceArenaScene, ChickenCatchScene, TankBattleScene, ColorRushScene, SumoPushScene, BombTagScene, MicroRallyScene, MiniFootballScene, FloorFallScene, MeteorRainScene, SnakeArenaScene, LavaRiseScene, SnowBrawlScene, LaserTrapScene, GoldRushScene, HotFloorScene, ZombieChaseScene, AirHockeyScene, TreasureHuntScene, ShrinkingArenaScene, FallingBlocksScene, PirateIslandScene, FishingScene, BalloonPopScene, WhackAMoleScene, RocketRushScene, BasketballScene, TourSetupScene, TourIntroScene, TourResultsScene, MirrorScene, OnlineWaitScene, TitleScene, StatsScene, PlayersScene, TourCupScene, TankPickScene, TourSpinScene, TourStepScene],
     banner: false,
   });
   // sinov uchun: ?debug bilan ochilganda konsoldan o'yin holatini ko'rish mumkin

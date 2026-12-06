@@ -3,13 +3,13 @@ import { music } from "../core/sfx";
 import { CHARACTERS, getCharacter, type CharacterId } from "../config/characters";
 import { getMiniGame, type MiniGameId } from "../config/minigames";
 import type { MatchConfig } from "../core/match";
-import { levelOf, loadStats, localChar, localName, resetStats, setLocalChar, setLocalName, xpOf, type PartyStats } from "../core/stats";
+import { highScores, levelOf, loadStats, localChar, localName, resetStats, setLocalChar, setLocalName, xpOf, type PartyStats } from "../core/stats";
 import { button, FONT } from "../ui/button";
 import { ICON_CHART, ICON_CUP, ICON_FLAME, ICON_GLOBE, ICON_MEDAL, ICON_PERCENT, ICON_PLAY, ICON_TARGET, ICON_USERS, type Draw } from "../ui/drawicons";
 import { StripeBar } from "../ui/stripebar";
 import { backdrop } from "./MenuScene";
 
-const TABS = ["PROFIL", "UMUMIY", "PERSONAJLAR", "O'YINLAR", "TURNIR", "ONLAYN"] as const;
+const TABS = ["PROFIL", "REYTING", "UMUMIY", "PERSONAJLAR", "O'YINLAR", "TURNIR", "ONLAYN"] as const;
 type Tab = (typeof TABS)[number];
 const PER_PAGE = 10;
 
@@ -66,7 +66,7 @@ export class StatsScene extends Phaser.Scene {
     this.head = this.add.text(520, 56, "", txt(40, "#ffc93c")).setOrigin(0, 0.5).setStroke("#1a1033", 10);
 
     // bo'limlar
-    const widths = [140, 140, 200, 160, 140, 140];
+    const widths = [130, 140, 130, 180, 140, 120, 130];
     const gap = 10;
     let x = 640 - (widths.reduce((a, b) => a + b, 0) + gap * (widths.length - 1)) / 2;
     TABS.forEach((tab, i) => {
@@ -104,6 +104,7 @@ export class StatsScene extends Phaser.Scene {
     this.nameInput = undefined;
     this.head.setText(tab === "PROFIL" ? "PROFIL" : "STATISTIKA");
     if (tab === "PROFIL") this.profile();
+    else if (tab === "REYTING") this.ranking();
     else if (tab === "UMUMIY") this.overview();
     else if (tab === "PERSONAJLAR") this.characters();
     else if (tab === "O'YINLAR") this.games();
@@ -322,6 +323,44 @@ export class StatsScene extends Phaser.Scene {
     // tozalash
     const clear = button(this, 1150, 56, "TOZALASH", () => this.confirmReset(), { w: 170, h: 44, color: 0x6b6680 });
     this.body.add(clear);
+  }
+
+  /** Reyting: o'rin, personaj boshi, ism va jami ochko (rangli chiziq bilan). Barcha vaqt / shu hafta. */
+  private rankWeek = false;
+  private ranking() {
+    const since = this.rankWeek ? Date.now() - 7 * 864e5 : 0;
+    const hs = highScores(since);
+    const rows = CHARACTERS.map((c) => ({ c, ...hs[c.id] })).sort((a, b) => b.pts - a.pts || b.wins - a.wins);
+    // barcha vaqt / hafta
+    [false, true].forEach((wk, i) => {
+      const x = 560 + i * 170;
+      const on = this.rankWeek === wk;
+      const bg = this.add2(this.add.rectangle(x, 178, 160, 40, on ? 0xb06cff : 0x1a1033, 0.95).setStrokeStyle(3, on ? 0xffffff : 0x4a4470).setInteractive({ useHandCursor: true }));
+      this.add2(this.add.text(x, 178, wk ? "SHU HAFTA" : "BARCHA VAQT", txt(16)).setOrigin(0.5));
+      bg.on("pointerup", () => {
+        this.rankWeek = wk;
+        this.show("REYTING");
+      });
+    });
+    const max = Math.max(1, ...rows.map((r) => r.pts));
+    const me = localChar();
+    rows.forEach((r, i) => {
+      const y = 262 + i * 104;
+      const w = 860;
+      // rangli chiziq: ochkoga qarab to'ladi
+      this.add2(this.add.rectangle(640, y, w, 84, 0x1a1033, 0.92).setStrokeStyle(3, r.c.id === me ? 0xffc93c : 0x4a4470));
+      const fill = this.add2(this.add.rectangle(640 - w / 2, y, 2, 84, r.c.tint, 0.55).setOrigin(0, 0.5));
+      this.tweens.add({ targets: fill, width: Math.max(2, (w * r.pts) / max), duration: 700, delay: 120 + i * 90, ease: "Cubic.out" });
+      this.add2(this.add.text(640 - w / 2 + 34, y, `${i + 1}`, txt(40, i === 0 ? "#ffc93c" : "#ffffff")).setOrigin(0.5).setStroke("#1a1033", 6));
+      this.add2(this.add.circle(640 - w / 2 + 110, y, 34, 0x0b0620).setStrokeStyle(4, r.c.tint));
+      const img = this.add2(this.add.image(640 - w / 2 + 110, y, `lobby-${r.c.id}`));
+      img.setScale(Math.min(60 / img.width, 60 / img.height));
+      this.add2(this.add.text(640 - w / 2 + 160, y - 12, r.c.name, txt(28, "#ffffff")).setOrigin(0, 0.5).setStroke("#1a1033", 6));
+      this.add2(this.add.text(640 - w / 2 + 160, y + 20, `${r.wins} g'alaba · ${r.games} o'yin`, txt(14, "#d8d4ff", "800")).setOrigin(0, 0.5));
+      if (r.c.id === me) this.add2(this.add.text(640 - w / 2 + 160 + 150, y - 12, "SEN", txt(14, "#1a1033")).setOrigin(0, 0.5).setBackgroundColor("#ffc93c").setPadding(6, 2, 6, 2));
+      const ptsT = this.add2(this.add.text(640 + w / 2 - 24, y, "0", txt(40, "#ffffff")).setOrigin(1, 0.5).setStroke("#1a1033", 7));
+      this.tweens.addCounter({ from: 0, to: r.pts, duration: 700, delay: 120 + i * 90, onUpdate: (tw) => ptsT.setText(String(Math.round(tw.getValue() ?? r.pts))) });
+    });
   }
 
   private characters() {

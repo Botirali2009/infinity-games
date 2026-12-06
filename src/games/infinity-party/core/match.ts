@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { music, sfx } from "./sfx";
+import { addCoins, coinsFor } from "./coins";
 import { musicButton, muteButton } from "../ui/mute";
 import { humanTag, playerNames } from "./names";
 import type { CharacterDef, CharacterId } from "../config/characters";
@@ -455,7 +456,7 @@ export function teamRows<T>(players: T[], teamOf: (p: T) => 0 | 1, score: [numbe
   const sorted = [...players].sort((a, b) => (teamOf(a) === win ? -1 : 0) - (teamOf(b) === win ? -1 : 0) || (extra ? extra(a, b) : 0));
   return sorted.map((p) => {
     const won = win === -1 || teamOf(p) === win;
-    return { ...row(p), place: won ? 1 : 2, pts: win === -1 ? 2 : won ? 4 : 0 };
+    return { ...row(p), place: won ? 1 : 2, pts: win === -1 ? 1 : won ? 3 : 0 };
   });
 }
 
@@ -470,32 +471,116 @@ export function winnerTitle(rows: ResultRow[], mode: MatchConfig["mode"]) {
 }
 
 /** Natijalar oynasi: o'rinlar, "Qayta" (Enter) va "Menyu" (Esc). */
-export function showResults(scene: Phaser.Scene, rows: ResultRow[], mode: MatchConfig["mode"], onRetry: () => void, onMenu: () => void) {
+export function showResults(scene: Phaser.Scene, rows: ResultRow[], cfg: Pick<MatchConfig, "game" | "online">, onRetry: () => void, onMenu: () => void) {
   music.duck(true);
   const ov = scene.add.container(0, 0).setScrollFactor(0).setDepth(300);
   markHostUi(ov);
-  ov.add(scene.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.6).setOrigin(0));
-  ov.add(scene.add.rectangle(640, 340, 620, 470, 0x1a1033, 0.96).setStrokeStyle(5, 0xffc93c));
-  const title = winnerTitle(rows, mode);
+  ov.add(scene.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.55).setOrigin(0));
   // P1 (shu qurilma egasi) yutsa — g'alaba ohangi, odam yutqazsa — pastlovchi ohang
   const p1 = rows.findIndex((r) => r.human === 1);
   if (p1 >= 0) (rowPlace(rows[p1], p1) === 1 ? sfx.win : sfx.lose)();
-  ov.add(scene.add.text(640, 150, title, { fontFamily: FONT, fontSize: "48px", fontStyle: "900", color: "#ffc93c", stroke: "#000000", strokeThickness: 6 }).setOrigin(0.5));
+
+  // chapda: g'olib(lar) — o'z rangidagi ramkada boshi va WINNER lentasi (jamoada ikkalasi: tepada va pastda)
+  const winners = rows.filter((r, i) => rowPlace(r, i) === 1);
+  const draw = winners.length === rows.length && rows.length > 1;
+  const spots = winners.length === 1 ? [360] : [190, 530];
+  winners.slice(0, 2).forEach((r, k) => ov.add(winnerCard(scene, 170, spots[k], r, draw)));
+
+  // o'rtada: tanga, qayta o'ynash, menyu (ikonkali dumaloq tugmalar)
+  let coins = 0;
+  if (!cfg.online)
+    rows.forEach((r, i) => {
+      if (r.human) coins += coinsFor(cfg.game, rowPlace(r, i), rows.length);
+    });
+  if (coins > 0) {
+    addCoins(coins);
+    const cbg = scene.add.rectangle(640, 250, 300, 84, 0x1a1033, 0.95).setStrokeStyle(5, 0xffc93c);
+    const ci = scene.add.image(588, 250, "a-coin").setDisplaySize(54, 54);
+    const ct = scene.add.text(626, 250, "+0", { fontFamily: FONT, fontSize: "46px", fontStyle: "900", color: "#ffc93c", stroke: "#1a1033", strokeThickness: 7 }).setOrigin(0, 0.5);
+    ov.add([cbg, ci, ct]);
+    scene.tweens.addCounter({ from: 0, to: coins, duration: 700, delay: 300, onUpdate: (tw) => ct.setText(`+${Math.round(tw.getValue() ?? coins)}`), onComplete: () => sfx.coin() });
+    scene.tweens.add({ targets: ci, angle: 360, duration: 700, delay: 300 });
+  }
+  ov.add(roundButton(scene, 560, 410, 62, 0x5a33a8, "home", onMenu, "Esc"));
+  ov.add(roundButton(scene, 720, 410, 62, 0x22cc4d, "retry", onRetry, "Enter"));
+
+  // o'ngda: qisqa natijalar (o'rin, personaj, tafsilot)
+  ov.add(scene.add.rectangle(1080, 360, 340, 70 + rows.length * 62, 0x1a1033, 0.9).setStrokeStyle(3, 0x5a33a8));
   rows.forEach((r, i) => {
-    const y = 230 + i * 56;
+    const y = 360 - ((rows.length - 1) * 62) / 2 + i * 62;
     const pl = rowPlace(r, i);
-    ov.add(scene.add.text(380, y, `${pl}`, { fontFamily: FONT, fontSize: "34px", fontStyle: "900", color: pl === 1 ? "#ffc93c" : "#ffffff" }).setOrigin(0, 0.5));
-    ov.add(scene.add.circle(440, y, 14, r.def.tint).setStrokeStyle(3, 0xffffff));
-    ov.add(scene.add.text(468, y, r.human ? `${humanTag(r.human)} · ${r.def.name}` : `${r.def.name} · bot`, { fontFamily: FONT, fontSize: "24px", fontStyle: "800", color: "#ffffff" }).setOrigin(0, 0.5));
-    // natija tafsiloti ikonkalar bilan ({heart}3, {coin}12 ...)
-    ov.add(new RichLabel(scene, 900, y, { size: 18, align: "right", weight: "800" }).setColor("#d8d4ff").setText(r.detail));
+    ov.add(scene.add.text(930, y, `${pl}`, { fontFamily: FONT, fontSize: "30px", fontStyle: "900", color: pl === 1 ? "#ffc93c" : "#ffffff" }).setOrigin(0, 0.5));
+    ov.add(headIcon(scene, 984, y, r.def.id, 22));
+    ov.add(scene.add.text(1014, y - 11, r.human ? humanTag(r.human) : r.def.name, { fontFamily: FONT, fontSize: "16px", fontStyle: "900", color: r.def.color }).setOrigin(0, 0.5));
+    ov.add(new RichLabel(scene, 1014, y + 12, { size: 15, weight: "800" }).setColor("#d8d4ff").setText(r.detail));
   });
-  ov.add(button(scene, 500, 520, "QAYTA", onRetry, { w: 230, hint: "Enter" }));
-  ov.add(button(scene, 780, 520, "MENYU", onMenu, { w: 230, color: 0x5a33a8, hint: "Esc" }));
   ov.addAt(scene.add.rectangle(0, 0, 1280, 720, 0, 0.001).setOrigin(0).setInteractive(), 0);
   pinToScreen(ov);
   scene.data.set("uiOpen", true);
   scene.input.keyboard?.once("keydown-ENTER", onRetry);
+}
+
+/** Personaj boshi (dumaloq tana rasmi) */
+export function headIcon(scene: Phaser.Scene, x: number, y: number, id: CharacterId, r: number) {
+  const m = RIG_METRICS[id].body;
+  return scene.add.image(x, y, `${id}-body`).setOrigin(m.cx / m.w, m.cy / m.h).setScale(r / m.r);
+}
+
+/** G'olib kartasi: rangli ramka, boshi va oltin "WINNER" lentasi */
+function winnerCard(scene: Phaser.Scene, x: number, y: number, r: ResultRow, draw: boolean) {
+  const c = scene.add.container(x, y);
+  const dark = Phaser.Display.Color.ValueToColor(r.def.tint).darken(35).color;
+  c.add(scene.add.rectangle(6, 10, 220, 220, 0x000000, 0.35));
+  c.add(scene.add.rectangle(0, 0, 220, 220, dark).setStrokeStyle(10, r.def.tint));
+  // nur
+  const rays = scene.add.graphics();
+  rays.fillStyle(0xffffff, 0.1);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    rays.fillTriangle(0, 0, Math.cos(a) * 100, Math.sin(a) * 100, Math.cos(a + 0.22) * 100, Math.sin(a + 0.22) * 100);
+  }
+  c.add(rays);
+  scene.tweens.add({ targets: rays, angle: 360, duration: 12000, repeat: -1 });
+  c.add(headIcon(scene, 0, -6, r.def.id, 70));
+  // lenta
+  const rib = scene.add.graphics();
+  rib.fillStyle(0xb8860b).fillTriangle(-128, 72, -112, 92, -112, 72).fillTriangle(128, 72, 112, 92, 112, 72);
+  rib.fillStyle(0xffc93c).fillRect(-118, 52, 236, 40);
+  rib.lineStyle(4, 0x1a1033).strokeRect(-118, 52, 236, 40);
+  c.add(rib);
+  c.add(scene.add.text(0, 72, draw ? "DURANG" : "WINNER", { fontFamily: FONT, fontSize: "30px", fontStyle: "900", color: "#1a1033" }).setOrigin(0.5));
+  c.setScale(0.3).setAlpha(0);
+  scene.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 420, ease: "Back.out", delay: 150 });
+  return c;
+}
+
+/** Dumaloq ikonkali tugma: uy (menyu) yoki aylanma o'q (qayta) */
+export function roundButton(scene: Phaser.Scene, x: number, y: number, r: number, color: number, icon: "home" | "retry", onClick: () => void, hint: string) {
+  const c = scene.add.container(x, y);
+  const dark = Phaser.Display.Color.ValueToColor(color).darken(30).color;
+  const g = scene.add.graphics();
+  g.fillStyle(0x000000, 0.35).fillCircle(0, 8, r);
+  g.fillStyle(dark).fillCircle(0, 5, r);
+  g.fillStyle(color).fillCircle(0, 0, r);
+  g.fillStyle(0xffffff, 0.2).fillEllipse(0, -r * 0.45, r * 1.3, r * 0.6);
+  g.lineStyle(5, 0x1a1033).strokeCircle(0, 2, r + 2);
+  const ic = scene.add.graphics();
+  if (icon === "home") {
+    ic.fillStyle(0xffffff).fillTriangle(-30, -2, 0, -30, 30, -2).fillRect(-21, -4, 42, 32);
+    ic.fillStyle(color).fillRect(-7, 10, 14, 18);
+  } else {
+    ic.lineStyle(9, 0xffffff).beginPath().arc(0, 0, 24, -Math.PI * 0.15, Math.PI * 1.45).strokePath();
+    ic.fillStyle(0xffffff).fillTriangle(16, -30, 34, -6, 8, -4);
+  }
+  const k = scene.add.text(0, r + 20, hint, { fontFamily: FONT, fontSize: "13px", fontStyle: "800", color: "#ffffff" }).setOrigin(0.5).setAlpha(0.6);
+  const hit = scene.add.circle(0, 0, r).setInteractive({ useHandCursor: true });
+  c.add([g, ic, k, hit]);
+  hit.on("pointerover", () => c.setScale(1.07)).on("pointerout", () => c.setScale(1));
+  hit.on("pointerup", () => {
+    sfx.click();
+    onClick();
+  });
+  return c;
 }
 
 /**

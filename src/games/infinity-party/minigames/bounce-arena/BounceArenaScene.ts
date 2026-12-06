@@ -351,7 +351,8 @@ export class BounceArenaScene extends Phaser.Scene {
 
   private toMenu() {
     if (this.cfg.online) return void onlineSession.get()?.exit();
-    this.scene.start("Setup", this.cfg);
+    if (this.cfg.tour) this.scene.start("TourCup", { humans: this.cfg.humans, bots: this.cfg.bots });
+    else this.scene.start("Menu", { ...this.cfg, tour: undefined });
   }
 }
 

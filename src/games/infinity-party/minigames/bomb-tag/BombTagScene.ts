@@ -122,19 +122,26 @@ export class BombTagScene extends MatchScene {
   private think(r: Runner, time: number) {
     const bot = r.bot!;
     if (time < bot.next) return bot.plan;
-    bot.next = time + 120 + Math.random() * 150 * (1 - bot.skill);
+    // qiyinlik: oson bot sekin o'ylaydi, xavfni kech sezadi, ba'zan chalg'iydi
+    const diff = this.cfg.difficulty ?? "medium";
+    const easy = diff === "easy", hard = diff === "hard";
+    bot.next = time + (easy ? 320 : hard ? 120 : 190) + Math.random() * (easy ? 300 : 150) * (1 - bot.skill);
+    if (Math.random() < (easy ? 0.2 : hard ? 0 : 0.07)) return (bot.plan = { x: 0, y: 0 });
     const me = r.p;
     let tx: number, ty: number;
+    const near = this.holder ? Math.hypot(this.holder.p.x - me.x, this.holder.p.y - me.y) : Infinity;
     if (this.holder === r) {
-      // bomba bizda: eng yaqin odamni quvamiz
-      const prey = this.alive()
+      // bomba bizda: eng yaqin raqibni quvamiz (oson bot ko'pincha tasodifiy raqibni tanlaydi va oldindan hisoblamaydi)
+      const list = this.alive()
         .filter((o) => o !== r && o !== this.lastHolder)
-        .sort((a, b) => Math.hypot(a.p.x - me.x, a.p.y - me.y) - Math.hypot(b.p.x - me.x, b.p.y - me.y))[0] ?? this.alive().find((o) => o !== r);
+        .sort((a, b) => Math.hypot(a.p.x - me.x, a.p.y - me.y) - Math.hypot(b.p.x - me.x, b.p.y - me.y));
+      const prey = (easy && Math.random() < 0.35 ? Phaser.Utils.Array.GetRandom(list) : list[0]) ?? this.alive().find((o) => o !== r);
       if (!prey) return (bot.plan = { x: 0, y: 0 });
-      tx = prey.p.x + prey.p.body.velocity.x * 0.3 * bot.skill;
-      ty = prey.p.y + prey.p.body.velocity.y * 0.3 * bot.skill;
-    } else if (this.holder) {
-      // bombadan qochamiz, lekin orolcha ichida qolamiz
+      const lead = easy ? 0 : 0.3 * bot.skill;
+      tx = prey.p.x + prey.p.body.velocity.x * lead;
+      ty = prey.p.y + prey.p.body.velocity.y * lead;
+    } else if (this.holder && near < (easy ? 230 : hard ? Infinity : 380)) {
+      // bombadan qochamiz, lekin orolcha ichida qolamiz (oson bot faqat yaqinlashganda qochadi)
       const h = this.holder.p;
       const away = Math.atan2(me.y - h.y, me.x - h.x) + Math.sin(time / 700 + bot.wander) * 0.6;
       tx = me.x + Math.cos(away) * 120;
@@ -152,7 +159,7 @@ export class BombTagScene extends MatchScene {
     }
     const dx = tx - me.x, dy = ty - me.y;
     const d = Math.hypot(dx, dy) || 1;
-    const noise = (1 - bot.skill) * 0.4;
+    const noise = (1 - bot.skill) * (easy ? 0.9 : 0.4);
     return (bot.plan = { x: dx / d + (Math.random() - 0.5) * noise, y: dy / d + (Math.random() - 0.5) * noise });
   }
 

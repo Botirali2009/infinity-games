@@ -1,26 +1,33 @@
 import * as Phaser from "phaser";
-import { music } from "../core/sfx";
+import { music, sfx } from "../core/sfx";
 import type { MatchConfig } from "../core/match";
 import { SCENE_OF } from "../core/match";
 import { MINI_GAMES, type MiniGameDef, type MiniGameId } from "../config/minigames";
 import { FONT } from "../ui/button";
+import { backButton } from "./PlayersScene";
 
-const COLS = 3;
-const CARD_W = 288;
-const CARD_H = 180;
-const GAP_X = 34;
-const GAP_Y = 22;
-const TOP = 112;
-const PER_PAGE = 9;
+const CARD_W = 300;
+const CARD_H = 188;
+const GAP = 26;
+const ROWS = 2;
+const LEFT = 120;
+const TOP = 150;
 
-/** Bosh sahifa: mini-o'yinlar kartochkalari (rasm, nom, nechta o'yinchi). Tanlangani Setup'ga o'tadi. */
+/**
+ * Tez o'yin, 1-qadam: o'yinlar ro'yxati. Kartalar 2 qatorda, barmoq yoki sichqoncha bilan chapga-o'ngga suriladi
+ * (g'ildirak, o'q tugmalari va klaviatura ham ishlaydi). O'yin bosilsa — o'yinchilar soni (Players).
+ */
 export class MenuScene extends Phaser.Scene {
   private sel = 0;
   private cards: { def: MiniGameDef; c: Phaser.GameObjects.Container; frame: Phaser.GameObjects.Rectangle; index: number }[] = [];
-  private page = -1;
-  private dots: Phaser.GameObjects.Arc[] = [];
-  private arrows: Phaser.GameObjects.Container[] = [];
-  private last?: MatchConfig;
+  private strip!: Phaser.GameObjects.Container;
+  private scrollX = 0;
+  private vel = 0;
+  private maxScroll = 0;
+  private drag: { x: number; sx: number; moved: boolean; t: number } | null = null;
+  private bar!: Phaser.GameObjects.Rectangle;
+  private barW = 0;
+  private last?: Partial<MatchConfig>;
 
   constructor() {
     super("Menu");
@@ -28,89 +35,113 @@ export class MenuScene extends Phaser.Scene {
 
   init(data?: Partial<MatchConfig>) {
     this.cards = [];
-    this.dots = [];
-    this.arrows = [];
-    this.page = -1;
-    if (data?.humans) this.last = data as MatchConfig;
+    this.drag = null;
+    this.vel = 0;
+    if (data) this.last = data;
     const i = MINI_GAMES.findIndex((g) => g.id === data?.game);
-    if (i >= 0) this.sel = i;
+    this.sel = i >= 0 ? i : 0;
   }
 
   create() {
     music.play("menu");
     backdrop(this);
-    this.add
-      .text(640, 54, "INFINITY PARTY", { fontFamily: FONT, fontSize: "54px", fontStyle: "900", color: "#ffc93c", stroke: "#3d2280", strokeThickness: 12 })
-      .setOrigin(0.5);
+    this.add.text(640, 62, "O'YINNI TANLANG", { fontFamily: FONT, fontSize: "48px", fontStyle: "900", color: "#ffc93c", stroke: "#3d2280", strokeThickness: 11 }).setOrigin(0.5).setDepth(5);
+    const toTitle = () => this.scene.start("Title", this.last);
+    backButton(this, toTitle);
 
-    // orqaga: bosh sahifa (chap yuqori)
-    const back = this.add.container(64, 54).setDepth(5);
-    const bbg = this.add.circle(0, 0, 28, 0x1a1033, 0.92).setStrokeStyle(3, 0x9b5cff).setInteractive({ useHandCursor: true });
-    const arr = this.add.graphics();
-    arr.lineStyle(5, 0xffffff).beginPath().moveTo(10, 0).lineTo(-8, 0).moveTo(-1, -8).lineTo(-9, 0).lineTo(-1, 8).strokePath();
-    back.add([bbg, arr]);
-    // orqaga: o'yinchilar sonini tanlashga
-    const toTitle = () => this.scene.start("Players", this.last);
-    bbg.on("pointerover", () => back.setScale(1.08)).on("pointerout", () => back.setScale(1)).on("pointerup", toTitle);
-    this.input.keyboard!.on("keydown-ESC", toTitle);
+    // kartalar: ustun bo'yicha (1-ustun: 1 va 2-o'yin, ...)
+    this.strip = this.add.container(0, 0);
+    MINI_GAMES.forEach((g, i) => {
+      const col = Math.floor(i / ROWS), row = i % ROWS;
+      const x = LEFT + CARD_W / 2 + col * (CARD_W + GAP);
+      const y = TOP + CARD_H / 2 + row * (CARD_H + GAP + 18);
+      this.cards.push(this.card(g, x, y, i));
+    });
+    const cols = Math.ceil(MINI_GAMES.length / ROWS);
+    this.maxScroll = Math.max(0, LEFT * 2 + cols * (CARD_W + GAP) - GAP - 1280);
 
-    // turnir tugmasi (o'ng yuqori)
-    const tb = this.add.container(1140, 54).setDepth(5);
-    const tbg = this.add.rectangle(0, 0, 190, 50, 0xffc93c).setStrokeStyle(4, 0x1a1033).setInteractive({ useHandCursor: true });
-    const cup = this.add.graphics();
-    cup.fillStyle(0x1a1033).fillRoundedRect(-78, -12, 22, 16, { tl: 2, tr: 2, bl: 10, br: 10 }).fillRect(-70, 4, 6, 6).fillRect(-76, 10, 18, 4);
-    cup.lineStyle(3, 0x1a1033).strokeCircle(-81, -5, 5).strokeCircle(-53, -5, 5);
-    const tt = this.add.text(12, 0, "TURNIR", { fontFamily: FONT, fontSize: "22px", fontStyle: "900", color: "#1a1033" }).setOrigin(0.5);
-    tb.add([tbg, cup, tt]);
-    tbg.on("pointerover", () => tb.setScale(1.05)).on("pointerout", () => tb.setScale(1));
-    tbg.on("pointerup", () => this.scene.start("TourCup", { humans: this.last?.humans ?? ["bolt"], difficulty: this.last?.difficulty ?? "medium", bots: this.last?.bots ?? true }));
-    this.input.keyboard!.on("keydown-T", () => this.scene.start("TourCup", { humans: this.last?.humans ?? ["bolt"], difficulty: this.last?.difficulty ?? "medium", bots: this.last?.bots ?? true }));
+    // pastda: surish chizig'i
+    this.add.rectangle(640, 668, 600, 10, 0x1a1033, 0.9).setStrokeStyle(2, 0x5a33a8).setDepth(5);
+    this.barW = Math.max(60, (600 * 1280) / (1280 + this.maxScroll));
+    this.bar = this.add.rectangle(340, 668, this.barW, 10, 0xffc93c).setOrigin(0, 0.5).setDepth(6);
 
-    // sahifalar: o'q tugmalari va nuqtalar
-    const pages = Math.ceil(MINI_GAMES.length / PER_PAGE);
+    // o'q tugmalari: bir ekran suradi
     for (const side of [-1, 1]) {
-      const x = side < 0 ? 68 : 1212;
-      const c = this.add.container(x, 400).setDepth(5);
-      const bg = this.add.circle(0, 0, 30, 0x1a1033, 0.92).setStrokeStyle(3, 0x9b5cff);
+      const c = this.add.container(side < 0 ? 40 : 1240, 375).setDepth(6);
+      const bg = this.add.circle(0, 0, 28, 0x1a1033, 0.92).setStrokeStyle(3, 0x9b5cff);
       const a = this.add.graphics();
       a.lineStyle(5, 0xffffff).beginPath().moveTo(-side * 6, -11).lineTo(side * 6, 0).lineTo(-side * 6, 11).strokePath();
       c.add([bg, a]);
-      bg.setInteractive({ useHandCursor: true }).on("pointerup", () => this.select(Phaser.Math.Clamp((this.page + side) * PER_PAGE, 0, MINI_GAMES.length - 1)));
-      this.arrows.push(c);
+      bg.setInteractive({ useHandCursor: true }).on("pointerup", () => this.scrollTo(this.scrollX + side * (CARD_W + GAP) * 3));
     }
-    for (let i = 0; i < pages; i++) this.dots.push(this.add.circle(640 + (i - (pages - 1) / 2) * 24, 705, 7, 0x5a33a8));
+
+    // surish: barmoq / sichqoncha, inertsiya bilan
+    this.input.on("pointerdown", (p: Phaser.Input.Pointer) => {
+      if (p.y < 110 || p.y > 640) return;
+      this.drag = { x: p.x, sx: this.scrollX, moved: false, t: p.time };
+      this.vel = 0;
+    });
+    this.input.on("pointermove", (p: Phaser.Input.Pointer) => {
+      if (!this.drag || !p.isDown) return;
+      const dx = p.x - this.drag.x;
+      if (Math.abs(dx) > 10) this.drag.moved = true;
+      if (this.drag.moved) {
+        const prev = this.scrollX;
+        this.setScroll(this.drag.sx - dx, true);
+        const dt = Math.max(1, p.time - this.drag.t);
+        this.vel = Phaser.Math.Linear(this.vel, ((this.scrollX - prev) / dt) * 16, 0.5);
+        this.drag.t = p.time;
+      }
+    });
+    this.input.on("pointerup", () => {
+      // bosish emas, surish bo'lsa — karta ochilmaydi (pointerup kartadan oldin keladi)
+      this.time.delayedCall(0, () => (this.drag = null));
+    });
+    this.input.on("wheel", (_p: unknown, _o: unknown, dx: number, dy: number) => this.scrollTo(this.scrollX + (Math.abs(dx) > Math.abs(dy) ? dx : dy) * 1.2, 150));
 
     const kb = this.input.keyboard!;
-    const move = (dx: number, dy: number) => {
-      const n = MINI_GAMES.length;
-      let i = this.sel + dx + dy * COLS;
-      if (i < 0) i += n;
-      if (i >= n) i -= n;
-      this.select(i);
-    };
-    kb.on("keydown-LEFT", () => move(-1, 0));
-    kb.on("keydown-A", () => move(-1, 0));
-    kb.on("keydown-RIGHT", () => move(1, 0));
-    kb.on("keydown-D", () => move(1, 0));
-    kb.on("keydown-UP", () => move(0, -1));
-    kb.on("keydown-W", () => move(0, -1));
-    kb.on("keydown-DOWN", () => move(0, 1));
-    kb.on("keydown-S", () => move(0, 1));
+    const move = (d: number) => this.select(Phaser.Math.Clamp(this.sel + d, 0, MINI_GAMES.length - 1), true);
+    kb.on("keydown-LEFT", () => move(-ROWS));
+    kb.on("keydown-A", () => move(-ROWS));
+    kb.on("keydown-RIGHT", () => move(ROWS));
+    kb.on("keydown-D", () => move(ROWS));
+    kb.on("keydown-UP", () => move(-1));
+    kb.on("keydown-W", () => move(-1));
+    kb.on("keydown-DOWN", () => move(1));
+    kb.on("keydown-S", () => move(1));
     kb.on("keydown-ENTER", () => this.open(this.sel));
     kb.on("keydown-SPACE", () => this.open(this.sel));
+    kb.on("keydown-ESC", toTitle);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
-    // tanlangan odamlar soniga mos birinchi o'yindan boshlaymiz
-    const n = this.last?.humans?.length ?? 1;
-    if (MINI_GAMES[this.sel] && MINI_GAMES[this.sel].players.max < n) this.sel = Math.max(0, MINI_GAMES.findIndex((g) => g.players.max >= n));
-    this.select(this.sel);
+    this.select(this.sel, true, true);
+  }
+
+  update(_t: number, dms: number) {
+    if (this.drag?.moved || Math.abs(this.vel) < 0.1) return;
+    // qo'yib yuborilgandan keyin sekinlashib to'xtaydi
+    this.setScroll(this.scrollX + this.vel * (dms / 16));
+    this.vel *= Math.pow(0.92, dms / 16);
+  }
+
+  private setScroll(x: number, rubber = false) {
+    const lim = (v: number) => (rubber ? (v < 0 ? v * 0.35 : v > this.maxScroll ? this.maxScroll + (v - this.maxScroll) * 0.35 : v) : Phaser.Math.Clamp(v, 0, this.maxScroll));
+    this.scrollX = lim(x);
+    if (!rubber && (this.scrollX <= 0 || this.scrollX >= this.maxScroll)) this.vel = 0;
+    this.strip.x = -this.scrollX;
+    const k = this.maxScroll ? Phaser.Math.Clamp(this.scrollX / this.maxScroll, 0, 1) : 0;
+    this.bar.x = 340 + k * (600 - this.barW);
+  }
+
+  private scrollTo(x: number, ms = 300) {
+    this.vel = 0;
+    const target = Phaser.Math.Clamp(x, 0, this.maxScroll);
+    this.tweens.addCounter({ from: this.scrollX, to: target, duration: ms, ease: "Cubic.out", onUpdate: (tw) => this.setScroll(tw.getValue() ?? target) });
   }
 
   private card(g: MiniGameDef, x: number, y: number, i: number) {
     const ready = g.status === "ready" && !!SCENE_OF[g.id];
-    // tanlangan odamlar soniga sig'maydigan o'yin
-    const tooMany = (this.last?.humans?.length ?? 1) > g.players.max;
     const c = this.add.container(x, y);
-    const shadow = this.add.rectangle(4, 8, CARD_W, CARD_H, 0x000000, 0.35);
+    const shadow = this.add.rectangle(5, 9, CARD_W, CARD_H, 0x000000, 0.35);
     const img = this.add.image(0, 0, `thumb-${g.id}`).setDisplaySize(CARD_W, CARD_H);
     const strip = this.add.rectangle(0, CARD_H / 2 - 22, CARD_W, 44, 0x0b0620, 0.72);
     const title = this.add.text(-CARD_W / 2 + 14, CARD_H / 2 - 22, g.title, { fontFamily: FONT, fontSize: "19px", fontStyle: "900", color: "#ffffff" }).setOrigin(0, 0.5);
@@ -127,55 +158,42 @@ export class MenuScene extends Phaser.Scene {
       const chipT = this.add.text(-CARD_W / 2 + 76, -CARD_H / 2 + 22, "TEZ ORADA", { fontFamily: FONT, fontSize: "12px", fontStyle: "900", color: "#d8d4ff" }).setOrigin(0.5);
       c.add([chip, lock, chipT]);
     }
-    if (ready && tooMany) {
-      img.setTint(0x6a6a80);
-      const chip = this.add.rectangle(0, -CARD_H / 2 + 22, 170, 28, 0x1a1033, 0.92).setStrokeStyle(2, 0xffc93c);
-      const chipT = this.add.text(0, -CARD_H / 2 + 22, `${g.players.max} KISHIGACHA`, { fontFamily: FONT, fontSize: "13px", fontStyle: "900", color: "#ffc93c" }).setOrigin(0.5);
-      c.add([chip, chipT]);
-    }
-    img.setInteractive({ useHandCursor: ready && !tooMany });
-    img.on("pointerover", () => this.select(i));
-    img.on("pointerup", () => this.open(i));
+    img.setInteractive({ useHandCursor: ready });
+    img.on("pointerover", (p: Phaser.Input.Pointer) => !p.isDown && this.select(i));
+    img.on("pointerup", () => {
+      if (this.drag?.moved) return;
+      this.open(i);
+    });
+    this.strip.add(c);
     return { def: g, c, frame, index: i };
   }
 
-  private renderPage(p: number) {
-    this.page = p;
-    this.cards.forEach((k) => k.c.destroy());
-    this.cards = [];
-    const totalW = COLS * CARD_W + (COLS - 1) * GAP_X;
-    MINI_GAMES.slice(p * PER_PAGE, (p + 1) * PER_PAGE).forEach((g, k) => {
-      const i = p * PER_PAGE + k;
-      const col = k % COLS, row = Math.floor(k / COLS);
-      const x = 640 - totalW / 2 + CARD_W / 2 + col * (CARD_W + GAP_X);
-      const y = TOP + CARD_H / 2 + row * (CARD_H + GAP_Y);
-      this.cards.push(this.card(g, x, y, i));
-    });
-    const pages = Math.ceil(MINI_GAMES.length / PER_PAGE);
-    this.dots.forEach((d, i) => d.setFillStyle(i === p ? 0xffc93c : 0x5a33a8));
-    this.arrows[0]?.setVisible(p > 0);
-    this.arrows[1]?.setVisible(p < pages - 1);
-  }
-
-  private select(i: number) {
+  /** tanlash; ekrandan tashqarida bo'lsa, ko'rinadigan joyga suradi */
+  private select(i: number, reveal = false, instant = false) {
     this.sel = i;
-    const p = Math.floor(i / PER_PAGE);
-    if (p !== this.page) this.renderPage(p);
     this.cards.forEach((k) => {
       const on = k.index === i;
       k.frame.setStrokeStyle(on ? 6 : 4, on ? 0xffc93c : 0x3d2280);
-      k.c.setScale(on ? 1.04 : 1).setDepth(on ? 2 : 1);
+      k.c.setScale(on ? 1.04 : 1);
     });
+    const k = this.cards[i];
+    if (k) this.strip.bringToTop(k.c);
+    if (!reveal || !k) return;
+    const sx = k.c.x - this.scrollX;
+    const want = sx < CARD_W / 2 + 70 ? k.c.x - CARD_W / 2 - 70 : sx > 1280 - CARD_W / 2 - 70 ? k.c.x + CARD_W / 2 + 70 - 1280 : this.scrollX;
+    if (instant) this.setScroll(want);
+    else if (want !== this.scrollX) this.scrollTo(want, 220);
   }
 
   private open(i: number) {
-    const k = this.cards.find((c) => c.index === i);
+    const k = this.cards[i];
     if (!k) return;
-    if (k.def.status !== "ready" || !SCENE_OF[k.def.id] || (this.last?.humans?.length ?? 1) > k.def.players.max) {
+    if (k.def.status !== "ready" || !SCENE_OF[k.def.id]) {
       this.tweens.add({ targets: k.c, x: k.c.x + 8, duration: 50, yoyo: true, repeat: 2 });
       return;
     }
-    this.scene.start("Setup", { game: k.def.id as MiniGameId, humans: this.last?.humans ?? ["bolt"], difficulty: this.last?.difficulty ?? "medium", bots: this.last?.bots ?? true });
+    sfx.click();
+    this.scene.start("Players", { game: k.def.id as MiniGameId, bots: this.last?.bots, humans: this.last?.humans });
   }
 }
 

@@ -1,0 +1,265 @@
+import * as Phaser from "phaser";
+import { addCoins, getCoins, onCoins } from "../core/coins";
+import { sfx } from "../core/sfx";
+import { FONT } from "./button";
+
+/**
+ * Kundalik bonus (5 kunlik zanjir) va omad g'ildiragi (har 5 soatda bitta bepul aylantirish).
+ * Hammasi shu qurilmada saqlanadi.
+ */
+
+const DAILY = [20, 30, 50, 80, 150];
+const DAILY_KEY = "ip_daily"; // { day: "2026-12-06", streak: 3 }
+const WHEEL_KEY = "ip_wheel"; // oxirgi aylantirish vaqti (ms)
+const WHEEL_MS = 5 * 60 * 60 * 1000;
+const WHEEL = [10, 50, 20, 100, 15, 30, 25, 200];
+const WHEEL_COLORS = [0xf04452, 0x1fb6ff, 0xffc93c, 0x22cc4d, 0xb06cff, 0xff7a1a, 0x3fd0c9, 0xff4fa8];
+
+const read = <T>(k: string, d: T): T => {
+  try {
+    const v = localStorage.getItem(k);
+    return v ? (JSON.parse(v) as T) : d;
+  } catch {
+    return d;
+  }
+};
+const write = (k: string, v: unknown) => {
+  try {
+    localStorage.setItem(k, JSON.stringify(v));
+  } catch {
+    /* */
+  }
+};
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+const yesterday = () => {
+  const d = new Date(Date.now() - 864e5);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+/** bugun olinmaganmi va bugun nechanchi kun */
+export function dailyState() {
+  const s = read<{ day: string; streak: number }>(DAILY_KEY, { day: "", streak: 0 });
+  const claimed = s.day === today();
+  // kecha olingan bo'lsa zanjir davom etadi, aks holda 1-kundan
+  const cont = s.day === yesterday();
+  const next = claimed ? s.streak : cont ? (s.streak % DAILY.length) + 1 : 1;
+  return { claimed, day: next };
+}
+
+export function wheelReadyIn() {
+  return Math.max(0, read<number>(WHEEL_KEY, 0) + WHEEL_MS - Date.now());
+}
+
+const fmt = (ms: number) => {
+  const s = Math.ceil(ms / 1000);
+  return `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+};
+
+/** Tanga hisoblagichi (tepada) */
+export function coinPill(scene: Phaser.Scene, x: number, y: number) {
+  const c = scene.add.container(x, y);
+  const bg = scene.add.rectangle(0, 0, 170, 48, 0x1a1033, 0.9).setStrokeStyle(3, 0xffc93c);
+  const ic = scene.add.image(-60, 0, "a-coin").setDisplaySize(36, 36);
+  const t = scene.add.text(-36, 0, String(getCoins()), { fontFamily: FONT, fontSize: "24px", fontStyle: "900", color: "#ffc93c" }).setOrigin(0, 0.5);
+  c.add([bg, ic, t]);
+  const off = onCoins((n) => {
+    if (!t.active) return;
+    scene.tweens.addCounter({ from: Number(t.text) || 0, to: n, duration: 600, onUpdate: (tw) => t.setText(String(Math.round(tw.getValue() ?? n))) });
+    scene.tweens.add({ targets: ic, scale: ic.scale * 1.3, duration: 120, yoyo: true });
+  });
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, off);
+  return c;
+}
+
+/** Sovg'a qutisi va g'ildirak tugmalari (bosh sahifada) */
+export function rewardButtons(scene: Phaser.Scene, x: number, y: number) {
+  const gift = iconButton(scene, x, y, "ui-gift", () => openDaily(scene));
+  const wheel = iconButton(scene, x, y + 110, "ui-wheel", () => openWheel(scene));
+  const giftDot = scene.add.circle(x + 30, y - 30, 11, 0xf04452).setStrokeStyle(3, 0xffffff);
+  const wheelT = scene.add.text(x, y + 166, "", { fontFamily: FONT, fontSize: "14px", fontStyle: "900", color: "#ffffff", backgroundColor: "#1a1033cc", padding: { x: 6, y: 2 } }).setOrigin(0.5);
+  const wheelDot = scene.add.circle(x + 30, y + 80, 11, 0xf04452).setStrokeStyle(3, 0xffffff);
+  const upd = () => {
+    giftDot.setVisible(!dailyState().claimed);
+    const ms = wheelReadyIn();
+    wheelDot.setVisible(ms === 0);
+    wheelT.setText(ms ? fmt(ms) : "").setVisible(ms > 0);
+  };
+  upd();
+  scene.time.addEvent({ delay: 1000, loop: true, callback: upd });
+  scene.events.on("rewards:update", upd);
+  // bugungi bonus olinmagan bo'lsa, bir marta o'zi ochiladi
+  if (!dailyState().claimed && !scene.registry.get("dailyShown")) {
+    scene.registry.set("dailyShown", true);
+    scene.time.delayedCall(700, () => openDaily(scene));
+  }
+  return { gift, wheel };
+}
+
+function iconButton(scene: Phaser.Scene, x: number, y: number, key: string, onClick: () => void) {
+  const c = scene.add.container(x, y);
+  const bg = scene.add.circle(0, 0, 44, 0x1a1033, 0.85).setStrokeStyle(4, 0xffc93c).setInteractive({ useHandCursor: true });
+  const im = scene.add.image(0, -2, key);
+  im.setScale(78 / Math.max(im.width, im.height));
+  c.add([bg, im]);
+  scene.tweens.add({ targets: im, angle: { from: -6, to: 6 }, duration: 900, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+  bg.on("pointerover", () => c.setScale(1.08)).on("pointerout", () => c.setScale(1)).on("pointerup", onClick);
+  return c;
+}
+
+function panel(scene: Phaser.Scene, w: number, h: number, key: string) {
+  // orqa fon alohida obyekt (konteynerdan tashqarida): ostidagi tugmalarni to'sadi, panel tugmalarini emas
+  const blocker = scene.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.8).setOrigin(0).setDepth(599).setInteractive();
+  const ov = scene.add.container(0, 0).setDepth(600);
+  ov.once("destroy", () => blocker.destroy());
+  ov.add(scene.add.rectangle(640, 360, w, h, 0x1a1033, 0.98).setStrokeStyle(5, 0xffc93c));
+  const im = scene.add.image(640, 360 - h / 2, key);
+  im.setScale(110 / im.height);
+  ov.add(im);
+  const close = scene.add.container(640 + w / 2 - 6, 360 - h / 2 + 6);
+  const cb = scene.add.circle(0, 0, 24, 0xf04452).setStrokeStyle(3, 0x1a1033).setInteractive({ useHandCursor: true });
+  const cx = scene.add.graphics();
+  cx.lineStyle(5, 0xffffff).beginPath().moveTo(-8, -8).lineTo(8, 8).moveTo(8, -8).lineTo(-8, 8).strokePath();
+  close.add([cb, cx]);
+  ov.add(close);
+  const shut = () => {
+    ov.destroy();
+    scene.events.emit("rewards:update");
+  };
+  cb.on("pointerup", shut);
+  return { ov, shut };
+}
+
+/** Kundalik bonus: 5 ta kun kartasi, bugungisi yonib turadi */
+function openDaily(scene: Phaser.Scene) {
+  sfx.click();
+  const { ov, shut } = panel(scene, 900, 420, "ui-gift");
+  const st = dailyState();
+  DAILY.forEach((amt, i) => {
+    const day = i + 1;
+    const x = 640 + (i - 2) * 166, y = 370;
+    const done = day < st.day || (st.claimed && day === st.day);
+    const now = day === st.day && !st.claimed;
+    const card = scene.add.container(x, y);
+    const bg = scene.add.rectangle(0, 0, 150, 190, now ? 0xffc93c : done ? 0x2b6b3a : 0x2a1f4a).setStrokeStyle(5, now ? 0xffffff : 0x0b0620);
+    const big = day === DAILY.length;
+    const coin = scene.add.image(0, -10, "a-coin").setDisplaySize(big ? 84 : 64, big ? 84 : 64);
+    const amtT = scene.add.text(0, 52, `+${amt}`, { fontFamily: FONT, fontSize: "28px", fontStyle: "900", color: now ? "#1a1033" : "#ffffff" }).setOrigin(0.5);
+    const dayT = scene.add.text(0, -76, `${day}-KUN`, { fontFamily: FONT, fontSize: "18px", fontStyle: "900", color: now ? "#1a1033" : "#d8d4ff" }).setOrigin(0.5);
+    card.add([bg, coin, amtT, dayT]);
+    if (done) {
+      const ck = scene.add.graphics();
+      ck.fillStyle(0x22cc4d).fillCircle(46, -66, 18).lineStyle(5, 0xffffff).beginPath().moveTo(37, -66).lineTo(44, -58).lineTo(56, -74).strokePath();
+      card.add(ck);
+    }
+    if (now) scene.tweens.add({ targets: card, scale: 1.06, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    ov.add(card);
+  });
+  if (!st.claimed) {
+    const btn = scene.add.container(640, 520);
+    const bg = scene.add.rectangle(0, 0, 260, 64, 0x22cc4d).setStrokeStyle(5, 0x1a1033).setInteractive({ useHandCursor: true });
+    const t = scene.add.text(0, 0, "OLISH", { fontFamily: FONT, fontSize: "30px", fontStyle: "900", color: "#ffffff", stroke: "#1a1033", strokeThickness: 6 }).setOrigin(0.5);
+    btn.add([bg, t]);
+    ov.add(btn);
+    bg.on("pointerup", () => {
+      const amt = DAILY[st.day - 1];
+      write(DAILY_KEY, { day: today(), streak: st.day });
+      addCoins(amt);
+      sfx.coin();
+      burst(scene, 640, 370, ov);
+      scene.time.delayedCall(900, shut);
+    });
+  }
+}
+
+/** Omad g'ildiragi: 8 bo'lak, aylanib bittasida to'xtaydi */
+function openWheel(scene: Phaser.Scene) {
+  sfx.click();
+  const { ov, shut } = panel(scene, 640, 600, "ui-wheel");
+  const cx = 640, cy = 380, R = 190;
+  const wheel = scene.add.container(cx, cy);
+  const g = scene.add.graphics();
+  const seg = (Math.PI * 2) / WHEEL.length;
+  WHEEL.forEach((amt, i) => {
+    const a0 = -Math.PI / 2 - seg / 2 + i * seg;
+    g.fillStyle(WHEEL_COLORS[i]).slice(0, 0, R, a0, a0 + seg, false).fillPath();
+    g.lineStyle(4, 0x1a1033).slice(0, 0, R, a0, a0 + seg, false).strokePath();
+    const am = a0 + seg / 2;
+    const t = scene.add.text(Math.cos(am) * R * 0.68, Math.sin(am) * R * 0.68, String(amt), { fontFamily: FONT, fontSize: "28px", fontStyle: "900", color: "#ffffff", stroke: "#1a1033", strokeThickness: 6 }).setOrigin(0.5).setRotation(am + Math.PI / 2);
+    wheel.add(t);
+  });
+  wheel.addAt(g, 0);
+  const rim = scene.add.graphics();
+  rim.lineStyle(14, 0xffc93c).strokeCircle(0, 0, R + 6).lineStyle(4, 0x1a1033).strokeCircle(0, 0, R + 14);
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    rim.fillStyle(0xfff2a8).fillCircle(Math.cos(a) * (R + 6), Math.sin(a) * (R + 6), 4);
+  }
+  const hub = scene.add.circle(0, 0, 30, 0xffc93c).setStrokeStyle(5, 0x1a1033);
+  const hubCoin = scene.add.image(0, 0, "a-coin").setDisplaySize(40, 40);
+  const pointer = scene.add.graphics();
+  pointer.fillStyle(0xf04452).fillTriangle(-20, -R - 34, 20, -R - 34, 0, -R + 6).lineStyle(4, 0x1a1033).strokeTriangle(-20, -R - 34, 20, -R - 34, 0, -R + 6);
+  const fixed = scene.add.container(cx, cy, [rim, hub, hubCoin, pointer]);
+  ov.add([wheel, fixed]);
+
+  const btn = scene.add.container(640, 630);
+  const ready = wheelReadyIn() === 0;
+  const bg = scene.add.rectangle(0, 0, 280, 60, ready ? 0x22cc4d : 0x4a4466).setStrokeStyle(5, 0x1a1033).setInteractive({ useHandCursor: ready });
+  const t = scene.add.text(0, 0, ready ? "AYLANTIRISH" : fmt(wheelReadyIn()), { fontFamily: FONT, fontSize: "26px", fontStyle: "900", color: "#ffffff", stroke: "#1a1033", strokeThickness: 5 }).setOrigin(0.5);
+  btn.add([bg, t]);
+  ov.add(btn);
+  if (!ready) {
+    const tm = scene.time.addEvent({ delay: 1000, loop: true, callback: () => t.active && t.setText(fmt(wheelReadyIn())) });
+    ov.once("destroy", () => tm.remove());
+    return;
+  }
+  let spinning = false;
+  bg.on("pointerup", () => {
+    if (spinning) return;
+    spinning = true;
+    write(WHEEL_KEY, Date.now());
+    btn.setAlpha(0.5);
+    // natija: kichik summalar ko'proq tushadi
+    const weights = WHEEL.map((v) => 1 / Math.sqrt(v));
+    let r = Math.random() * weights.reduce((a, b) => a + b, 0);
+    let pick = 0;
+    for (; pick < WHEEL.length - 1; pick++) if ((r -= weights[pick]) <= 0) break;
+    const target = Phaser.Math.RadToDeg(-pick * seg) + 360 * 6 + Phaser.Math.Between(-15, 15);
+    let lastSeg = -1;
+    scene.tweens.add({
+      targets: wheel,
+      angle: target,
+      duration: 4200,
+      ease: "Cubic.out",
+      onUpdate: () => {
+        const s = Math.floor(((((-wheel.angle + seg * 0) % 360) + 360) % 360) / (360 / WHEEL.length));
+        if (s !== lastSeg) {
+          lastSeg = s;
+          sfx.tick();
+        }
+      },
+      onComplete: () => {
+        const amt = WHEEL[pick];
+        addCoins(amt);
+        sfx.win();
+        burst(scene, cx, cy, ov);
+        const res = scene.add.text(cx, cy, `+${amt}`, { fontFamily: FONT, fontSize: "84px", fontStyle: "900", color: "#ffc93c", stroke: "#1a1033", strokeThickness: 12 }).setOrigin(0.5).setScale(0);
+        ov.add(res);
+        scene.tweens.add({ targets: res, scale: 1, duration: 360, ease: "Back.out" });
+        scene.time.delayedCall(1800, shut);
+      },
+    });
+  });
+}
+
+/** tangalar har tomonga sochiladi */
+function burst(scene: Phaser.Scene, x: number, y: number, ov: Phaser.GameObjects.Container) {
+  for (let i = 0; i < 26; i++) {
+    const c = scene.add.image(x, y, "a-coin").setDisplaySize(30, 30);
+    ov.add(c);
+    const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 220;
+    scene.tweens.add({ targets: c, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, angle: 360, alpha: 0, duration: 800 + Math.random() * 400, ease: "Cubic.out" });
+  }
+}
