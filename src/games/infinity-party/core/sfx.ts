@@ -127,6 +127,11 @@ function throttle(name: string, ms: number) {
 }
 
 export const sfx = {
+  error: () => tone(165, .18, { to: 82, type: "triangle" }),
+  equip: () => {
+    tone(420, .07, { type: "sine" });
+    tone(620, .09, { delay: .05, type: "sine" });
+  },
   click: () => throttle("click", 60) && (play("click", { vol: 0.8 }) || tone(660, 0.06, { type: "triangle", vol: 0.2 })),
   tick: () => play("tick", { jitter: 0 }) || tone(520, 0.12, { type: "square", vol: 0.18 }),
   go: () => {

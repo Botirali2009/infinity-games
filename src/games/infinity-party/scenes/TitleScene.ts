@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import type { MatchConfig } from "../core/match";
+import { ICON_SHOP } from "./ShopScene";
 import { FONT } from "../ui/button";
 import { getCharacter } from "../config/characters";
 import { levelOf, loadStats, localChar, localName, xpOf } from "../core/stats";
@@ -55,6 +56,10 @@ export class TitleScene extends Phaser.Scene {
 
     settingsButton(this, 1124, 58, 30);
     coinPill(this, 960, 58);
+    const shop = () => this.scene.start("Shop", this.last);
+    const bag = this.add.circle(830, 58, 30, 0x1a1033, .94).setStrokeStyle(3, 0xffc93c).setInteractive({ useHandCursor: true });
+    ICON_SHOP(this.add.graphics({ x: 830, y: 58 }), 0xffc93c);
+    bag.on("pointerup", shop);
     rewardButtons(this, 84, 170);
     music.play("menu");
     // statistika: o'ng yuqorida ikonka-tugma
@@ -91,6 +96,7 @@ export class TitleScene extends Phaser.Scene {
     kb.on("keydown-SPACE", play);
     kb.on("keydown-T", tour);
     kb.on("keydown-O", online);
+    kb.on("keydown-B", shop);
     kb.on("keydown-S", stats);
     kb.on("keydown-P", profile);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
