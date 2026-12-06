@@ -35,8 +35,9 @@ function gear(g: Phaser.GameObjects.Graphics, color: number, R: number) {
 
 function openSettings(scene: Phaser.Scene) {
   sfx.click();
+  const blocker = scene.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.78).setOrigin(0).setDepth(499).setInteractive();
   const ov = scene.add.container(0, 0).setDepth(500);
-  ov.add(scene.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.78).setOrigin(0).setInteractive());
+  ov.once("destroy", () => blocker.destroy());
   ov.add(scene.add.rectangle(640, 360, 620, 420, 0x1a1033, 0.98).setStrokeStyle(5, 0x9b5cff));
   const hg = scene.add.graphics({ x: 470, y: 205 });
   gear(hg, 0xffc93c, 18);
@@ -83,9 +84,5 @@ function openSettings(scene: Phaser.Scene) {
   const shut = () => ov.destroy();
   cb.on("pointerup", shut);
   scene.input.keyboard?.once("keydown-ESC", shut);
-  ov.setScale(0.9).setAlpha(0);
-  scene.tweens.add({ targets: ov, scale: 1, alpha: 1, duration: 180, ease: "Back.out" });
-  // markazdan kattalashsin
-  ov.setPosition(640 * 0.1, 360 * 0.1);
-  scene.tweens.add({ targets: ov, x: 0, y: 0, duration: 180, ease: "Back.out" });
+
 }

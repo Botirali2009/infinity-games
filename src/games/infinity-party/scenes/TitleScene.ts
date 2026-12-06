@@ -5,6 +5,7 @@ import { getCharacter } from "../config/characters";
 import { levelOf, loadStats, localChar, localName, xpOf } from "../core/stats";
 import { StripeBar } from "../ui/stripebar";
 import { settingsButton } from "../ui/settings";
+import { coinPill, rewardButtons } from "../ui/rewards";
 import { music } from "../core/sfx";
 import { ICON_CHART, ICON_CUP, ICON_GLOBE, ICON_PLAY, type Draw } from "../ui/drawicons";
 
@@ -53,6 +54,8 @@ export class TitleScene extends Phaser.Scene {
     this.tweens.add({ targets: btns[0], scale: 1.04, duration: 800, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: 900 });
 
     settingsButton(this, 1124, 58, 30);
+    coinPill(this, 960, 58);
+    rewardButtons(this, 84, 170);
     music.play("menu");
     // statistika: o'ng yuqorida ikonka-tugma
     const st = this.add.container(1210, 58);

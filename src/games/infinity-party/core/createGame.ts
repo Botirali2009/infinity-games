@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { music } from "./sfx";
+import { fixContainerInput } from "./inputfix";
 import { BootScene } from "../scenes/BootScene";
 import { PreloadScene } from "../scenes/PreloadScene";
 import { MenuScene } from "../scenes/MenuScene";
@@ -55,6 +56,7 @@ export const GAME_HEIGHT = 720;
  * Faqat brauzerda chaqiriladi (sahifa uni dynamic import orqali yuklaydi).
  */
 export function mount(parent: HTMLElement): () => void {
+  fixContainerInput();
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,

@@ -89,7 +89,7 @@ export class PreloadScene extends Phaser.Scene {
       this.load.image(`${c.id}-glove`, p.glove);
       this.load.image(`${c.id}-shoe`, p.shoe);
     }
-    for (const k of ["cup-random", "cup-champ", "cup-teams", "cup-tank", "tomato", "splat"]) this.load.image(`ui-${k}`, `/party/ui/${k}.png`);
+    for (const k of ["cup-random", "cup-champ", "cup-teams", "cup-tank", "tomato", "splat", "gift", "wheel"]) this.load.image(`ui-${k}`, `/party/ui/${k}.png`);
     this.load.image("poster", "/party/preview/poster.jpg");
     this.load.image("bg", "/party/assets/bg.jpg");
     for (const t of ["grass", "dirt", "sand", "concrete"]) this.load.image(`td-tile-${t}`, `/party/td/tiles/${t}.png`);
