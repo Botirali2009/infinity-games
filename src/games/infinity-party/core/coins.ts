@@ -5,23 +5,48 @@
 const KEY = "ip_coins";
 const listeners = new Set<(n: number) => void>();
 
+export const SHOP_KEY = "ip_shop_v1";
+
+function wallet(): Record<string, unknown> | null {
+  try {
+    const data = JSON.parse(localStorage.getItem(SHOP_KEY) ?? "null");
+    return data?.v === 1 && Number.isSafeInteger(data.coins) && data.coins >= 0 ? data : null;
+  } catch {
+    return null;
+  }
+}
+
 export function getCoins(): number {
   try {
-    return Math.max(0, Number(localStorage.getItem(KEY)) || 0);
+    const n = wallet()?.coins ?? Number(localStorage.getItem(KEY));
+    return typeof n === "number" && Number.isSafeInteger(n) ? Math.max(0, n) : 0;
   } catch {
     return 0;
   }
 }
 
-export function addCoins(n: number) {
-  const v = Math.max(0, getCoins() + Math.round(n));
+function writeCoins(coins: number, purchase?: { v: 1 }) {
   try {
-    localStorage.setItem(KEY, String(v));
+    const state = purchase ?? wallet();
+    if (state) localStorage.setItem(SHOP_KEY, JSON.stringify({ ...state, coins }));
+    else localStorage.setItem(KEY, String(coins));
   } catch {
-    /* */
+    return false;
   }
-  listeners.forEach((f) => f(v));
-  return v;
+  listeners.forEach((listener) => listener(coins));
+  return true;
+}
+
+export function addCoins(n: number) {
+  const before = getCoins();
+  if (!Number.isFinite(n)) return before;
+  const total = Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, before + Math.round(n)));
+  return writeCoins(total) ? total : before;
+}
+
+export function spendCoins(n: number, purchase?: { v: 1 }): boolean {
+  const balance = getCoins();
+  return Number.isSafeInteger(n) && n >= 0 && balance >= n && writeCoins(balance - n, purchase);
 }
 
 export const onCoins = (f: (n: number) => void) => {

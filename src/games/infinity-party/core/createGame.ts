@@ -1,4 +1,6 @@
 import * as Phaser from "phaser";
+import { addCoins } from "./coins";
+import { buy, equip, getShop, resetShop } from "./shop";
 import { music } from "./sfx";
 import { fixContainerInput } from "./inputfix";
 import { BootScene } from "../scenes/BootScene";
@@ -71,7 +73,7 @@ export function mount(parent: HTMLElement, mode?: "local"): () => void {
     banner: false,
   });
   // sinov uchun: ?debug bilan ochilganda konsoldan o'yin holatini ko'rish mumkin
-  if (typeof window !== "undefined" && window.location.search.includes("debug")) (window as unknown as { __party?: Phaser.Game }).__party = game;
+  if (typeof window !== "undefined" && window.location.search.includes("debug")) (window as unknown as { __party?: Phaser.Game }).__party = Object.assign(game, { addCoins, shop: getShop, resetShop, buy, equip });
   // onlayn xona egasi: ekran holatini mehmonlarga uzatadi
   const sync = onlineSession.get()?.role === "host" ? new HostSync(game) : null;
   // To'liq ekranga o'tish/burish paytida joy o'lchami o'zgaradi, lekin Phaser buni har doim sezmaydi:
