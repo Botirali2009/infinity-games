@@ -1,3 +1,4 @@
+import { lobbyPortrait } from "../core/cosmetics";
 import * as Phaser from "phaser";
 import { CHARACTERS, type CharacterId } from "../config/characters";
 import { getMiniGame } from "../config/minigames";
@@ -65,8 +66,7 @@ export class TourStepScene extends Phaser.Scene {
       }
       c.add(rays);
       this.tweens.add({ targets: rays, angle: 360, duration: 14000, repeat: -1 });
-      const hero = this.add.image(-cell.w * 0.18, cell.h * 0.08, `lobby-${id}`);
-      hero.setScale((cell.h * 0.78) / hero.height);
+      const hero = lobbyPortrait(this, -cell.w * 0.18, cell.h * 0.08, id, cell.h * 0.78);
       c.add(hero);
       const name = r.human ? humanTag(r.human) : `${r.def.name}`;
       c.add(this.add.text(-cell.w / 2 + 20, cell.h / 2 - 50, name, { fontFamily: FONT, fontSize: "24px", fontStyle: "900", color: team !== undefined ? TEAM_HEX[team] : r.def.color, stroke: "#0b0620", strokeThickness: 6 }));
@@ -145,7 +145,7 @@ export class TourStepScene extends Phaser.Scene {
   }
 
   /** 0 ochko: yuziga pomidor otiladi */
-  private tomato(cell: { x: number; y: number; w: number; h: number }, hero: Phaser.GameObjects.Image, c: Phaser.GameObjects.Container) {
+  private tomato(cell: { x: number; y: number; w: number; h: number }, hero: Phaser.GameObjects.Container, c: Phaser.GameObjects.Container) {
     const hx = cell.x + hero.x, hy = cell.y + hero.y - hero.displayHeight * 0.22;
     const t = this.add.image(cell.x + cell.w / 2 + 40, cell.y - cell.h / 2, "ui-tomato").setDepth(6);
     t.setScale(60 / t.height);

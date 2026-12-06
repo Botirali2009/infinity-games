@@ -28,3 +28,65 @@ test("shop purchase, insufficient balance, persistence and damaged save", async 
     v: 1, coins: state.balance, owned: ["hat_cap"], equipped: { bolt: { hat: "hat_cap" } },
   });
 });
+
+test("shop UI purchases a hat and match renders equipped hat and tank skin", async ({ page }) => {
+  await page.goto("/games/infinity-party?debug=1", { waitUntil: "domcontentloaded" });
+  const active = (key: string) => page.waitForFunction((scene) => {
+    const game = (window as unknown as { __party?: Phaser.Game }).__party;
+    return game?.scene.isActive(scene);
+  }, key);
+  await active("Title");
+  await page.evaluate(() => {
+    const game = (window as unknown as { __party: { addCoins(n: number): number } }).__party;
+    game.addCoins(500);
+  });
+
+  const canvas = page.locator(".party-host canvas");
+  await canvas.scrollIntoViewIfNeeded();
+  const press = async (x: number, y: number) => {
+    await canvas.scrollIntoViewIfNeeded();
+    const box = (await canvas.boundingBox())!;
+    await page.mouse.click(box.x + box.width * x / 1280, box.y + box.height * y / 720);
+  };
+  await press(830, 58);
+  await active("Shop");
+  await press(216, 605);
+  await press(704, 471);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("ip_shop_v1") ?? "{}").equipped?.bolt?.hat))
+    .toBe("hat_cap");
+
+  await page.keyboard.press("Escape");
+  await active("Title");
+  await page.keyboard.press("Enter");
+  await active("Menu");
+  await page.keyboard.press("Enter");
+  await active("Players");
+  await page.keyboard.press("1");
+  await active("CrazyRun");
+  const hat = await page.evaluate(() => {
+    type Race = { entrants: { human: number; runner: { rig: Phaser.GameObjects.Container } }[] };
+    const game = (window as unknown as { __party: Phaser.Game }).__party;
+    const race = game.scene.getScene("CrazyRun") as unknown as Race;
+    const runner = race.entrants.find((entry) => entry.human === 1)?.runner;
+    return runner?.rig.getByName<Phaser.GameObjects.Image>("equipped-hat")?.texture.key;
+  });
+  expect(hat).toBe("shop-hat_cap");
+
+  await page.evaluate(() => {
+    const game = (window as unknown as { __party: Phaser.Game & { buy(id: string, char: string): boolean } }).__party;
+    if (!game.buy("tank_desert", "bolt")) throw new Error("Tank purchase did not succeed");
+    game.scene.getScene("CrazyRun").scene.start("TankBattle", {
+      game: "tank-battle", humans: ["bolt"], mode: "solo", p1: "bolt", p2: "ray", difficulty: "medium", map: 0,
+    });
+  });
+  await active("TankBattle");
+  const textures = await page.evaluate(() => {
+    const game = (window as unknown as { __party: Phaser.Game }).__party;
+    const race = game.scene.getScene("TankBattle") as unknown as {
+      tanks: { seat: { human: number }; hull: Phaser.GameObjects.Image }[];
+    };
+    return race.tanks.map((tank) => ({ human: tank.seat.human, texture: tank.hull.texture.key }));
+  });
+  expect(textures.find((tank) => tank.human === 1)?.texture).toBe("shop-tank_desert-hull");
+  expect(textures.filter((tank) => !tank.human).every((tank) => tank.texture.startsWith("td-tank-hull_"))).toBe(true);
+});

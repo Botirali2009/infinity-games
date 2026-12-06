@@ -1,3 +1,4 @@
+import type { Equipment } from "../core/shop";
 import type { CharacterId } from "../config/characters";
 import type { MiniGameId } from "../config/minigames";
 import type { Difficulty, TourCfg } from "./net";
@@ -13,6 +14,7 @@ export interface OnlineSession {
   tour: TourCfg | null;
   /** o'yinchilar tartibi: 0 — host (P1), keyin xonadagi joy bo'yicha */
   humans: CharacterId[];
+  cosmetics?: Partial<Record<CharacterId, Equipment>>;
   /** socket id → P raqami (2..4), faqat host uchun */
   slotOf: Record<string, number>;
   /** o'yinchilar ismi, humans bilan bir xil tartibda */

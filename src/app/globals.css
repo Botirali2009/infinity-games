@@ -802,3 +802,7 @@ body.still .ol-hero-img{animation:none}
 .lan-paste{display:flex;gap:8px;width:min(84vw,380px)}
 .lan-paste input{flex:1;min-width:0;font-size:13px}
 @media (max-width:560px){.lan-card{margin:10px 8px;padding:16px}}
+
+@media (orientation:landscape) and (pointer:coarse){
+  body:has(canvas[data-party-shop]) .bnav{display:none}
+}

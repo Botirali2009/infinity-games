@@ -1,6 +1,12 @@
 import type * as Phaser from "phaser";
 import type { CharacterId } from "../config/characters";
-import { equippedFor, shopItem } from "./shop";
+import { cleanEquipment, equippedFor, shopItem } from "./shop";
+import { onlineSession } from "../online/session";
+
+function equipmentFor(char: CharacterId) {
+  const session = onlineSession.get();
+  return session ? cleanEquipment(session.cosmetics?.[char]) : equippedFor(char);
+}
 
 const HEAD: Record<CharacterId, [number, number, number]> = {
   bolt: [0, .88, 1.05],
@@ -18,7 +24,7 @@ export function attachHat(
   y = 0,
   topDown = false,
 ) {
-  const item = shopItem(equippedFor(char).hat);
+  const item = shopItem(equipmentFor(char).hat);
   if (!item || !scene.textures.exists(item.texture) || size < 30) return;
   const [dx, dy, scale] = HEAD[char];
   const width = size * scale * (topDown ? .74 : 1);
@@ -29,8 +35,16 @@ export function attachHat(
   return hat;
 }
 
+export function lobbyPortrait(scene: Phaser.Scene, x: number, y: number, char: CharacterId, size: number) {
+  const art = scene.add.image(0, 0, `lobby-${char}`);
+  art.setScale(size / Math.max(art.width, art.height));
+  const portrait = scene.add.container(x, y, [art]).setSize(art.displayWidth, art.displayHeight);
+  attachHat(scene, portrait, char, size * .56, 0, -size * .18);
+  return portrait;
+}
+
 export function tankSkin(scene: Phaser.Scene, id: CharacterId) {
-  const key = shopItem(equippedFor(id).tank)?.inGame;
+  const key = shopItem(equipmentFor(id).tank)?.inGame;
   return key && scene.textures.exists(key) ? key : undefined;
 }
 
@@ -69,5 +83,5 @@ export function playVictory(
 }
 
 export function equippedVictory(scene: Phaser.Scene, parent: Phaser.GameObjects.Container, char: CharacterId, size?: number) {
-  playVictory(scene, parent, equippedFor(char).victory, size);
+  playVictory(scene, parent, equipmentFor(char).victory, size);
 }

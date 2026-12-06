@@ -1,6 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { CHARACTERS } from "../config/characters";
+import { cleanEquipment, getShop, type Equipment, type ShopState } from "../core/shop";
 import type { CharacterId } from "../config/characters";
 import type { MiniGameId } from "../config/minigames";
 import type { Difficulty } from "../core/match";
@@ -17,6 +19,7 @@ export interface LanPlayer {
   id: string;
   name: string;
   char: CharacterId;
+  equipment?: Equipment;
   host?: boolean;
 }
 
@@ -42,6 +45,7 @@ interface Peer {
   rel?: RTCDataChannel;
   fast?: RTCDataChannel;
   info?: LanPlayer;
+  wardrobe?: ShopState["equipped"];
 }
 
 const HOST_ID = "host";
@@ -73,7 +77,7 @@ export const onLanCtl = (fn: (m: Ctl) => void) => {
 };
 
 type Ctl =
-  | { t: "hello"; name: string; char: CharacterId }
+  | { t: "hello"; name: string; char: CharacterId; wardrobe?: ShopState["equipped"] }
   | { t: "roster"; players: LanPlayer[] }
   | { t: "start"; match: LanMatch }
   | { t: "end" };
@@ -167,6 +171,7 @@ function receive(p: Peer, data: string) {
   const m = w.m;
   if (state.role === "host" && m.t === "hello") {
     p.info = { id: p.id, name: String(m.name).slice(0, 16) || "O'yinchi", char: m.char };
+    p.wardrobe = m.wardrobe;
     roster();
   } else if (state.role === "guest") {
     if (m.t === "roster") set({ players: m.players });
@@ -184,7 +189,7 @@ function wire(p: Peer, ch: RTCDataChannel) {
     if (ch.label !== "rel") return;
     if (state.role === "guest") {
       set({ connected: true, error: null });
-      send(p, { k: "ctl", m: { t: "hello", name: me.name, char: me.char } });
+      send(p, { k: "ctl", m: { t: "hello", name: me.name, char: me.char, wardrobe: getShop().equipped } });
     } else roster();
   };
   ch.onclose = () => drop(p.id);
@@ -207,8 +212,15 @@ function drop(id: string) {
 
 /** Host: o'yinchilar ro'yxati hammaga */
 function roster() {
-  const players: LanPlayer[] = [{ id: HOST_ID, name: me.name, char: me.char, host: true }];
-  for (const p of peers.values()) if (p.info && p.rel?.readyState === "open") players.push(p.info);
+  const players: LanPlayer[] = [{ id: HOST_ID, name: me.name, char: me.char, equipment: getShop().equipped[me.char], host: true }];
+  const available = new Set(CHARACTERS.map((c) => c.id).filter((id) => id !== me.char));
+  for (const peer of peers.values()) {
+    if (!peer.info || peer.rel?.readyState !== "open") continue;
+    const char = available.has(peer.info.char) ? peer.info.char : available.values().next().value;
+    if (!char) break;
+    available.delete(char);
+    players.push({ ...peer.info, char, equipment: cleanEquipment(peer.wardrobe?.[char]) });
+  }
   set({ players });
   for (const p of peers.values()) send(p, { k: "ctl", m: { t: "roster", players } });
 }
@@ -231,7 +243,7 @@ export const lan = {
   host(name: string, char: CharacterId) {
     lan.leave();
     me = { name, char };
-    set({ role: "host", myId: HOST_ID, players: [{ id: HOST_ID, name, char, host: true }], connected: true, match: null, error: null });
+    set({ role: "host", myId: HOST_ID, players: [{ id: HOST_ID, name, char, equipment: getShop().equipped[char], host: true }], connected: true, match: null, error: null });
     setLanTransport(transport);
   },
 

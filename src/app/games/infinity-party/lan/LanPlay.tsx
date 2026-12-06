@@ -387,6 +387,7 @@ function LanGame({ match }: { match: LanMatch }) {
       difficulty: match.difficulty,
       tour: null,
       humans: players.map((p) => p.char),
+      cosmetics: Object.fromEntries(players.map((p) => [p.char, p.equipment])),
       names: players.map((p) => p.name),
       slotOf,
       me: mine,

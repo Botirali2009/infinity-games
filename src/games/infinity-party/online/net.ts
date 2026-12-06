@@ -7,6 +7,7 @@
  */
 import { useSyncExternalStore } from "react";
 import type { Socket } from "socket.io-client";
+import { getShop, type Equipment } from "../core/shop";
 import type { CharacterId } from "../config/characters";
 import type { MiniGameId } from "../config/minigames";
 
@@ -28,6 +29,7 @@ export interface LobbyPlayer {
   uid: string;
   name: string;
   character: CharacterId;
+  equipment?: Equipment;
   ready: boolean;
   slot: number;
 }
@@ -349,12 +351,12 @@ export const net = {
     if (tellSender) fire("invite:decline", { from: inv.from.uid });
   },
   async create(opts: { game: MiniGameId; difficulty: Difficulty; character: CharacterId }) {
-    const r = await call("room:create", opts);
+    const r = await call("room:create", { ...opts, wardrobe: getShop().equipped });
     if (r.ok) set({ room: r.state as LobbyState, you: String(r.you), match: null });
     return r;
   },
   async join(code: string, character?: CharacterId) {
-    const r = await call("room:join", { code, character });
+    const r = await call("room:join", { code, character, wardrobe: getShop().equipped });
     if (r.ok) set({ room: r.state as LobbyState, you: String(r.you), match: null, invites: state.invites.filter((x) => x.code !== code) });
     return r;
   },
@@ -362,7 +364,7 @@ export const net = {
     fire("room:leave");
     set({ room: null, match: null });
   },
-  character: (character: CharacterId) => fire("player:character", { character }),
+  character: (character: CharacterId) => fire("player:character", { character, wardrobe: getShop().equipped }),
   ready: (ready: boolean) => fire("player:ready", { ready }),
   game: (game: MiniGameId, difficulty?: Difficulty) => fire("host:game", { game, difficulty }),
   tour: (tour: TourCfg | null) => fire("host:game", { tour }),

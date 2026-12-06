@@ -51,6 +51,14 @@ export class ShopScene extends Phaser.Scene {
   }
 
   create() {
+    const canvas = this.game.canvas;
+    canvas.dataset.partyShop = "";
+    if (window.matchMedia("(orientation: landscape) and (pointer: coarse)").matches && !document.fullscreenElement) {
+      canvas.scrollIntoView({ block: "end" });
+    }
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      delete canvas.dataset.partyShop;
+    });
     this.cameras.main.setBackgroundColor(0x13102a);
     this.add.rectangle(216, 408, 358, 535, 0x201940).setStrokeStyle(2, 0x524380);
     this.add.ellipse(216, 482, 294, 78, 0x423471).setStrokeStyle(2, 0x6d58a3);

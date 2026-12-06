@@ -1,5 +1,5 @@
 import type { CharacterId } from "../config/characters";
-import { spendCoins, SHOP_KEY } from "./coins";
+import { getCoins, spendCoins, SHOP_KEY } from "./coins";
 
 export type Slot = "hat" | "tank" | "victory";
 export type Rarity = "common" | "rare" | "epic" | "legendary";
@@ -99,8 +99,7 @@ export function getShop(): ShopState {
 
 function save(state: ShopState) {
   try {
-    const previous = JSON.parse(localStorage.getItem(SHOP_KEY) ?? "null");
-    localStorage.setItem(SHOP_KEY, JSON.stringify({ ...state, coins: previous?.coins }));
+    localStorage.setItem(SHOP_KEY, JSON.stringify({ ...state, coins: getCoins() }));
     notify();
     return true;
   } catch {

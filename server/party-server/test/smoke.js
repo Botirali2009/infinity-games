@@ -36,15 +36,18 @@ const fl = await emit(a, "friends:get", {});
 if (fl.friends[0]?.uid !== sb.uid || fl.friends[0].status !== "online") fail("do'st ro'yxati");
 
 // xona: 6 belgili kod
-const created = await emit(a, "room:create", { game: "sumo-push", character: "bolt" });
+const created = await emit(a, "room:create", { game: "sumo-push", character: "bolt", wardrobe: { bolt: { hat: "hat_cap", tank: "unknown", victory: "tank_lava" } } });
 if (!created.ok || created.state.code.length !== 6) fail("xona kodi");
+const equipment = created.state.players[0].equipment;
+if (equipment?.hat !== "hat_cap" || equipment?.tank || equipment?.victory) fail("xarid qilingan bezak");
 
 // taklif: A -> B, B kod bilan kiradi
 const inv = once(b, "invite");
 if (!(await emit(a, "invite:send", { uid: sb.uid })).ok) fail("invite:send");
 const got = await inv;
-const joined = await emit(b, "room:join", { code: got.code, character: "bolt" });
+const joined = await emit(b, "room:join", { code: got.code, character: "bolt", wardrobe: { ray: { tank: "tank_arctic" } } });
 if (!joined.ok) fail("taklif bo'yicha kirish");
+if (joined.state.players.find((p) => p.id === joined.you).equipment?.tank !== "tank_arctic") fail("mehmon tank bezagi");
 if (joined.state.players.find((p) => p.id === joined.you).character === "bolt") fail("personaj takrorlandi");
 // do'st bo'lmagan C ga taklif yuborib bo'lmaydi
 if ((await emit(a, "invite:send", { uid: sc.uid })).ok) fail("begonaga taklif ketdi");

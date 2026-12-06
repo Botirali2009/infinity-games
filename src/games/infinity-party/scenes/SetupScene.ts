@@ -1,3 +1,4 @@
+import { attachHat } from "../core/cosmetics";
 import * as Phaser from "phaser";
 import { music } from "../core/sfx";
 import { FLAG_CELL, TANK_MODES, TANK_ZONES, type TankMode } from "../minigames/tank-battle/maps";
@@ -32,7 +33,7 @@ export class SetupScene extends Phaser.Scene {
   private gameId!: MiniGameId;
   private count = 1;
   private picks: number[] = [0, 1, 2, 3];
-  private slots: { c: Phaser.GameObjects.Container; body: Phaser.GameObjects.Image; name: Phaser.GameObjects.Text }[] = [];
+  private slots: { c: Phaser.GameObjects.Container; body: Phaser.GameObjects.Image; hat?: Phaser.GameObjects.Image; name: Phaser.GameObjects.Text }[] = [];
   private countBtns: { bg: Phaser.GameObjects.Arc; t: Phaser.GameObjects.Text }[] = [];
   private botNote!: Phaser.GameObjects.Text;
   private difficulty: Difficulty = "medium";
@@ -335,6 +336,8 @@ export class SetupScene extends Phaser.Scene {
       const m = RIG_METRICS[def.id].body;
       const bot = !active && this.withBots();
       s.body.setTexture(`${def.id}-body`).setOrigin(m.cx / m.w, m.cy / m.h).setScale(56 / m.r).setAlpha(active ? 1 : bot ? 0.25 : 0.06);
+      s.hat?.destroy();
+      s.hat = active ? attachHat(this, s.c, def.id, 112, s.body.x, s.body.y) : undefined;
       s.name.setText(active ? def.name : bot ? "BOT" : "BO'SH").setColor(active ? def.color : "#8f88c0");
       s.c.setScale(active ? 1 : 0.94);
     });

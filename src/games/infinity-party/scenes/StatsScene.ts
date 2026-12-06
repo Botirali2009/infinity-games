@@ -1,3 +1,4 @@
+import { lobbyPortrait } from "../core/cosmetics";
 import * as Phaser from "phaser";
 import { music } from "../core/sfx";
 import { CHARACTERS, getCharacter, type CharacterId } from "../config/characters";
@@ -157,8 +158,7 @@ export class StatsScene extends Phaser.Scene {
 
     // chap: personaj, ism, daraja
     this.panel(330, 410, 560, 520, me.tint);
-    const img = this.add2(this.add.image(330, 300, `lobby-${me.id}`));
-    img.setScale(Math.min(230 / img.width, 230 / img.height));
+    const img = this.add2(lobbyPortrait(this, 330, 300, me.id, 230));
     this.tweens.add({ targets: img, y: 290, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     const arrow = (x: number, dir: number) => {
       const b = this.add2(this.add.circle(x, 300, 26, 0x1a1033).setStrokeStyle(3, 0x9b5cff).setInteractive({ useHandCursor: true }));
@@ -353,8 +353,7 @@ export class StatsScene extends Phaser.Scene {
       this.tweens.add({ targets: fill, width: Math.max(2, (w * r.pts) / max), duration: 700, delay: 120 + i * 90, ease: "Cubic.out" });
       this.add2(this.add.text(640 - w / 2 + 34, y, `${i + 1}`, txt(40, i === 0 ? "#ffc93c" : "#ffffff")).setOrigin(0.5).setStroke("#1a1033", 6));
       this.add2(this.add.circle(640 - w / 2 + 110, y, 34, 0x0b0620).setStrokeStyle(4, r.c.tint));
-      const img = this.add2(this.add.image(640 - w / 2 + 110, y, `lobby-${r.c.id}`));
-      img.setScale(Math.min(60 / img.width, 60 / img.height));
+      this.add2(lobbyPortrait(this, 640 - w / 2 + 110, y, r.c.id, 60));
       this.add2(this.add.text(640 - w / 2 + 160, y - 12, r.c.name, txt(28, "#ffffff")).setOrigin(0, 0.5).setStroke("#1a1033", 6));
       this.add2(this.add.text(640 - w / 2 + 160, y + 20, `${r.wins} g'alaba · ${r.games} o'yin`, txt(14, "#d8d4ff", "800")).setOrigin(0, 0.5));
       if (r.c.id === me) this.add2(this.add.text(640 - w / 2 + 160 + 150, y - 12, "SEN", txt(14, "#1a1033")).setOrigin(0, 0.5).setBackgroundColor("#ffc93c").setPadding(6, 2, 6, 2));
@@ -372,8 +371,7 @@ export class StatsScene extends Phaser.Scene {
       const x = 190 + i * 300;
       const leader = st.wins === maxW && st.wins > 0;
       this.panel(x, 420, 276, 500, leader ? 0xffc93c : c.tint);
-      const img = this.add2(this.add.image(x, 268, `lobby-${c.id}`));
-      img.setScale(Math.min(170 / img.width, 170 / img.height));
+      this.add2(lobbyPortrait(this, x, 268, c.id, 170));
       if (leader) {
         const cr = this.add2(this.add.graphics({ x, y: 176 }));
         cr.fillStyle(0xffc93c).fillTriangle(-26, 10, -26, -10, -10, 2).fillTriangle(26, 10, 26, -10, 10, 2).fillTriangle(-14, 10, 14, 10, 0, -16).fillRect(-26, 6, 52, 10);

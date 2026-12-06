@@ -56,6 +56,7 @@ export default function OnlinePlay() {
       difficulty: match.difficulty,
       tour: match.tour,
       humans: ordered.map((p) => p.character),
+      cosmetics: Object.fromEntries(ordered.map((p) => [p.character, p.equipment])),
       names: ordered.map((p) => p.name),
       slotOf,
       me: room.players.find((p) => p.id === you)?.character ?? ordered[0].character,

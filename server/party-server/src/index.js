@@ -150,7 +150,7 @@ const online = new Map();
 /* ---------------- xonalar ---------------- */
 
 /**
- * @typedef {{ id: string, uid: string, name: string, character: string, ready: boolean, slot: number }} Player
+ * @typedef {{ id: string, uid: string, name: string, character: string, equipment: Record<string, string>, ready: boolean, slot: number }} Player
  * @typedef {{ size: 3|5|7, mode: "random"|"manual", games: string[] }} TourCfg
  * @typedef {{ code: string, hostId: string, game: string, difficulty: string, tour: TourCfg|null, phase: "lobby"|"playing", players: Map<string, Player>, createdAt: number }} Room
  */
@@ -273,7 +273,19 @@ function removePlayer(code, id, uid, reason = "left") {
   broadcast(room);
 }
 
-function joinRoom(socket, room, character) {
+const EQUIPMENT = {
+  hat: new Set(["hat_cap", "hat_beanie", "hat_cowboy", "hat_headphones", "hat_viking", "hat_wizard", "hat_astronaut", "hat_crown"]),
+  tank: new Set(["tank_desert", "tank_forest", "tank_arctic", "tank_lava", "tank_neon", "tank_gold"]),
+  victory: new Set(["win_confetti", "win_fireworks", "win_stars", "win_lightning"]),
+};
+function equipmentFor(wardrobe, char) {
+  const offered = wardrobe?.[char];
+  return Object.fromEntries(Object.entries(EQUIPMENT).flatMap(([slot, allowed]) => (
+    allowed.has(offered?.[slot]) ? [[slot, offered[slot]]] : []
+  )));
+}
+
+function joinRoom(socket, room, character, wardrobe) {
   leave(socket);
   // shu foydalanuvchi boshqa tabda shu xonada bo'lsa, eskisini chiqaramiz
   for (const p of [...room.players.values()]) {
@@ -284,7 +296,8 @@ function joinRoom(socket, room, character) {
     }
   }
   const slot = freeSlot(room);
-  room.players.set(socket.id, { id: socket.id, uid: socket.data.uid, name: users[socket.data.uid]?.name ?? "O'yinchi", character: freeCharacter(room, character), ready: false, slot });
+  const chosen = freeCharacter(room, character);
+  room.players.set(socket.id, { id: socket.id, uid: socket.data.uid, name: users[socket.data.uid]?.name ?? "O'yinchi", character: chosen, equipment: equipmentFor(wardrobe, chosen), ready: false, slot });
   socket.join(room.code);
   socket.data.room = room.code;
 }
@@ -555,7 +568,7 @@ io.on("connection", (socket) => {
       createdAt: Date.now(),
     };
     rooms.set(code, room);
-    joinRoom(socket, room, p?.character);
+    joinRoom(socket, room, p?.character, p?.wardrobe);
     room.hostId = socket.id;
     ack(cb, { ok: true, you: socket.id, state: publicState(room) });
     broadcast(room);
@@ -569,7 +582,7 @@ io.on("connection", (socket) => {
     const already = [...room.players.values()].some((x) => x.uid === uid);
     if (room.phase !== "lobby") return ack(cb, { ok: false, error: "STARTED" });
     if (room.players.size >= MAX_PLAYERS && !already) return ack(cb, { ok: false, error: "FULL" });
-    joinRoom(socket, room, p?.character);
+    joinRoom(socket, room, p?.character, p?.wardrobe);
     ack(cb, { ok: true, you: socket.id, state: publicState(room) });
     broadcast(room);
   });
@@ -591,6 +604,7 @@ io.on("connection", (socket) => {
     if ([...room.players.values()].some((x) => x.id !== socket.id && x.character === c)) return;
     const pl = room.players.get(socket.id);
     pl.character = c;
+    pl.equipment = equipmentFor(p?.wardrobe, c);
     pl.ready = false;
     broadcast(room);
   });
