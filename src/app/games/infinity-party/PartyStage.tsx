@@ -55,7 +55,7 @@ export default function PartyStage() {
       .then(({ mount }) => {
         if (cancelled || !host.current) return;
         const mode = new URLSearchParams(window.location.search).get("mode");
-        destroy = mount(host.current, mode === "quick" || mode === "local" ? mode : undefined);
+        destroy = mount(host.current, mode === "local" ? mode : undefined);
         setPhase("ready");
       })
       .catch(() => !cancelled && setPhase("error"));

@@ -55,7 +55,7 @@ export const GAME_HEIGHT = 720;
  * O'yinni berilgan DOM elementga o'rnatadi va tozalash funksiyasini qaytaradi.
  * Faqat brauzerda chaqiriladi (sahifa uni dynamic import orqali yuklaydi).
  */
-export function mount(parent: HTMLElement, mode?: "quick" | "local"): () => void {
+export function mount(parent: HTMLElement, mode?: "local"): () => void {
   fixContainerInput();
   const game = new Phaser.Game({
     type: Phaser.AUTO,
