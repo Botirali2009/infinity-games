@@ -1,3 +1,4 @@
+import { attachHat } from "../core/cosmetics";
 import * as Phaser from "phaser";
 import type { MatchConfig } from "../core/match";
 import { ICON_SHOP } from "./ShopScene";
@@ -86,6 +87,7 @@ export class TitleScene extends Phaser.Scene {
     const xb = new StripeBar(this, 0, 0, 120, 10, 0x9b5cff).setValue(lv.next ? (lv.xp - lv.from) / (lv.next - lv.from) : 1, true);
     xb.setPosition(72 + lvT.width + 74, 46);
     pc.add([pbg, av, avi, nm, lvT, xb]);
+    attachHat(this, pc, me.id, 40, 34, 33);
     pbg.on("pointerover", () => pc.setScale(1.03)).on("pointerout", () => pc.setScale(1)).on("pointerup", profile);
     sbg.on("pointerover", () => st.setScale(1.08)).on("pointerout", () => st.setScale(1)).on("pointerup", stats);
 

@@ -1,3 +1,4 @@
+import { attachHat } from "./cosmetics";
 import * as Phaser from "phaser";
 import { music, sfx } from "./sfx";
 import { addCoins, coinsFor } from "./coins";
@@ -523,7 +524,10 @@ export function showResults(scene: Phaser.Scene, rows: ResultRow[], cfg: Pick<Ma
 /** Personaj boshi (dumaloq tana rasmi) */
 export function headIcon(scene: Phaser.Scene, x: number, y: number, id: CharacterId, r: number) {
   const m = RIG_METRICS[id].body;
-  return scene.add.image(x, y, `${id}-body`).setOrigin(m.cx / m.w, m.cy / m.h).setScale(r / m.r);
+  const face = scene.add.image(0, 0, `${id}-body`).setOrigin(m.cx / m.w, m.cy / m.h).setScale(r / m.r);
+  const head = scene.add.container(x, y, [face]);
+  attachHat(scene, head, id, r * 2);
+  return head;
 }
 
 /** G'olib kartasi: rangli ramka, boshi va oltin "WINNER" lentasi */

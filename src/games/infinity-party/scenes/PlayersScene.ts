@@ -1,3 +1,4 @@
+import { attachHat } from "../core/cosmetics";
 import * as Phaser from "phaser";
 import type { CharacterId } from "../config/characters";
 import { getMiniGame, type MiniGameId } from "../config/minigames";
@@ -82,6 +83,8 @@ export class PlayersScene extends Phaser.Scene {
       const img = this.add.image(px, 50, `${id}-body`).setOrigin(m.cx / m.w, m.cy / m.h).setScale((n > 2 ? 24 : 30) / m.r);
       if (!ok) img.setTint(0x55506e).setAlpha(0.6);
       c.add(img);
+      const hat = attachHat(this, c, id, n > 2 ? 48 : 60, px, 50);
+      if (!ok) hat?.setAlpha(.6);
     }
     if (!ok) c.add(lockIcon(this, 0, 104).setScale(1.6));
     c.setAngle(n % 2 ? -2 : 2);

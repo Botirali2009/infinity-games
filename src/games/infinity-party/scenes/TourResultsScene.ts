@@ -1,3 +1,4 @@
+import { attachHat } from "../core/cosmetics";
 import * as Phaser from "phaser";
 import { music, sfx } from "../core/sfx";
 import { humanTag } from "../core/names";
@@ -50,9 +51,11 @@ export class TourResultsScene extends Phaser.Scene {
       const x = heroes.length > 1 ? 300 + k * 240 : 420;
       const hero = this.add.image(x, 640, `lobby-${id}`).setOrigin(0.5, 1);
       hero.setScale(420 / hero.height);
-      hero.y = 900;
-      this.tweens.add({ targets: hero, y: 660, duration: 600, ease: "Back.out", delay: 200 + k * 120 });
-      this.tweens.add({ targets: hero, scaleY: hero.scaleY * 1.03, duration: 500, yoyo: true, repeat: -1, delay: 900 });
+      hero.setPosition(0, 0);
+      const pose = this.add.container(x, 900, [hero]);
+      attachHat(this, pose, id, 172, 0, -313);
+      this.tweens.add({ targets: pose, y: 660, duration: 600, ease: "Back.out", delay: 200 + k * 120 });
+      this.tweens.add({ targets: pose, scaleY: 1.03, duration: 500, yoyo: true, repeat: -1, delay: 900 });
     });
     // kubok qornining oldida, qo'llari orasida (2x2 da ikkalasining o'rtasida)
     const trophy = this.add.image(420, 560, `ui-cup-${cup}`).setDepth(5);

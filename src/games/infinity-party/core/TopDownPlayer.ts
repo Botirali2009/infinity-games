@@ -1,3 +1,4 @@
+import { attachHat } from "./cosmetics";
 import * as Phaser from "phaser";
 import { sfx } from "./sfx";
 import { registerActor } from "./handicap";
@@ -64,6 +65,7 @@ export class TopDownPlayer {
     this.torso = scene.add.image(0, 0, `${k}-body`).setOrigin(m.cx / m.w, m.cy / m.h).setScale(this.bodyScale);
     this.rig = scene.add.container(x, y, [this.shoeL, this.shoeR, this.torso, this.gloveL, this.gloveR]).setDepth(20);
     this.rig.setData("size", size);
+    attachHat(scene, this.rig, def.id, size, 0, 0, true);
 
     this.label = scene.add
       .text(x, y, tag, { fontFamily: FONT, fontSize: "14px", fontStyle: "900", color: "#ffffff", stroke: def.color, strokeThickness: 5 })
