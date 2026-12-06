@@ -33,3 +33,41 @@ export function tankSkin(scene: Phaser.Scene, id: CharacterId) {
   const key = shopItem(equippedFor(id).tank)?.inGame;
   return key && scene.textures.exists(key) ? key : undefined;
 }
+
+export function playVictory(
+  scene: Phaser.Scene,
+  parent: Phaser.GameObjects.Container,
+  itemId: string | undefined,
+  size = 75,
+) {
+  const item = shopItem(itemId);
+  if (item?.slot !== "victory" || !scene.textures.exists(item.texture)) return;
+  const count = item.id === "win_lightning" ? 5 : 12;
+  for (let i = 0; i < count; i++) {
+    const angle = i / count * Math.PI * 2;
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+    const falling = item.id === "win_confetti";
+    const lightning = item.id === "win_lightning";
+    const stars = item.id === "win_stars";
+    const initial = lightning ? 42 : 23;
+    const particle = scene.add.image(falling ? dx * size : dx * 18, falling ? -size : dy * 18, item.texture)
+      .setDisplaySize(initial, initial).setAlpha(0);
+    parent.add(particle);
+    scene.tweens.add({
+      targets: particle,
+      x: dx * size * (lightning ? .9 : 1.4),
+      y: falling ? size * 1.25 : dy * size,
+      alpha: { from: 1, to: 0 },
+      angle: stars ? 220 : lightning ? dx * 18 : dx * 65,
+      duration: lightning ? 300 : falling ? 1120 : 820,
+      delay: lightning ? i * 88 : i * 35,
+      ease: falling ? "Sine.easeIn" : "Cubic.easeOut",
+      onComplete: () => particle.destroy(),
+    });
+  }
+}
+
+export function equippedVictory(scene: Phaser.Scene, parent: Phaser.GameObjects.Container, char: CharacterId, size?: number) {
+  playVictory(scene, parent, equippedFor(char).victory, size);
+}

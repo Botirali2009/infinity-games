@@ -1,4 +1,4 @@
-import { attachHat } from "./cosmetics";
+import { attachHat, equippedVictory } from "./cosmetics";
 import * as Phaser from "phaser";
 import { music, sfx } from "./sfx";
 import { addCoins, coinsFor } from "./coins";
@@ -484,8 +484,11 @@ export function showResults(scene: Phaser.Scene, rows: ResultRow[], cfg: Pick<Ma
   // chapda: g'olib(lar) — o'z rangidagi ramkada boshi va WINNER lentasi (jamoada ikkalasi: tepada va pastda)
   const winners = rows.filter((r, i) => rowPlace(r, i) === 1);
   const draw = winners.length === rows.length && rows.length > 1;
-  const spots = winners.length === 1 ? [360] : [190, 530];
-  winners.slice(0, 2).forEach((r, k) => ov.add(winnerCard(scene, 170, spots[k], r, draw)));
+  const spacing = winners.length > 2 ? 145 : 340;
+  winners.forEach((row, index) => {
+    const y = 360 + (index - (winners.length - 1) / 2) * spacing;
+    ov.add(winnerCard(scene, 170, y, row, draw, winners.length > 2 ? .59 : 1));
+  });
 
   // o'rtada: tanga, qayta o'ynash, menyu (ikonkali dumaloq tugmalar)
   let coins = 0;
@@ -531,7 +534,7 @@ export function headIcon(scene: Phaser.Scene, x: number, y: number, id: Characte
 }
 
 /** G'olib kartasi: rangli ramka, boshi va oltin "WINNER" lentasi */
-function winnerCard(scene: Phaser.Scene, x: number, y: number, r: ResultRow, draw: boolean) {
+function winnerCard(scene: Phaser.Scene, x: number, y: number, r: ResultRow, draw: boolean, scale: number) {
   const c = scene.add.container(x, y);
   const dark = Phaser.Display.Color.ValueToColor(r.def.tint).darken(35).color;
   c.add(scene.add.rectangle(6, 10, 220, 220, 0x000000, 0.35));
@@ -546,6 +549,7 @@ function winnerCard(scene: Phaser.Scene, x: number, y: number, r: ResultRow, dra
   c.add(rays);
   scene.tweens.add({ targets: rays, angle: 360, duration: 12000, repeat: -1 });
   c.add(headIcon(scene, 0, -6, r.def.id, 70));
+  if (r.human) equippedVictory(scene, c, r.def.id);
   // lenta
   const rib = scene.add.graphics();
   rib.fillStyle(0xb8860b).fillTriangle(-128, 72, -112, 92, -112, 72).fillTriangle(128, 72, 112, 92, 112, 72);
@@ -554,7 +558,7 @@ function winnerCard(scene: Phaser.Scene, x: number, y: number, r: ResultRow, dra
   c.add(rib);
   c.add(scene.add.text(0, 72, draw ? "DURANG" : "WINNER", { fontFamily: FONT, fontSize: "30px", fontStyle: "900", color: "#1a1033" }).setOrigin(0.5));
   c.setScale(0.3).setAlpha(0);
-  scene.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 420, ease: "Back.out", delay: 150 });
+  scene.tweens.add({ targets: c, scale, alpha: 1, duration: 420, ease: "Back.out", delay: 150 });
   return c;
 }
 

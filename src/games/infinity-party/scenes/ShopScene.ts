@@ -1,3 +1,4 @@
+import { playVictory } from "../core/cosmetics";
 import * as Phaser from "phaser";
 import { CHARACTERS } from "../config/characters";
 import type { MatchConfig } from "../core/match";
@@ -172,7 +173,9 @@ export class ShopScene extends Phaser.Scene {
     if (entry.slot === "tank") this.preview.add(this.art(entry, 0, -38, 238));
     else {
       const body = this.add.image(0, 0, `${this.character.id}-body`).setDisplaySize(204, 204);
-      this.preview.add([body, this.art(entry, 0, entry.slot === "hat" ? -120 : -18, entry.slot === "hat" ? 184 : 222)]);
+      this.preview.add(body);
+      if (entry.slot === "hat") this.preview.add(this.art(entry, 0, -120, 184));
+      else playVictory(this, this.preview, entry.id, 109);
       this.tweens.add({ targets: this.preview, y: 368, duration: 1050, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     }
     for (const step of [-1, 1]) {

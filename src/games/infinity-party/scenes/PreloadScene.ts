@@ -103,7 +103,7 @@ export class PreloadScene extends Phaser.Scene {
     for (const [k, url] of NEW_BG) this.load.image(k, url);
     for (const c of CHARACTERS) this.load.image(`lobby-${c.id}`, `/party/lobby/${c.id}.png`);
     for (const item of SHOP_ITEMS) {
-      if (item.slot !== "victory") this.load.image(item.texture, `/party/shop/${item.id}.png`);
+      this.load.image(item.texture, `/party/shop/${item.id}.png`);
       if (item.inGame) this.load.image(item.inGame, `/party/shop/${item.id}_hull.png`);
     }
     for (const g of MINI_GAMES) this.load.image(`thumb-${g.id}`, `/party/thumbs/${g.id}.jpg`);

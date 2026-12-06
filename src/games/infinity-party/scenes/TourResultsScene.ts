@@ -1,4 +1,4 @@
-import { attachHat } from "../core/cosmetics";
+import { attachHat, equippedVictory } from "../core/cosmetics";
 import * as Phaser from "phaser";
 import { music, sfx } from "../core/sfx";
 import { humanTag } from "../core/names";
@@ -46,16 +46,27 @@ export class TourResultsScene extends Phaser.Scene {
 
     // g'olib(lar) kubok bilan
     const draw = teams ? teams[0].pts === teams[1].pts && teams[0].wins === teams[1].wins : false;
-    const heroes = teams ? teams[0].members.map((m) => m.id) : [champ.def.id];
+    const champions = table.filter((entry) => entry.pts === champ.pts && entry.wins === champ.wins);
+    const heroes = teams
+      ? (draw ? teams : teams.slice(0, 1)).flatMap((team) => team.members.map((member) => member.id))
+      : champions.map((member) => member.def.id);
     heroes.forEach((id, k) => {
-      const x = heroes.length > 1 ? 300 + k * 240 : 420;
+      const spacing = heroes.length > 2 ? 162 : 240;
+      const x = 420 + (k - (heroes.length - 1) / 2) * spacing;
       const hero = this.add.image(x, 640, `lobby-${id}`).setOrigin(0.5, 1);
       hero.setScale(420 / hero.height);
       hero.setPosition(0, 0);
       const pose = this.add.container(x, 900, [hero]);
       attachHat(this, pose, id, 172, 0, -313);
+      if (heroes.length > 2) pose.setScale(.72);
+      this.time.delayedCall(900, () => {
+        if (!this.cfg.humans.includes(id)) return;
+        const effect = this.add.container(0, -275);
+        pose.add(effect);
+        equippedVictory(this, effect, id, 102);
+      });
       this.tweens.add({ targets: pose, y: 660, duration: 600, ease: "Back.out", delay: 200 + k * 120 });
-      this.tweens.add({ targets: pose, scaleY: 1.03, duration: 500, yoyo: true, repeat: -1, delay: 900 });
+      this.tweens.add({ targets: pose, scaleY: pose.scaleY * 1.03, duration: 500, yoyo: true, repeat: -1, delay: 900 });
     });
     // kubok qornining oldida, qo'llari orasida (2x2 da ikkalasining o'rtasida)
     const trophy = this.add.image(420, 560, `ui-cup-${cup}`).setDepth(5);
