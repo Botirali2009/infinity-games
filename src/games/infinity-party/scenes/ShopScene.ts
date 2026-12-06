@@ -2,7 +2,7 @@ import { playVictory } from "../core/cosmetics";
 import * as Phaser from "phaser";
 import { CHARACTERS } from "../config/characters";
 import type { MatchConfig } from "../core/match";
-import { getCoins } from "../core/coins";
+import { addCoins, getCoins } from "../core/coins";
 import { buy, dailyOffers, equip, equippedFor, owns, SHOP_DAY_MS, SHOP_ITEMS, shopDay, shopPrice, unequip, type ShopItem, type Slot } from "../core/shop";
 import { sfx } from "../core/sfx";
 import { FONT } from "../ui/button";
@@ -12,6 +12,21 @@ import { backButton } from "./PlayersScene";
 
 const RAIL = { left: 112, right: 1168, y: 563, step: 188 };
 const GOLD = 0xffca48;
+const PREVIEW_COINS = 100_000;
+
+function previewWallet() {
+  if (process.env.NEXT_PUBLIC_PARTY_PREVIEW_VIP !== "1" || !/--\d+--preview\.chatgpt\.site$/.test(location.hostname)) return false;
+  try {
+    const key = "ip_shop_preview_vip_v1";
+    if (!localStorage.getItem(key) && addCoins(Math.max(0, PREVIEW_COINS - getCoins())) >= PREVIEW_COINS) {
+      localStorage.setItem(key, "1");
+    }
+  } catch {
+    // Storage errors must not block opening the shop.
+  }
+  return true;
+}
+
 const FRAME = { common: 0x9899ac, rare: 0x60baff, epic: 0xbc83ff, legendary: GOLD };
 const TABS: [Slot, Draw][] = [
   ["hat", (g, c) => { g.fillStyle(c).fillRoundedRect(-11, -13, 22, 21, 8).fillRoundedRect(-17, 4, 34, 7, 3); }],
@@ -80,7 +95,9 @@ export class ShopScene extends Phaser.Scene {
     this.add.ellipse(456, 366, 399, 73, 0x2f6470).setStrokeStyle(3, 0x71c1b9, .65);
     this.add.ellipse(456, 362, 313, 48).setStrokeStyle(2, 0xafe6d4, .34);
     this.add.text(110, 54, "DO‘KON", { fontFamily: FONT, fontSize: "34px", fontStyle: "900", color: "#f0ffff" }).setOrigin(0, .5);
+    const vip = previewWallet();
     this.pill = coinPill(this, 1144, 54);
+    if (vip) this.add.text(1220, 86, "VIP", { fontFamily: FONT, fontSize: "15px", fontStyle: "900", color: "#ffe19b" }).setOrigin(1, .5);
     this.grid = this.add.container().setDepth(2);
     this.rail = this.add.container();
     const bounds = this.make.graphics({ x: 0, y: 0 }, false);

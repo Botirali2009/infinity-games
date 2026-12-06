@@ -222,7 +222,8 @@ export class TankBattleScene extends MatchScene {
     const ring = this.mode === "ctf" ? this.add.circle(at.x, at.y, 34, TEAM_TINT[team], 0.28).setStrokeStyle(3, TEAM_TINT[team], 0.95).setDepth(19) : null;
     const skin = seat.human ? tankSkin(this, seat.def.id) : undefined;
     const hull = this.add.image(at.x, at.y, skin ?? `td-tank-hull_${color}`).setDepth(20);
-    const integratedTurret = skin === "shop-tank_arctic-hull";
+    // Shop skins include a barrel in the top-down sprite.
+    const integratedTurret = !!skin;
     hull.setScale((integratedTurret ? 72 : 58) / hull.height);
     if (integratedTurret) hull.setOrigin(0.5, 0.57);
     const turret = this.add.image(at.x, at.y, `td-tank-tur_${color}`).setDepth(21).setOrigin(0.5, 0.62);
