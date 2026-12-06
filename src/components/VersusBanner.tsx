@@ -18,8 +18,9 @@ export default function VersusBanner({ compact = false }: { compact?: boolean })
           <div className="eyebrow" style={{ color: "#e1d9ff" }}>Player 2</div>
           <div className="big">kishilik</div>
           <div className="row">
-            <button className="btn lt" onClick={() => openModal({ type: "room" })}><Icon name="wifi" /> Xona yaratish</button>
-            <button className="btn" onClick={() => openModal({ type: "join" })}>Qo&apos;shilish</button>
+            <Link className="btn lt" href="/games/infinity-party?mode=local"><Icon name="users" /> Bitta qurilmada</Link>
+            <Link className="btn" href="/games/infinity-party/lan"><Icon name="wifi" /> LAN</Link>
+            <Link className="btn" href="/games/infinity-party/online"><Icon name="globe" /> Online</Link>
           </div>
         </div>
         <div className="cut" />

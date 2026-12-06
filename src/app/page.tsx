@@ -56,6 +56,14 @@ export default function Home() {
   return (
     <>
       <h1 className="sr-only">INFINITY GAMES: brauzerda o&apos;yinlar</h1>
+      <section className="party-entry" aria-labelledby="party-entry-title">
+        <h2 id="party-entry-title"><Link href="/games/infinity-party">Infinity Party</Link></h2>
+        <div className="party-entry-actions">
+          <Link className="btn party-quick" href="/games/infinity-party?mode=quick"><Icon name="bolt" /> Tez o&apos;yin</Link>
+          <Link className="btn" href="/games/infinity-party?mode=local"><Icon name="users" /> Bitta qurilmada</Link>
+          <Link className="btn" href="/games/infinity-party/online"><Icon name="globe" /> Do&apos;st bilan online</Link>
+        </div>
+      </section>
       <div className="mosaic">
         {mosaicOrder().map(({ game, big }) => (
           <Tile key={game.id} game={game} big={big} />

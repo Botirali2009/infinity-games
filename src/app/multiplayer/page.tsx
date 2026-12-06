@@ -23,13 +23,20 @@ export default function Multiplayer() {
       <VersusBanner compact />
       <div className="alert">
         <Icon name="shield" />
-        <div><b>Bitta klaviaturada ikki kishi.</b> 1-o&apos;yinchi odatda WASD, 2-o&apos;yinchi strelkalar bilan o&apos;ynaydi. LAN va online keyingi bosqichda.</div>
+        <div><b>Bitta klaviaturada ikki kishi.</b> 1-o&apos;yinchi odatda WASD, 2-o&apos;yinchi strelkalar bilan o&apos;ynaydi.</div>
       </div>
       <div className="tabs" role="tablist">
         {TABS.map(([v, l]) => (
           <button key={v} role="tab" aria-selected={tab === v} className={`tab ${tab === v ? "on" : ""}`} onClick={() => setTab(v)}>{l}</button>
         ))}
       </div>
+      {tab === "LAN" && (
+        <div className="alert">
+          <Icon name="wifi" />
+          <div className="grow"><b>Infinity Party LAN.</b> Bitta Wi-Fi yoki hotspot orqali alohida qurilmalarda o&apos;ynang.</div>
+          <Link className="btn sm pri" href="/games/infinity-party/lan">LAN xonasiga o&apos;tish</Link>
+        </div>
+      )}
       {tab === "Online" && (
         <div className="alert">
           <Icon name="globe" />
@@ -37,7 +44,7 @@ export default function Multiplayer() {
           <Link className="btn sm pri" href="/games/infinity-party/online">Xonaga o&apos;tish</Link>
         </div>
       )}
-      {list.length ? <div className="grid">{list.map((g) => <GameCard key={g.id} game={g} />)}</div> : <Empty title="Bu rejimda o'yin yo'q" />}
+      {list.length ? <div className="grid">{list.map((g) => <GameCard key={g.id} game={g} />)}</div> : tab !== "LAN" && tab !== "Online" && <Empty title="Bu rejimda o'yin yo'q" />}
     </>
   );
 }

@@ -54,7 +54,8 @@ export default function PartyStage() {
     import("@/games/infinity-party/core/createGame")
       .then(({ mount }) => {
         if (cancelled || !host.current) return;
-        destroy = mount(host.current);
+        const mode = new URLSearchParams(window.location.search).get("mode");
+        destroy = mount(host.current, mode === "quick" || mode === "local" ? mode : undefined);
         setPhase("ready");
       })
       .catch(() => !cancelled && setPhase("error"));

@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 import { CHARACTERS, partsFor } from "../config/characters";
 import { MINI_GAMES } from "../config/minigames";
 import { makeIcons } from "../core/icons";
+import { quickConfig } from "../core/quick";
 import { startOnline } from "../online/start";
 import { stream } from "../online/net";
 import { onlineSession } from "../online/session";
@@ -49,7 +50,7 @@ const NEW_BG: [string, string][] = [
 
 /** Assetlarni yuklaydi va haqiqiy yuklanish foizini ko'rsatadi. */
 export class PreloadScene extends Phaser.Scene {
-  constructor() {
+  constructor(private readonly mode?: "quick" | "local") {
     super("Preload");
   }
 
@@ -111,6 +112,8 @@ export class PreloadScene extends Phaser.Scene {
 
   create() {
     makeIcons(this);
-    if (!startOnline(this)) this.scene.start("Title");
+    if (startOnline(this)) return;
+    if (this.mode === "quick") this.scene.start("CrazyRun", quickConfig("crazy-run", 1, true));
+    else this.scene.start(this.mode === "local" ? "Menu" : "Title");
   }
 }
