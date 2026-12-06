@@ -222,9 +222,11 @@ export class TankBattleScene extends MatchScene {
     const ring = this.mode === "ctf" ? this.add.circle(at.x, at.y, 34, TEAM_TINT[team], 0.28).setStrokeStyle(3, TEAM_TINT[team], 0.95).setDepth(19) : null;
     const skin = seat.human ? tankSkin(this, seat.def.id) : undefined;
     const hull = this.add.image(at.x, at.y, skin ?? `td-tank-hull_${color}`).setDepth(20);
-    hull.setScale(58 / hull.height);
+    const integratedTurret = skin === "shop-tank_arctic-hull";
+    hull.setScale((integratedTurret ? 72 : 58) / hull.height);
+    if (integratedTurret) hull.setOrigin(0.5, 0.57);
     const turret = this.add.image(at.x, at.y, `td-tank-tur_${color}`).setDepth(21).setOrigin(0.5, 0.62);
-    turret.setScale(50 / turret.height);
+    turret.setScale(50 / turret.height).setVisible(!integratedTurret);
     const shieldFx = this.add.circle(at.x, at.y, 38, 0x4fc3ff, 0.18).setStrokeStyle(3, 0x9be3ff, 0.9).setDepth(22).setVisible(false);
     const tag = seat.human ? humanTag(seat.human) : seat.def.name;
     const label = this.add.text(at.x, at.y, tag, { fontFamily: FONT, fontSize: "13px", fontStyle: "900", color: "#ffffff", stroke: seat.def.color, strokeThickness: 5 }).setOrigin(0.5, 1).setDepth(40);

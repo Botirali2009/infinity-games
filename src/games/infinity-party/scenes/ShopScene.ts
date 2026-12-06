@@ -10,6 +10,7 @@ import { ICON_CUP, type Draw } from "../ui/drawicons";
 import { coinPill } from "../ui/rewards";
 import { backButton } from "./PlayersScene";
 
+const RAIL = { left: 112, right: 1168, y: 563, step: 188 };
 const GOLD = 0xffca48;
 const FRAME = { common: 0x9899ac, rare: 0x60baff, epic: 0xbc83ff, legendary: GOLD };
 const TABS: [Slot, Draw][] = [
@@ -30,6 +31,10 @@ export class ShopScene extends Phaser.Scene {
   private selected!: ShopItem;
   private characterIndex = 0;
   private grid!: Phaser.GameObjects.Container;
+  private rail!: Phaser.GameObjects.Container;
+  private scroll = 0;
+  private maxScroll = 0;
+  private drag?: { x: number; start: number; moved: boolean };
   private preview!: Phaser.GameObjects.Container;
   private selection!: Phaser.GameObjects.Container;
   private pill!: Phaser.GameObjects.Container;
@@ -38,13 +43,16 @@ export class ShopScene extends Phaser.Scene {
   private last?: MatchConfig;
   private day = 0;
   private clock?: Phaser.GameObjects.Text;
+  private effectLoop?: Phaser.Time.TimerEvent;
 
   constructor() { super("Shop"); }
 
   init(data?: MatchConfig) {
     this.last = data;
-    this.slot = "hat";
-    this.selected = SHOP_ITEMS[0];
+    this.slot = "tank";
+    this.selected = SHOP_ITEMS.find((item) => item.id === "tank_arctic")!;
+    this.scroll = 0;
+    this.drag = undefined;
     this.characterIndex = 0;
     this.modal = undefined;
     this.blocker = undefined;
@@ -59,19 +67,53 @@ export class ShopScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       delete canvas.dataset.partyShop;
     });
-    this.cameras.main.setBackgroundColor(0x13102a);
-    this.add.rectangle(216, 408, 358, 535, 0x201940).setStrokeStyle(2, 0x524380);
-    this.add.ellipse(216, 482, 294, 78, 0x423471).setStrokeStyle(2, 0x6d58a3);
-    this.add.text(109, 54, "DO‘KON", { fontFamily: FONT, fontSize: "34px", fontStyle: "900", color: "#fff1cb" }).setOrigin(0, .5);
+    this.cameras.main.setBackgroundColor(0x101d32);
+    const workshop = this.add.graphics();
+    workshop.fillGradientStyle(0x205569, 0x182943, 0x112334, 0x10172a).fillRect(0, 0, 1280, 450);
+    workshop.lineStyle(2, 0x74cbce, .09);
+    for (let x = -560; x < 1850; x += 86) {
+      workshop.beginPath().moveTo(x, 96).lineTo(x + 400, 448).strokePath();
+    }
+    workshop.fillStyle(0x0c182a).fillRect(0, 445, 1280, 275);
+    workshop.lineStyle(2, 0x83b4b4, .3).lineBetween(0, 445, 1280, 445);
+    this.add.ellipse(456, 379, 412, 81, 0x081b2b, .85);
+    this.add.ellipse(456, 366, 399, 73, 0x2f6470).setStrokeStyle(3, 0x71c1b9, .65);
+    this.add.ellipse(456, 362, 313, 48).setStrokeStyle(2, 0xafe6d4, .34);
+    this.add.text(110, 54, "DO‘KON", { fontFamily: FONT, fontSize: "34px", fontStyle: "900", color: "#f0ffff" }).setOrigin(0, .5);
     this.pill = coinPill(this, 1144, 54);
-    this.grid = this.add.container();
-    this.preview = this.add.container(216, 375);
+    this.grid = this.add.container().setDepth(2);
+    this.rail = this.add.container();
+    const bounds = this.make.graphics({ x: 0, y: 0 }, false);
+    bounds.fillRect(RAIL.left, 465, RAIL.right - RAIL.left, 208);
+    const mask = bounds.createGeometryMask();
+    this.rail.setMask(mask);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { mask.destroy(); bounds.destroy(); });
+    this.preview = this.add.container(456, 264);
     this.selection = this.add.container();
     const back = () => this.modal ? this.closeModal() : this.scene.start("Title", this.last);
     backButton(this, back);
     const keyboard = this.input.keyboard;
     keyboard?.on("keydown-ESC", back);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => keyboard?.off("keydown-ESC", back));
+    const onRail = (pointer: Phaser.Input.Pointer) =>
+      pointer.x >= RAIL.left && pointer.x <= RAIL.right && pointer.y >= 465 && pointer.y <= 673;
+    const down = (pointer: Phaser.Input.Pointer) => {
+      if (!this.modal && onRail(pointer)) this.drag = { x: pointer.x, start: this.scroll, moved: false };
+    };
+    const move = (pointer: Phaser.Input.Pointer) => {
+      if (!pointer.isDown || !this.drag) return;
+      const dx = this.drag.x - pointer.x;
+      if (Math.abs(dx) > 8) this.drag.moved = true;
+      if (this.drag.moved) this.scrollTo(this.drag.start + dx);
+    };
+    const up = () => { this.drag = undefined; };
+    const wheel = (pointer: Phaser.Input.Pointer, _over: unknown, dx: number, dy: number) => {
+      if (!this.modal && onRail(pointer)) this.scrollTo(this.scroll + (dx || dy));
+    };
+    this.input.on("pointerdown", down).on("pointermove", move).on("pointerup", up).on("pointerupoutside", up).on("wheel", wheel);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.input.off("pointerdown", down).off("pointermove", move).off("pointerup", up).off("pointerupoutside", up).off("wheel", wheel);
+    });
     this.day = shopDay();
     this.renderShop();
     this.time.addEvent({ delay: 1000, loop: true, callback: () => {
@@ -108,25 +150,59 @@ export class ShopScene extends Phaser.Scene {
 
   private get character() { return CHARACTERS[this.characterIndex]; }
 
+  private scrollTo(x: number) {
+    this.scroll = Phaser.Math.Clamp(x, 0, this.maxScroll);
+    this.rail.setX(-this.scroll);
+  }
+
+  private arrow(direction: number): Draw {
+    return (g, color) => { g.fillStyle(color).fillTriangle(-6 * direction, -10, 8 * direction, 0, -6 * direction, 10); };
+  }
+
   private renderShop() {
     this.grid.removeAll(true);
+    this.rail.removeAll(true);
     this.selection.removeAll(true);
+    const names = { hat: "Shlyapalar", tank: "Tanklar", victory: "Effektlar" };
     for (const [i, [slot, draw]] of TABS.entries()) {
-      this.grid.add(this.button(655 + i * 79, 54, 62, 48, slot === this.slot ? 0x5d448c : 0x2d2350, draw, () => {
+      const active = slot === this.slot;
+      const tab = this.button(438 + i * 170, 54, 156, 48, active ? 0x287478 : 0x20354d, draw, () => {
+        if (this.slot === slot) return;
+        this.scroll = 0;
         this.slot = slot;
-        this.selected = SHOP_ITEMS.find((entry) => entry.slot === slot)!;
+        this.selected = SHOP_ITEMS.find((item) => item.slot === slot)!;
         this.renderShop();
-      }));
+      });
+      tab.getAt<Phaser.GameObjects.Graphics>(1).setX(-53);
+      tab.add(this.label(15, 0, names[slot], 17));
+      this.grid.add(tab);
     }
-    this.grid.add(this.label(498, 118, "Kun taklifi", 20, "#ffdc87"));
-    const clock = this.add.graphics({ x: 1120, y: 118 });
-    clock.lineStyle(2, GOLD).strokeCircle(0, 0, 8).beginPath().moveTo(0, -5).lineTo(0, 0).lineTo(4, 3).strokePath();
-    this.clock = this.label(1180, 118, "", 18, "#ffdc87");
-    this.grid.add([clock, this.clock]);
-    this.updateClock();
-    dailyOffers(this.day).forEach((entry, i) => this.grid.add(this.card(entry, 553 + i * 274, 211, true)));
     const items = SHOP_ITEMS.filter((entry) => entry.slot === this.slot);
-    items.forEach((entry, i) => this.grid.add(this.card(entry, 521 + i % 4 * 197, 388 + Math.floor(i / 4) * 185)));
+    this.maxScroll = Math.max(0, items.length * RAIL.step - (RAIL.right - RAIL.left));
+    items.forEach((entry, i) => this.rail.add(this.card(entry, RAIL.left + (i + .5) * RAIL.step, RAIL.y)));
+    this.scrollTo(this.scroll);
+    if (this.maxScroll) {
+      for (const direction of [-1, 1]) {
+        this.grid.add(this.button(direction < 0 ? 69 : 1211, RAIL.y, 48, 61, 0x20354d, this.arrow(direction), () => {
+          this.scrollTo(this.scroll + direction * RAIL.step);
+        }));
+      }
+    }
+    this.grid.add(this.label(779, 388, "Kun taklifi", 16, "#f7d989"));
+    this.clock = this.label(1148, 388, "", 16, "#f7d989");
+    this.grid.add(this.clock);
+    this.updateClock();
+    dailyOffers(this.day).forEach((entry, i) => {
+      const chip = this.button(798 + i * 136, 416, 126, 32, this.selected === entry ? 0x287478 : 0x243b4d, () => {}, () => {
+        this.slot = entry.slot;
+        this.selected = entry;
+        const index = SHOP_ITEMS.filter((item) => item.slot === entry.slot).indexOf(entry);
+        this.scroll = index * RAIL.step;
+        this.renderShop();
+      });
+      chip.add(this.label(0, 0, `${entry.name} · −25%`, 13, "#a4e6bb"));
+      this.grid.add(chip);
+    });
     this.renderPreview();
   }
 
@@ -136,15 +212,15 @@ export class ShopScene extends Phaser.Scene {
       .map((number) => String(number).padStart(2, "0")).join(":"));
   }
 
-  private card(entry: ShopItem, x: number, y: number, compact = false) {
+  private card(entry: ShopItem, x: number, y: number) {
     const c = this.add.container(x, y);
-    const h = compact ? 122 : 159;
+    const h = 181;
     const equipped = equippedFor(this.character.id)[entry.slot] === entry.id;
     const selected = this.selected === entry;
-    const bg = this.add.rectangle(0, 0, 174, h, selected ? 0x423466 : 0x251d44)
+    const bg = this.add.rectangle(0, 0, 174, h, selected ? 0x2d6570 : 0x23364c)
       .setStrokeStyle(equipped || selected ? 4 : 2, equipped ? 0x63e6b9 : FRAME[entry.rarity])
       .setInteractive({ useHandCursor: true });
-    c.add([bg, this.art(entry, 0, compact ? -20 : -22, compact ? 74 : 104),
+    c.add([bg, this.art(entry, 0, -25, 126),
       this.label(0, h / 2 - 40, entry.name, 19)]);
     if (owns(entry.id)) {
       const icon = this.add.graphics({ y: h / 2 - 18 });
@@ -164,7 +240,8 @@ export class ShopScene extends Phaser.Scene {
       const shine = this.tweens.add({ targets: bg, alpha: .72, yoyo: true, repeat: -1, duration: 1200 });
       bg.once("destroy", () => shine.remove());
     }
-    bg.on("pointerup", () => {
+    bg.on("pointerup", (pointer: Phaser.Input.Pointer) => {
+      if (this.drag?.moved || pointer.x < RAIL.left || pointer.x > RAIL.right || this.modal) return;
       sfx.click();
       this.selected = entry;
       this.slot = entry.slot;
@@ -174,21 +251,29 @@ export class ShopScene extends Phaser.Scene {
   }
 
   private renderPreview() {
+    this.effectLoop?.remove();
+    this.effectLoop = undefined;
     this.preview.removeAll(true);
     this.tweens.killTweensOf(this.preview);
-    this.preview.setY(375);
+    this.preview.setY(264);
     const entry = this.selected;
-    if (entry.slot === "tank") this.preview.add(this.art(entry, 0, -38, 238));
+    if (entry.slot === "tank") this.preview.add(this.art(entry, 0, -16, 320));
     else {
       const body = this.add.image(0, 0, `${this.character.id}-body`).setDisplaySize(204, 204);
       this.preview.add(body);
-      if (entry.slot === "hat") this.preview.add(this.art(entry, 0, -120, 184));
-      else playVictory(this, this.preview, entry.id, 109);
-      this.tweens.add({ targets: this.preview, y: 368, duration: 1050, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      if (entry.slot === "hat") this.preview.add(this.art(entry, 172, 12, 125));
+      else {
+        const effectStage = this.add.container();
+        this.preview.add(effectStage);
+        const play = () => playVictory(this, effectStage, entry.id, 109);
+        play();
+        this.effectLoop = this.time.addEvent({ delay: 2000, loop: true, callback: play });
+      }
+      this.tweens.add({ targets: this.preview, y: 257, duration: 1050, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     }
     for (const step of [-1, 1]) {
       const arrow: Draw = (g, c) => { g.fillStyle(c).fillTriangle(-6 * step, -9, 8 * step, 0, -6 * step, 9); };
-      this.selection.add(this.button(216 + step * 112, 527, 44, 42, 0x312450, arrow, () => {
+      this.selection.add(this.button(997 + step * 125, 183, 44, 42, 0x20354d, arrow, () => {
         this.characterIndex = (this.characterIndex + step + CHARACTERS.length) % CHARACTERS.length;
         this.renderShop();
       }));
@@ -196,9 +281,10 @@ export class ShopScene extends Phaser.Scene {
     const equipped = equippedFor(this.character.id)[entry.slot] === entry.id;
     const owned = owns(entry.id);
     const price = shopPrice(entry, this.day);
-    this.selection.add(this.label(216, 527, this.character.name, 22, this.character.color));
+    this.selection.add(this.label(997, 183, this.character.name, 22, this.character.color));
     const draw = owned ? equipped ? cross : check : ICON_SHOP;
-    const action = this.button(216, 605, 248, 59, 0x4b356b, draw, () => {
+    this.selection.add(this.label(997, 250, entry.name, 34));
+    const action = this.button(997, 332, 270, 64, 0x226266, draw, () => {
       if (!owned) {
         if (getCoins() < price) this.reject(action);
         else this.confirm(entry, price, action);
@@ -217,8 +303,8 @@ export class ShopScene extends Phaser.Scene {
   private reject(action: Phaser.GameObjects.Container) {
     sfx.error();
     this.tweens.killTweensOf(action);
-    action.setX(216);
-    this.tweens.add({ targets: action, x: 224, duration: 65, repeat: 2, yoyo: true });
+    action.setX(997);
+    this.tweens.add({ targets: action, x: 1005, duration: 65, repeat: 2, yoyo: true });
     const pill = this.pill.getAt<Phaser.GameObjects.Rectangle>(0);
     pill.setStrokeStyle(3, 0xff5478);
     this.time.delayedCall(420, () => pill.setStrokeStyle(3, GOLD));
@@ -260,8 +346,8 @@ export class ShopScene extends Phaser.Scene {
 
   private purchaseBurst(entry: ShopItem) {
     const index = SHOP_ITEMS.filter((item) => item.slot === entry.slot).indexOf(entry);
-    const x = 521 + index % 4 * 197;
-    const y = 388 + Math.floor(index / 4) * 185;
+    const x = Phaser.Math.Clamp(RAIL.left + (index + .5) * RAIL.step - this.scroll, RAIL.left + 87, RAIL.right - 87);
+    const y = RAIL.y;
     const shine = this.add.rectangle(x, y, 174, 159, GOLD, .65).setDepth(70);
     this.tweens.add({ targets: shine, alpha: 0, duration: 650, onComplete: () => shine.destroy() });
     for (let i = 0; i < 7; i++) {
