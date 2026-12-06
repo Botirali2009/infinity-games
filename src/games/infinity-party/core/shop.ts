@@ -39,6 +39,23 @@ export const SHOP_ITEMS = [
   item("win_lightning", "victory", "Chaqmoq", "legendary"),
 ] as const;
 export const shopItem = (id: unknown) => SHOP_ITEMS.find((entry) => entry.id === id);
+export const SHOP_DAY_MS = 86_400_000;
+export const shopDay = (now = Date.now()) => Math.floor(now / SHOP_DAY_MS);
+
+export function dailyOffers(day = shopDay()) {
+  const available = [...SHOP_ITEMS];
+  let seed = day | 0;
+  return Array.from({ length: 3 }, () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+    const index = (seed >>> 0) % available.length;
+    return available.splice(index, 1)[0];
+  });
+}
+
+export function shopPrice(entry: ShopItem, day = shopDay()) {
+  return dailyOffers(day).includes(entry) ? Math.floor(entry.price * .75) : entry.price;
+}
+
 const chars: CharacterId[] = ["bolt", "ray", "blaze", "mint"];
 const slots: Slot[] = ["hat", "tank", "victory"];
 
@@ -93,13 +110,15 @@ function save(state: ShopState) {
 
 export const owns = (id: string) => getShop().owned.includes(id);
 export const equippedFor = (char: CharacterId): Equipment => getShop().equipped[char] ?? {};
-export function buy(id: string, char?: CharacterId) {
+export function buy(id: string, char?: CharacterId, confirmedPrice?: number) {
   const entry = shopItem(id);
   const state = getShop();
   if (!entry || state.owned.includes(id) || (char && !chars.includes(char))) return false;
+  const price = shopPrice(entry);
+  if (confirmedPrice !== undefined && price !== confirmedPrice) return false;
   state.owned.push(id);
   if (char) state.equipped[char] = { ...state.equipped[char], [entry.slot]: id };
-  if (!spendCoins(entry.price, state)) return false;
+  if (!spendCoins(price, state)) return false;
   notify();
   return true;
 }

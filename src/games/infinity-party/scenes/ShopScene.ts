@@ -2,7 +2,7 @@ import * as Phaser from "phaser";
 import { CHARACTERS } from "../config/characters";
 import type { MatchConfig } from "../core/match";
 import { getCoins } from "../core/coins";
-import { buy, equip, equippedFor, owns, SHOP_ITEMS, unequip, type ShopItem, type Slot } from "../core/shop";
+import { buy, dailyOffers, equip, equippedFor, owns, SHOP_DAY_MS, SHOP_ITEMS, shopDay, shopPrice, unequip, type ShopItem, type Slot } from "../core/shop";
 import { sfx } from "../core/sfx";
 import { FONT } from "../ui/button";
 import { ICON_CUP, type Draw } from "../ui/drawicons";
@@ -35,6 +35,8 @@ export class ShopScene extends Phaser.Scene {
   private modal?: Phaser.GameObjects.Container;
   private blocker?: Phaser.GameObjects.Rectangle;
   private last?: MatchConfig;
+  private day = 0;
+  private clock?: Phaser.GameObjects.Text;
 
   constructor() { super("Shop"); }
 
@@ -61,7 +63,16 @@ export class ShopScene extends Phaser.Scene {
     const keyboard = this.input.keyboard;
     keyboard?.on("keydown-ESC", back);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => keyboard?.off("keydown-ESC", back));
+    this.day = shopDay();
     this.renderShop();
+    this.time.addEvent({ delay: 1000, loop: true, callback: () => {
+      if (this.day !== shopDay()) {
+        this.day = shopDay();
+        this.closeModal();
+        this.renderShop();
+      }
+      this.updateClock();
+    } });
   }
 
   private label(x: number, y: number, value: string, size: number, color = "#fff5e0") {
@@ -98,9 +109,22 @@ export class ShopScene extends Phaser.Scene {
         this.renderShop();
       }));
     }
+    this.grid.add(this.label(498, 118, "Kun taklifi", 20, "#ffdc87"));
+    const clock = this.add.graphics({ x: 1120, y: 118 });
+    clock.lineStyle(2, GOLD).strokeCircle(0, 0, 8).beginPath().moveTo(0, -5).lineTo(0, 0).lineTo(4, 3).strokePath();
+    this.clock = this.label(1180, 118, "", 18, "#ffdc87");
+    this.grid.add([clock, this.clock]);
+    this.updateClock();
+    dailyOffers(this.day).forEach((entry, i) => this.grid.add(this.card(entry, 553 + i * 274, 211, true)));
     const items = SHOP_ITEMS.filter((entry) => entry.slot === this.slot);
     items.forEach((entry, i) => this.grid.add(this.card(entry, 521 + i % 4 * 197, 388 + Math.floor(i / 4) * 185)));
     this.renderPreview();
+  }
+
+  private updateClock() {
+    const left = Math.max(0, Math.ceil(((this.day + 1) * SHOP_DAY_MS - Date.now()) / 1000));
+    this.clock?.setText([Math.floor(left / 3600), Math.floor(left % 3600 / 60), left % 60]
+      .map((number) => String(number).padStart(2, "0")).join(":"));
   }
 
   private card(entry: ShopItem, x: number, y: number, compact = false) {
@@ -118,8 +142,14 @@ export class ShopScene extends Phaser.Scene {
       check(icon, 0x63e6b9);
       c.add(icon.setScale(.7));
     } else {
-      c.add([this.add.image(-26, h / 2 - 17, "a-coin").setDisplaySize(20, 20),
-        this.label(8, h / 2 - 17, String(entry.price), 17, "#ffca48")]);
+      const price = shopPrice(entry, this.day);
+      const discounted = price < entry.price;
+      c.add([this.add.image(discounted ? -55 : -30, h / 2 - 17, "a-coin").setDisplaySize(19, 19),
+        this.label(discounted ? -23 : 9, h / 2 - 17, String(price), 17, "#ffca48")]);
+      if (discounted) {
+        const old = this.label(36, h / 2 - 17, String(entry.price), 15, "#c2aedf");
+        c.add([old, this.add.rectangle(old.x, old.y, old.width + 3, 2, 0xc2aedf)]);
+      }
     }
     if (entry.rarity === "legendary") {
       const shine = this.tweens.add({ targets: bg, alpha: .72, yoyo: true, repeat: -1, duration: 1200 });
@@ -154,12 +184,13 @@ export class ShopScene extends Phaser.Scene {
     }
     const equipped = equippedFor(this.character.id)[entry.slot] === entry.id;
     const owned = owns(entry.id);
+    const price = shopPrice(entry, this.day);
     this.selection.add(this.label(216, 527, this.character.name, 22, this.character.color));
     const draw = owned ? equipped ? cross : check : ICON_SHOP;
     const action = this.button(216, 605, 248, 59, 0x4b356b, draw, () => {
       if (!owned) {
-        if (getCoins() < entry.price) this.reject(action);
-        else this.confirm(entry, action);
+        if (getCoins() < price) this.reject(action);
+        else this.confirm(entry, price, action);
         return;
       }
       if (equipped ? unequip(this.character.id, entry.slot) : equip(this.character.id, entry.id)) {
@@ -168,7 +199,7 @@ export class ShopScene extends Phaser.Scene {
       }
     });
     action.getAt<Phaser.GameObjects.Graphics>(1).setX(-84);
-    action.add(this.label(19, 0, equipped ? "Yechish" : owned ? "Kiyish" : `Sotib olish · ${entry.price}`, 19));
+    action.add(this.label(19, 0, equipped ? "Yechish" : owned ? "Kiyish" : `Sotib olish · ${price}`, 19));
     this.selection.add(action);
   }
 
@@ -189,7 +220,7 @@ export class ShopScene extends Phaser.Scene {
     this.blocker = undefined;
   }
 
-  private confirm(entry: ShopItem, action: Phaser.GameObjects.Container) {
+  private confirm(entry: ShopItem, price: number, action: Phaser.GameObjects.Container) {
     if (this.modal) return;
     this.blocker = this.add.rectangle(640, 360, 1280, 720, 0x090516, .8).setDepth(100).setInteractive();
     const modal = this.add.container(640, 360).setDepth(101);
@@ -199,10 +230,10 @@ export class ShopScene extends Phaser.Scene {
       this.art(entry, 0, -63, 151),
       this.label(0, 14, entry.name, 25),
       this.add.image(-39, 54, "a-coin").setDisplaySize(23, 23),
-      this.label(13, 54, String(entry.price), 24, "#ffca48"),
+      this.label(13, 54, String(price), 24, "#ffca48"),
       this.button(-64, 111, 82, 54, 0x4a2749, cross, () => this.closeModal()),
       this.button(64, 111, 82, 54, 0x285649, check, () => {
-        if (!buy(entry.id, this.character.id)) {
+        if (!buy(entry.id, this.character.id, price)) {
           this.closeModal();
           this.reject(action);
           return;

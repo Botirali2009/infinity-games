@@ -20,10 +20,11 @@ test("shop purchase, insufficient balance, persistence and damaged save", async 
     const balance = shop.addCoins(0);
     return { initial, bought, rejected, duplicate, equipped, balance };
   });
-  expect(state).toEqual({ initial: { v: 1, owned: [], equipped: {} }, bought: true, rejected: false, duplicate: false, equipped: true, balance: 50 });
+  expect([50, 88]).toContain(state.balance);
+  expect(state).toEqual({ initial: { v: 1, owned: [], equipped: {} }, bought: true, rejected: false, duplicate: false, equipped: true, balance: state.balance });
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => "__party" in window);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("ip_shop_v1")!))).toEqual({
-    v: 1, coins: 50, owned: ["hat_cap"], equipped: { bolt: { hat: "hat_cap" } },
+    v: 1, coins: state.balance, owned: ["hat_cap"], equipped: { bolt: { hat: "hat_cap" } },
   });
 });
