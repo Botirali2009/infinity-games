@@ -37,9 +37,8 @@ export class TitleScene extends Phaser.Scene {
       this.tweens.add({ targets: st, alpha: { from: 0, to: 0.95 }, scale: { from: 0.4, to: 1.3 }, angle: 90, duration: 900, yoyo: true, repeat: -1, delay: i * 260, repeatDelay: Phaser.Math.Between(600, 2400) });
     }
 
-    const base = { humans: this.last?.humans ?? ["bolt"], difficulty: this.last?.difficulty ?? "medium" };
     const play = () => this.scene.start("Menu", this.last);
-    const tour = () => this.scene.start("TourCup", base);
+    const tour = () => this.scene.start("Players", { tour: true });
     const online = () => window.dispatchEvent(new CustomEvent("party:nav", { detail: "/games/infinity-party/online" }));
 
     const btns = [

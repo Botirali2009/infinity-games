@@ -7,7 +7,6 @@ import { getMiniGame, type MiniGameId } from "../config/minigames";
 import { RIG_METRICS } from "../config/rig.generated";
 import { makeConfig, SCENE_OF, type Difficulty, type MatchConfig } from "../core/match";
 import { CUP_NAMES, makeTeams, newTour, pickRandom, tourGameCfg } from "../core/tournament";
-import { drawTrophy } from "./TourCupScene";
 import type { TourDraft } from "./TourSetupScene";
 import { button, FONT } from "../ui/button";
 import { backdrop } from "./MenuScene";
@@ -249,8 +248,8 @@ export class SetupScene extends Phaser.Scene {
   private tourPanel() {
     const d = this.draft!;
     const cup = d.cup ?? (d.mode === "manual" ? "champ" : "random");
-    const g = this.add.graphics({ x: 320, y: 150 }).setScale(0.62);
-    drawTrophy(g, cup === "tank" ? 0x3fd07f : cup === "teams" ? 0xff6b6b : cup === "champ" ? 0xffc93c : 0xb06cff);
+    const g = this.add.image(320, 130, `ui-cup-${cup}`);
+    g.setScale(150 / g.height);
     this.add.text(320, 230, CUP_NAMES[cup], { fontFamily: FONT, fontSize: "38px", fontStyle: "900", color: "#ffc93c" }).setOrigin(0.5);
     this.add.text(320, 270, `${d.size} ta o'yin`, { fontFamily: FONT, fontSize: "18px", fontStyle: "800", color: "#e6e2ff" }).setOrigin(0.5);
     const info = (s: string) => this.add.text(320, 330, s, { fontFamily: FONT, fontSize: "19px", fontStyle: "800", color: "#d8d4ff", align: "center", lineSpacing: 8, wordWrap: { width: 460 } }).setOrigin(0.5, 0);

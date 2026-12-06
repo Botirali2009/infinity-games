@@ -19,28 +19,41 @@ export class PlayersScene extends Phaser.Scene {
   private max = 4;
   private step: Phaser.GameObjects.Container | null = null;
   private count = 1;
+  /** turnir uchun: o'yin emas, kubok tanlashga o'tiladi */
+  private tour = false;
 
   constructor() {
     super("Players");
   }
 
-  init(data: { game?: MiniGameId } = {}) {
+  init(data: { game?: MiniGameId; tour?: boolean } = {}) {
+    this.tour = !!data.tour;
     this.gameId = data.game ?? "sumo-push";
-    this.max = getMiniGame(this.gameId).players.max;
+    this.max = this.tour ? 4 : getMiniGame(this.gameId).players.max;
     this.step = null;
   }
 
   create() {
     music.play("menu");
     backdrop(this);
-    const g = getMiniGame(this.gameId);
-    // o'yin: rasm, nomi va qisqa qoidasi
-    this.add.rectangle(645, 128, 1000, 150, 0x1a1033, 0.88).setStrokeStyle(4, 0x5a33a8);
-    this.add.image(250, 128, `thumb-${this.gameId}`).setDisplaySize(208, 130);
-    this.add.rectangle(250, 128, 208, 130).setStrokeStyle(4, 0xffc93c);
-    this.add.text(380, 84, g.title, { fontFamily: FONT, fontSize: "36px", fontStyle: "900", color: "#ffc93c" }).setOrigin(0, 0.5);
-    this.add.text(380, 112, g.summary, { fontFamily: FONT, fontSize: "18px", fontStyle: "700", color: "#e6e2ff", wordWrap: { width: 740 }, lineSpacing: 4 }).setOrigin(0, 0);
-    const back = () => (this.step ? this.closeStep() : this.scene.start("Menu", { game: this.gameId }));
+    if (this.tour) {
+      // turnir: kuboklar va sarlavha
+      ["cup-random", "cup-champ", "cup-teams", "cup-tank"].forEach((k, i) => {
+        const im = this.add.image(640 + (i - 1.5) * 110, 112, `ui-${k}`);
+        im.setScale(110 / im.height);
+        this.tweens.add({ targets: im, y: 104, duration: 1300 + i * 150, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+      });
+      this.add.text(640, 210, "NECHTA O'YINCHI?", { fontFamily: FONT, fontSize: "40px", fontStyle: "900", color: "#ffc93c", stroke: "#3d2280", strokeThickness: 10 }).setOrigin(0.5);
+    } else {
+      const g = getMiniGame(this.gameId);
+      // o'yin: rasm, nomi va qisqa qoidasi
+      this.add.rectangle(645, 128, 1000, 150, 0x1a1033, 0.88).setStrokeStyle(4, 0x5a33a8);
+      this.add.image(250, 128, `thumb-${this.gameId}`).setDisplaySize(208, 130);
+      this.add.rectangle(250, 128, 208, 130).setStrokeStyle(4, 0xffc93c);
+      this.add.text(380, 84, g.title, { fontFamily: FONT, fontSize: "36px", fontStyle: "900", color: "#ffc93c" }).setOrigin(0, 0.5);
+      this.add.text(380, 112, g.summary, { fontFamily: FONT, fontSize: "18px", fontStyle: "700", color: "#e6e2ff", wordWrap: { width: 740 }, lineSpacing: 4 }).setOrigin(0, 0);
+    }
+    const back = () => (this.step ? this.closeStep() : this.tour ? this.scene.start("Title") : this.scene.start("Menu", { game: this.gameId }));
     backButton(this, back);
 
     const chars = playerChars(4);
@@ -127,6 +140,10 @@ export class PlayersScene extends Phaser.Scene {
 
   private go(bots: boolean) {
     sfx.click();
+    if (this.tour) {
+      this.scene.start("TourCup", { count: this.count, bots });
+      return;
+    }
     if (this.gameId === "tank-battle") {
       this.scene.start("TankPick", { count: this.count, bots });
       return;

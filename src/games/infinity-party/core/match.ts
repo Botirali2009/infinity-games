@@ -456,7 +456,7 @@ export function teamRows<T>(players: T[], teamOf: (p: T) => 0 | 1, score: [numbe
   const sorted = [...players].sort((a, b) => (teamOf(a) === win ? -1 : 0) - (teamOf(b) === win ? -1 : 0) || (extra ? extra(a, b) : 0));
   return sorted.map((p) => {
     const won = win === -1 || teamOf(p) === win;
-    return { ...row(p), place: won ? 1 : 2, pts: win === -1 ? 2 : won ? 4 : 0 };
+    return { ...row(p), place: won ? 1 : 2, pts: win === -1 ? 1 : won ? 3 : 0 };
   });
 }
 
@@ -555,7 +555,7 @@ function winnerCard(scene: Phaser.Scene, x: number, y: number, r: ResultRow, dra
 }
 
 /** Dumaloq ikonkali tugma: uy (menyu) yoki aylanma o'q (qayta) */
-function roundButton(scene: Phaser.Scene, x: number, y: number, r: number, color: number, icon: "home" | "retry", onClick: () => void, hint: string) {
+export function roundButton(scene: Phaser.Scene, x: number, y: number, r: number, color: number, icon: "home" | "retry", onClick: () => void, hint: string) {
   const c = scene.add.container(x, y);
   const dark = Phaser.Display.Color.ValueToColor(color).darken(30).color;
   const g = scene.add.graphics();
