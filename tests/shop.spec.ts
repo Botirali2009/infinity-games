@@ -49,7 +49,7 @@ test("shop UI purchases a hat and match renders equipped hat and tank skin", asy
     await page.mouse.click(box.x + box.width * x / 1280, box.y + box.height * y / 720);
     await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   };
-  await press(830, 58);
+  await press(931, 58);
   await active("Shop");
   await press(438, 54);
   const rail = () => page.evaluate(() => {

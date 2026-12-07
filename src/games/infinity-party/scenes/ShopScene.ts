@@ -5,6 +5,7 @@ import type { MatchConfig } from "../core/match";
 import { addCoins, getCoins } from "../core/coins";
 import { buy, dailyOffers, equip, equippedFor, owns, SHOP_DAY_MS, SHOP_ITEMS, shopDay, shopPrice, unequip, type ShopItem, type Slot } from "../core/shop";
 import { sfx } from "../core/sfx";
+import { gamePlate } from "../ui/gamePlate";
 import { FONT } from "../ui/button";
 import { ICON_CUP, type Draw } from "../ui/drawicons";
 import { coinPill } from "../ui/rewards";
@@ -87,17 +88,11 @@ export class ShopScene extends Phaser.Scene {
       delete canvas.dataset.partyShop;
     });
     this.cameras.main.setBackgroundColor(0x101d32);
-    const workshop = this.add.graphics();
-    workshop.fillGradientStyle(0x205569, 0x182943, 0x112334, 0x10172a).fillRect(0, 0, 1280, 450);
-    workshop.lineStyle(2, 0x74cbce, .09);
-    for (let x = -560; x < 1850; x += 86) {
-      workshop.beginPath().moveTo(x, 96).lineTo(x + 400, 448).strokePath();
-    }
-    workshop.fillStyle(0x0c182a).fillRect(0, 445, 1280, 275);
-    workshop.lineStyle(2, 0x83b4b4, .3).lineBetween(0, 445, 1280, 445);
-    this.add.ellipse(456, 379, 412, 81, 0x081b2b, .85);
-    this.add.ellipse(456, 366, 399, 73, 0x2f6470).setStrokeStyle(3, 0x71c1b9, .65);
-    this.add.ellipse(456, 362, 313, 48).setStrokeStyle(2, 0xafe6d4, .34);
+    const garage = this.add.image(640, 360, "shop-workshop");
+    garage.setScale(Math.max(1280 / garage.width, 720 / garage.height));
+    const shade = this.add.graphics();
+    shade.fillGradientStyle(0x071021, 0x071021, 0x071021, 0x071021, .95, .95, 0, 0).fillRect(0, 0, 1280, 135);
+    shade.fillGradientStyle(0x071021, 0x071021, 0x071021, 0x071021, .1, .45, .9, .94).fillRect(0, 385, 1280, 335);
     this.add.text(110, 54, "DO‘KON", { fontFamily: FONT, fontSize: "34px", fontStyle: "900", color: "#f0ffff" }).setOrigin(0, .5);
     const vip = previewWallet();
     this.pill = coinPill(this, 1144, 54);
@@ -153,10 +148,11 @@ export class ShopScene extends Phaser.Scene {
 
   private button(x: number, y: number, w: number, h: number, color: number, draw: Draw, run: () => void) {
     const c = this.add.container(x, y);
-    const rect = this.add.rectangle(0, 0, w, h, color).setStrokeStyle(2, 0x7f6ab0).setInteractive({ useHandCursor: true });
+    const face = gamePlate(this, 0, 0, w, h, color);
+    const rect = this.add.rectangle(0, 0, w, h).setInteractive({ useHandCursor: true });
     const icon = this.add.graphics();
     draw(icon, GOLD);
-    c.add([rect, icon]);
+    c.add([face, rect, icon]);
     rect.on("pointerover", () => c.setScale(1.04)).on("pointerout", () => c.setScale(1));
     rect.on("pointerup", () => { sfx.click(); run(); });
     return c;
@@ -194,7 +190,7 @@ export class ShopScene extends Phaser.Scene {
         this.selected = SHOP_ITEMS.find((item) => item.slot === slot)!;
         this.renderShop();
       });
-      tab.getAt<Phaser.GameObjects.Graphics>(1).setX(-53);
+      tab.getAt<Phaser.GameObjects.Graphics>(2).setX(-53);
       tab.add(this.label(15, 0, names[slot], 17));
       this.grid.add(tab);
     }
@@ -238,10 +234,12 @@ export class ShopScene extends Phaser.Scene {
     const h = 181;
     const equipped = equippedFor(this.character.id)[entry.slot] === entry.id;
     const selected = this.selected === entry;
-    const bg = this.add.rectangle(0, 0, 174, h, selected ? 0x2d6570 : 0x23364c)
-      .setStrokeStyle(equipped || selected ? 4 : 2, equipped ? 0x63e6b9 : FRAME[entry.rarity])
-      .setInteractive({ useHandCursor: true });
-    c.add([bg, this.art(entry, 0, -25, 126),
+    const rim = equipped ? 0x62deb1 : FRAME[entry.rarity];
+    const face = gamePlate(this, 0, 0, 174, h, selected ? 0x375a79 : 0x1b2a42, selected ? 0xffd177 : 0x3a4d6a);
+    const edge = this.add.graphics();
+    edge.fillStyle(rim).fillRoundedRect(-29, -h / 2, 58, 4, 2);
+    const bg = this.add.rectangle(0, 0, 174, h).setInteractive({ useHandCursor: true });
+    c.add([face, edge, bg, this.art(entry, 0, -25, 126),
       this.label(0, h / 2 - 40, entry.name, 19)]);
     if (owns(entry.id)) {
       const icon = this.add.graphics({ y: h / 2 - 18 });
@@ -258,7 +256,7 @@ export class ShopScene extends Phaser.Scene {
       }
     }
     if (entry.rarity === "legendary") {
-      const shine = this.tweens.add({ targets: bg, alpha: .72, yoyo: true, repeat: -1, duration: 1200 });
+      const shine = this.tweens.add({ targets: edge, alpha: .55, yoyo: true, repeat: -1, duration: 1200 });
       bg.once("destroy", () => shine.remove());
     }
     bg.on("pointerup", (pointer: Phaser.Input.Pointer) => {
@@ -278,7 +276,11 @@ export class ShopScene extends Phaser.Scene {
     this.tweens.killTweensOf(this.preview);
     this.preview.setY(264);
     const entry = this.selected;
-    if (entry.slot === "tank" || entry.slot === "car") this.preview.add(this.art(entry, 0, -16, 320));
+    if (entry.slot === "tank" || entry.slot === "car") {
+      const image = this.art(entry, 0, 24, 320);
+      const y = entry.slot === "tank" ? 175 : 155;
+      this.preview.add([this.add.ellipse(0, y, 265, 35, 0x030813, .55), image]);
+    }
     else {
       const body = this.add.image(0, 0, `${this.character.id}-body`).setDisplaySize(204, 204);
       this.preview.add(body);
@@ -305,7 +307,7 @@ export class ShopScene extends Phaser.Scene {
     this.selection.add(this.label(997, 183, this.character.name, 22, this.character.color));
     const draw = owned ? equipped ? cross : check : ICON_SHOP;
     this.selection.add(this.label(997, 250, entry.name, 34));
-    const action = this.button(997, 332, 270, 64, 0x226266, draw, () => {
+    const action = this.button(997, 332, 270, 64, 0x26659d, draw, () => {
       if (!owned) {
         if (getCoins() < price) this.reject(action);
         else this.confirm(entry, price, action);
@@ -316,7 +318,7 @@ export class ShopScene extends Phaser.Scene {
         this.renderShop();
       }
     });
-    action.getAt<Phaser.GameObjects.Graphics>(1).setX(-84);
+    action.getAt<Phaser.GameObjects.Graphics>(2).setX(-84);
     action.add(this.label(19, 0, equipped ? "Yechish" : owned ? "Kiyish" : `Sotib olish · ${price}`, 19));
     this.selection.add(action);
   }
@@ -326,9 +328,9 @@ export class ShopScene extends Phaser.Scene {
     this.tweens.killTweensOf(action);
     action.setX(997);
     this.tweens.add({ targets: action, x: 1005, duration: 65, repeat: 2, yoyo: true });
-    const pill = this.pill.getAt<Phaser.GameObjects.Rectangle>(0);
-    pill.setStrokeStyle(3, 0xff5478);
-    this.time.delayedCall(420, () => pill.setStrokeStyle(3, GOLD));
+    const warning = this.pill.getByName<Phaser.GameObjects.Graphics>("warning");
+    warning.setVisible(true);
+    this.time.delayedCall(420, () => warning.setVisible(false));
   }
 
   private closeModal() {
@@ -344,7 +346,7 @@ export class ShopScene extends Phaser.Scene {
     const modal = this.add.container(640, 360).setDepth(101);
     this.modal = modal;
     modal.add([
-      this.add.rectangle(0, 0, 344, 312, 0x271b48).setStrokeStyle(3, FRAME[entry.rarity]),
+      gamePlate(this, 0, 0, 344, 312, 0x213452, FRAME[entry.rarity]),
       this.art(entry, 0, -63, 151),
       this.label(0, 14, entry.name, 25),
       this.add.image(-39, 54, "a-coin").setDisplaySize(23, 23),

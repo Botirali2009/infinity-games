@@ -1,3 +1,4 @@
+import { gamePlate } from "./gamePlate";
 import * as Phaser from "phaser";
 import { getDifficulty, setDifficulty } from "../core/quick";
 import type { Difficulty } from "../core/match";
@@ -14,10 +15,11 @@ const DIFFS: { id: Difficulty; label: string; color: number }[] = [
 /** Tishli g'ildirak tugmasi: sozlamalar oynasini ochadi (ovoz, musiqa, bot qiyinligi) */
 export function settingsButton(scene: Phaser.Scene, x: number, y: number, r = 30) {
   const c = scene.add.container(x, y);
-  const bg = scene.add.circle(0, 0, r + 2, 0x1a1033, 0.9).setStrokeStyle(4, 0x9b5cff).setInteractive({ useHandCursor: true });
+  const frame = gamePlate(scene, 0, 0, 60, 52, 0x263757, 0x9abdf7);
+  const bg = scene.add.rectangle(0, 0, 60, 52).setInteractive({ useHandCursor: true });
   const g = scene.add.graphics();
   gear(g, 0xffffff, r * 0.62);
-  c.add([bg, g]);
+  c.add([frame, bg, g]);
   bg.on("pointerover", () => c.setScale(1.08)).on("pointerout", () => c.setScale(1));
   bg.on("pointerup", () => openSettings(scene));
   return c;

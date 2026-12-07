@@ -1,3 +1,4 @@
+import { gamePlate } from "./gamePlate";
 import * as Phaser from "phaser";
 import { addCoins, getCoins, onCoins } from "../core/coins";
 import { sfx } from "../core/sfx";
@@ -61,10 +62,12 @@ const fmt = (ms: number) => {
 /** Tanga hisoblagichi (tepada) */
 export function coinPill(scene: Phaser.Scene, x: number, y: number) {
   const c = scene.add.container(x, y);
-  const bg = scene.add.rectangle(0, 0, 170, 48, 0x1a1033, 0.9).setStrokeStyle(3, 0xffc93c);
+  const bg = gamePlate(scene, 0, 0, 170, 48, 0x263454, 0x94733d);
+  const warning = scene.add.graphics().setName("warning").setVisible(false);
+  warning.lineStyle(3, 0xff5478).strokeRoundedRect(-85, -24, 170, 48, 14);
   const ic = scene.add.image(-60, 0, "a-coin").setDisplaySize(36, 36);
   const t = scene.add.text(-36, 0, String(getCoins()), { fontFamily: FONT, fontSize: "24px", fontStyle: "900", color: "#ffc93c" }).setOrigin(0, 0.5);
-  c.add([bg, ic, t]);
+  c.add([bg, warning, ic, t]);
   const off = onCoins((n) => {
     if (!t.active) return;
     scene.tweens.addCounter({ from: Number(t.text) || 0, to: n, duration: 600, onUpdate: (tw) => t.setText(String(Math.round(tw.getValue() ?? n))) });
@@ -76,11 +79,11 @@ export function coinPill(scene: Phaser.Scene, x: number, y: number) {
 
 /** Sovg'a qutisi va g'ildirak tugmalari (bosh sahifada) */
 export function rewardButtons(scene: Phaser.Scene, x: number, y: number) {
-  const gift = iconButton(scene, x, y, "ui-gift", () => openDaily(scene));
-  const wheel = iconButton(scene, x, y + 110, "ui-wheel", () => openWheel(scene));
-  const giftDot = scene.add.circle(x + 30, y - 30, 11, 0xf04452).setStrokeStyle(3, 0xffffff);
-  const wheelT = scene.add.text(x, y + 166, "", { fontFamily: FONT, fontSize: "14px", fontStyle: "900", color: "#ffffff", backgroundColor: "#1a1033cc", padding: { x: 6, y: 2 } }).setOrigin(0.5);
-  const wheelDot = scene.add.circle(x + 30, y + 80, 11, 0xf04452).setStrokeStyle(3, 0xffffff);
+  const gift = iconButton(scene, x, y, "ui-gift", "BONUS", () => openDaily(scene));
+  const wheel = iconButton(scene, x, y + 78, "ui-wheel", "G‘ILDIRAK", () => openWheel(scene));
+  const giftDot = scene.add.circle(x + 61, y - 26, 7, 0xf04452).setStrokeStyle(3, 0xffffff);
+  const wheelT = scene.add.text(x + 23, y + 95, "", { fontFamily: FONT, fontSize: "14px", fontStyle: "900", color: "#ffffff",  }).setOrigin(0.5);
+  const wheelDot = scene.add.circle(x + 61, y + 52, 7, 0xf04452).setStrokeStyle(3, 0xffffff);
   const upd = () => {
     giftDot.setVisible(!dailyState().claimed);
     const ms = wheelReadyIn();
@@ -90,6 +93,7 @@ export function rewardButtons(scene: Phaser.Scene, x: number, y: number) {
   upd();
   scene.time.addEvent({ delay: 1000, loop: true, callback: upd });
   scene.events.on("rewards:update", upd);
+  scene.events.once("shutdown", () => scene.events.off("rewards:update", upd));
   // bugungi bonus olinmagan bo'lsa, bir marta o'zi ochiladi
   if (!dailyState().claimed && !scene.registry.get("dailyShown")) {
     scene.registry.set("dailyShown", true);
@@ -98,14 +102,17 @@ export function rewardButtons(scene: Phaser.Scene, x: number, y: number) {
   return { gift, wheel };
 }
 
-function iconButton(scene: Phaser.Scene, x: number, y: number, key: string, onClick: () => void) {
+function iconButton(scene: Phaser.Scene, x: number, y: number, key: string, label: string, onClick: () => void) {
   const c = scene.add.container(x, y);
-  const bg = scene.add.circle(0, 0, 44, 0x1a1033, 0.85).setStrokeStyle(4, 0xffc93c).setInteractive({ useHandCursor: true });
-  const im = scene.add.image(0, -2, key);
-  im.setScale(78 / Math.max(im.width, im.height));
-  c.add([bg, im]);
-  scene.tweens.add({ targets: im, angle: { from: -6, to: 6 }, duration: 900, yoyo: true, repeat: -1, ease: "Sine.inOut" });
-  bg.on("pointerover", () => c.setScale(1.08)).on("pointerout", () => c.setScale(1)).on("pointerup", onClick);
+  const bg = gamePlate(scene, 0, 0, 152, 58, 0x2d3d62, 0x7b9fd7);
+  const im = scene.add.image(-45, 0, key);
+  im.setScale(61 / Math.max(im.width, im.height));
+  const title = scene.add.text(23, key === "ui-wheel" ? -8 : 0, label, {
+    fontFamily: FONT, fontSize: "15px", fontStyle: "900", color: "#ffffff",
+  }).setOrigin(.5);
+  const hit = scene.add.rectangle(0, 0, 152, 58).setInteractive({ useHandCursor: true });
+  c.add([bg, im, title, hit]);
+  hit.on("pointerover", () => c.setScale(1.045)).on("pointerout", () => c.setScale(1)).on("pointerup", onClick);
   return c;
 }
 

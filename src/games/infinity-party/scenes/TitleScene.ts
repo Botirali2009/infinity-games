@@ -2,6 +2,7 @@ import { attachHat } from "../core/cosmetics";
 import * as Phaser from "phaser";
 import type { MatchConfig } from "../core/match";
 import { ICON_SHOP } from "./ShopScene";
+import { gamePlate } from "../ui/gamePlate";
 import { FONT } from "../ui/button";
 import { getCharacter } from "../config/characters";
 import { levelOf, loadStats, localChar, localName, xpOf } from "../core/stats";
@@ -9,7 +10,7 @@ import { StripeBar } from "../ui/stripebar";
 import { settingsButton } from "../ui/settings";
 import { coinPill, rewardButtons } from "../ui/rewards";
 import { music } from "../core/sfx";
-import { ICON_CHART, ICON_CUP, ICON_GLOBE, ICON_PLAY, type Draw } from "../ui/drawicons";
+import { ICON_CUP, ICON_GLOBE, ICON_PLAY, type Draw } from "../ui/drawicons";
 
 /**
  * Infinity Party bosh sahifasi: poster, uchta katta tugma (O'ynash, Turnir, Onlayn).
@@ -55,21 +56,15 @@ export class TitleScene extends Phaser.Scene {
     });
     this.tweens.add({ targets: btns[0], scale: 1.04, duration: 800, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: 900 });
 
-    settingsButton(this, 1124, 58, 30);
-    coinPill(this, 960, 58);
+    settingsButton(this, 1178, 58, 30);
+    coinPill(this, 1057, 58);
     const shop = () => this.scene.start("Shop", this.last);
-    const bag = this.add.circle(830, 58, 30, 0x1a1033, .94).setStrokeStyle(3, 0xffc93c).setInteractive({ useHandCursor: true });
-    ICON_SHOP(this.add.graphics({ x: 830, y: 58 }), 0xffc93c);
+    gamePlate(this, 931, 58, 60, 52, 0x263757, 0x9abdf7);
+    const bag = this.add.rectangle(931, 58, 60, 52).setInteractive({ useHandCursor: true });
+    ICON_SHOP(this.add.graphics({ x: 931, y: 58 }), 0xffc93c);
     bag.on("pointerup", shop);
-    rewardButtons(this, 84, 170);
+    rewardButtons(this, 114, 170);
     music.play("menu");
-    // statistika: o'ng yuqorida ikonka-tugma
-    const st = this.add.container(1210, 58);
-    const sbg = this.add.circle(0, 0, 32, 0x1a1033, 0.9).setStrokeStyle(4, 0xffc93c).setInteractive({ useHandCursor: true });
-    const sic = this.add.graphics();
-    ICON_CHART(sic, 0xffc93c);
-    st.add([sbg, sic]);
-    const stats = () => this.scene.start("Stats", { ...this.last, tab: "REYTING" });
     const profile = () => this.scene.start("Stats", { ...this.last, tab: "PROFIL" });
 
     // profil: chap yuqorida avatar, ism va daraja (Stickman Party'dek)
@@ -78,7 +73,8 @@ export class TitleScene extends Phaser.Scene {
     const me = getCharacter(localChar());
     const pc = this.add.container(40, 30);
     const pw = 300;
-    const pbg = this.add.rectangle(0, 0, pw, 64, 0x1a1033, 0.88).setOrigin(0).setStrokeStyle(3, me.tint).setInteractive({ useHandCursor: true });
+    const frame = gamePlate(this, pw / 2, 32, pw, 64, 0x213052, 0x83a8eb);
+    const pbg = this.add.rectangle(0, 0, pw, 64).setOrigin(0).setInteractive({ useHandCursor: true });
     const av = this.add.circle(34, 32, 26, me.tint, 0.3).setStrokeStyle(3, me.tint);
     const avi = this.add.image(34, 32, `lobby-${me.id}`);
     avi.setScale(Math.min(50 / avi.width, 50 / avi.height));
@@ -86,20 +82,17 @@ export class TitleScene extends Phaser.Scene {
     const lvT = this.add.text(72, 46, `${lv.level}-DARAJA`, { fontFamily: FONT, fontSize: "13px", fontStyle: "900", color: "#c9b8ff" }).setOrigin(0, 0.5);
     const xb = new StripeBar(this, 0, 0, 120, 10, 0x9b5cff).setValue(lv.next ? (lv.xp - lv.from) / (lv.next - lv.from) : 1, true);
     xb.setPosition(72 + lvT.width + 74, 46);
-    pc.add([pbg, av, avi, nm, lvT, xb]);
+    pc.add([frame, pbg, av, avi, nm, lvT, xb]);
     attachHat(this, pc, me.id, 40, 34, 33);
     pbg.on("pointerover", () => pc.setScale(1.03)).on("pointerout", () => pc.setScale(1)).on("pointerup", profile);
-    sbg.on("pointerover", () => st.setScale(1.08)).on("pointerout", () => st.setScale(1)).on("pointerup", stats);
 
     this.add.text(1268, 712, "1-4 o'yinchi · 28 mini-o'yin", { fontFamily: FONT, fontSize: "13px", fontStyle: "800", color: "#b9b3e6" }).setOrigin(1, 1);
 
     const kb = this.input.keyboard!;
     kb.on("keydown-ENTER", play);
-    kb.on("keydown-SPACE", play);
     kb.on("keydown-T", tour);
     kb.on("keydown-O", online);
     kb.on("keydown-B", shop);
-    kb.on("keydown-S", stats);
     kb.on("keydown-P", profile);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
   }
