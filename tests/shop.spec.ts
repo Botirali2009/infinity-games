@@ -122,4 +122,24 @@ test("shop UI purchases a hat and match renders equipped hat and tank skin", asy
     expect(bots[0]).toMatchObject({ width: 52, height: 58, rear: 29, radius: 24, turret: true });
     expect(bots[0].texture).toMatch(/^td-tank-hull_/);
   }
+
+  await page.evaluate(() => {
+    const game = (window as unknown as { __party: Phaser.Game & { buy(id: string, char: string): boolean } }).__party;
+    if (!game.buy("car_nightfang", "bolt")) throw new Error("Car purchase did not succeed");
+    game.scene.getScene("TankBattle").scene.start("MicroRally", {
+      game: "micro-rally", humans: ["bolt"], mode: "solo", p1: "bolt", p2: "ray", difficulty: "medium",
+    });
+  });
+  await active("MicroRally");
+  const cars = await page.evaluate(() => {
+    type Kart = { seat: { human: number }; img: Phaser.GameObjects.Image; body: Phaser.Physics.Arcade.Body };
+    const game = (window as unknown as { __party: Phaser.Game }).__party;
+    const rally = game.scene.getScene("MicroRally") as unknown as { karts: Kart[] };
+    return rally.karts.map(({ seat, img, body }) => ({
+      human: seat.human, texture: img.texture.key, width: Math.round(img.displayWidth), height: Math.round(img.displayHeight), radius: body.radius,
+    }));
+  });
+  expect(cars.find((car) => car.human)?.texture).toBe("shop-car_nightfang-top");
+  expect(cars.every((car) => car.width === 48 && car.height === 60 && car.radius === 20)).toBe(true);
+  expect(cars.filter((car) => !car.human).every((car) => car.texture.startsWith("td-rally-kart_"))).toBe(true);
 });

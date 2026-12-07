@@ -43,8 +43,8 @@ export function lobbyPortrait(scene: Phaser.Scene, x: number, y: number, char: C
   return portrait;
 }
 
-export function tankSkin(scene: Phaser.Scene, id: CharacterId) {
-  const key = shopItem(equipmentFor(id).tank)?.inGame;
+export function vehicleSkin(scene: Phaser.Scene, id: CharacterId, slot: "tank" | "car") {
+  const key = shopItem(equipmentFor(id)[slot])?.inGame;
   return key && scene.textures.exists(key) ? key : undefined;
 }
 

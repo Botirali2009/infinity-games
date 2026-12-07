@@ -276,6 +276,7 @@ function removePlayer(code, id, uid, reason = "left") {
 const EQUIPMENT = {
   hat: new Set(["hat_cap", "hat_beanie", "hat_cowboy", "hat_headphones", "hat_viking", "hat_wizard", "hat_astronaut", "hat_crown"]),
   tank: new Set(["tank_desert", "tank_forest", "tank_arctic", "tank_lava", "tank_neon", "tank_gold"]),
+  car: new Set(["car_sunbug", "car_tidecutter", "car_nightfang"]),
   victory: new Set(["win_confetti", "win_fireworks", "win_stars", "win_lightning"]),
 };
 function equipmentFor(wardrobe, char) {

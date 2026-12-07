@@ -104,7 +104,7 @@ export class PreloadScene extends Phaser.Scene {
     for (const c of CHARACTERS) this.load.image(`lobby-${c.id}`, `/party/lobby/${c.id}.png`);
     for (const item of SHOP_ITEMS) {
       this.load.image(item.texture, `/party/shop/${item.id}.png`);
-      if (item.inGame) this.load.image(item.inGame, `/party/shop/${item.id}_hull.png`);
+      if (item.inGame) this.load.image(item.inGame, `/party/shop/${item.id}_${item.slot === "car" ? "top" : "hull"}.png`);
     }
     for (const g of MINI_GAMES) this.load.image(`thumb-${g.id}`, `/party/thumbs/${g.id}.jpg`);
     // Tank Battle xaritalari: rasm va devorlar

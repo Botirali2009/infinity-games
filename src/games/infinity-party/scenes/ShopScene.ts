@@ -31,6 +31,10 @@ const FRAME = { common: 0x9899ac, rare: 0x60baff, epic: 0xbc83ff, legendary: GOL
 const TABS: [Slot, Draw][] = [
   ["hat", (g, c) => { g.fillStyle(c).fillRoundedRect(-11, -13, 22, 21, 8).fillRoundedRect(-17, 4, 34, 7, 3); }],
   ["tank", (g, c) => { g.fillStyle(c).fillRoundedRect(-15, -8, 30, 19, 4).fillRoundedRect(-6, -12, 12, 17, 3).fillRect(-2, -18, 4, 11); }],
+  ["car", (g, c) => {
+    g.fillStyle(c).fillRoundedRect(-16, -3, 32, 12, 4).fillRoundedRect(-10, -10, 20, 12, 4);
+    g.fillStyle(0x20354d).fillCircle(-9, 9, 4).fillCircle(9, 9, 4);
+  }],
   ["victory", ICON_CUP],
 ];
 
@@ -180,10 +184,10 @@ export class ShopScene extends Phaser.Scene {
     this.grid.removeAll(true);
     this.rail.removeAll(true);
     this.selection.removeAll(true);
-    const names = { hat: "Shlyapalar", tank: "Tanklar", victory: "Effektlar" };
+    const names = { hat: "Shlyapalar", tank: "Tanklar", car: "Mashinalar", victory: "Effektlar" };
     for (const [i, [slot, draw]] of TABS.entries()) {
       const active = slot === this.slot;
-      const tab = this.button(438 + i * 170, 54, 156, 48, active ? 0x287478 : 0x20354d, draw, () => {
+      const tab = this.button(380 + i * 160, 54, 156, 48, active ? 0x287478 : 0x20354d, draw, () => {
         if (this.slot === slot) return;
         this.scroll = 0;
         this.slot = slot;
@@ -274,7 +278,7 @@ export class ShopScene extends Phaser.Scene {
     this.tweens.killTweensOf(this.preview);
     this.preview.setY(264);
     const entry = this.selected;
-    if (entry.slot === "tank") this.preview.add(this.art(entry, 0, -16, 320));
+    if (entry.slot === "tank" || entry.slot === "car") this.preview.add(this.art(entry, 0, -16, 320));
     else {
       const body = this.add.image(0, 0, `${this.character.id}-body`).setDisplaySize(204, 204);
       this.preview.add(body);

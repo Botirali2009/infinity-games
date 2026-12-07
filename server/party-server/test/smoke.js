@@ -36,10 +36,10 @@ const fl = await emit(a, "friends:get", {});
 if (fl.friends[0]?.uid !== sb.uid || fl.friends[0].status !== "online") fail("do'st ro'yxati");
 
 // xona: 6 belgili kod
-const created = await emit(a, "room:create", { game: "sumo-push", character: "bolt", wardrobe: { bolt: { hat: "hat_cap", tank: "unknown", victory: "tank_lava" } } });
+const created = await emit(a, "room:create", { game: "sumo-push", character: "bolt", wardrobe: { bolt: { hat: "hat_cap", car: "car_sunbug", tank: "unknown", victory: "tank_lava" } } });
 if (!created.ok || created.state.code.length !== 6) fail("xona kodi");
 const equipment = created.state.players[0].equipment;
-if (equipment?.hat !== "hat_cap" || equipment?.tank || equipment?.victory) fail("xarid qilingan bezak");
+if (equipment?.hat !== "hat_cap" || equipment?.car !== "car_sunbug" || equipment?.tank || equipment?.victory) fail("xarid qilingan bezak");
 
 // taklif: A -> B, B kod bilan kiradi
 const inv = once(b, "invite");

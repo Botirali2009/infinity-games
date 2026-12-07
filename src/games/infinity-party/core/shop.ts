@@ -1,7 +1,7 @@
 import type { CharacterId } from "../config/characters";
 import { getCoins, spendCoins, SHOP_KEY } from "./coins";
 
-export type Slot = "hat" | "tank" | "victory";
+export type Slot = "hat" | "tank" | "car" | "victory";
 export type Rarity = "common" | "rare" | "epic" | "legendary";
 export type Equipment = Partial<Record<Slot, string>>;
 export interface ShopItem {
@@ -16,7 +16,7 @@ export interface ShopItem {
 
 export const RARITY_PRICE = { common: 150, rare: 400, epic: 900, legendary: 2000 };
 const item = (id: string, slot: Slot, name: string, rarity: Rarity): ShopItem =>
-  ({ id, slot, name, rarity, price: RARITY_PRICE[rarity], texture: `shop-${id}`, ...(slot === "tank" ? { inGame: `shop-${id}-hull` } : {}) });
+  ({ id, slot, name, rarity, price: RARITY_PRICE[rarity], texture: `shop-${id}`, ...(slot === "tank" || slot === "car" ? { inGame: `shop-${id}-${slot === "tank" ? "hull" : "top"}` } : {}) });
 
 export const SHOP_ITEMS = [
   item("hat_cap", "hat", "Kepka", "common"),
@@ -33,6 +33,9 @@ export const SHOP_ITEMS = [
   item("tank_lava", "tank", "Lava", "epic"),
   item("tank_neon", "tank", "Neon", "epic"),
   item("tank_gold", "tank", "Oltin", "legendary"),
+  item("car_sunbug", "car", "Quyosh", "common"),
+  item("car_tidecutter", "car", "To‘lqin", "rare"),
+  item("car_nightfang", "car", "Tun tig‘i", "epic"),
   item("win_confetti", "victory", "Konfetti", "common"),
   item("win_fireworks", "victory", "Mushak", "rare"),
   item("win_stars", "victory", "Yulduzlar", "epic"),
@@ -57,7 +60,7 @@ export function shopPrice(entry: ShopItem, day = shopDay()) {
 }
 
 const chars: CharacterId[] = ["bolt", "ray", "blaze", "mint"];
-const slots: Slot[] = ["hat", "tank", "victory"];
+const slots: Slot[] = ["hat", "tank", "car", "victory"];
 
 export interface ShopState {
   v: 1;

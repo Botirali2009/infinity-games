@@ -89,7 +89,8 @@ test("Infinity Party starts a playable round after reopening offline", async ({ 
     const tanks = ["arctic", "desert", "forest", "gold", "lava", "neon"]
       .flatMap((id) => [`shop-tank_${id}`, `shop-tank_${id}-hull`]);
     const effects = ["confetti", "fireworks", "lightning", "stars"].map((id) => `shop-win_${id}`);
-    return ["shop-hat_crown", ...tanks, ...effects].every((key) => game.textures.exists(key));
+    const cars = ["sunbug", "tidecutter", "nightfang"].flatMap((id) => [`shop-car_${id}`, `shop-car_${id}-top`]);
+    return ["shop-hat_crown", ...tanks, ...effects, ...cars].every((key) => game.textures.exists(key));
   });
   expect(texturesReady).toBe(true);
   await page.keyboard.press("Escape");
