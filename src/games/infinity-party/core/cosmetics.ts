@@ -58,6 +58,9 @@ export function playVictory(
   if (item?.slot !== "victory" || !scene.textures.exists(item.texture)) return;
   const colors = [0xffd568, 0xff7676, 0x50e5d4, 0xe5a1ff];
   if (item.id === "win_lightning") {
+    const flare = scene.add.image(0, -size * .2, item.texture).setDisplaySize(size * 2.5, size * 2.5).setAlpha(.85);
+    parent.add(flare);
+    scene.tweens.add({ targets: flare, alpha: 0, duration: 340, onComplete: () => flare.destroy() });
     const bolt = scene.add.graphics();
     const segments = [[-.30, -1.18], [-.62, -.56], [-.35, -.61], [-.66, .08], [-.38, -.03], [-.53, .45]];
     for (const [width, color, alpha] of [[15, 0x43cdf3, .33], [7, 0x72edff, .9], [2, 0xf5ffff, 1]]) {
@@ -101,11 +104,19 @@ export function playVictory(
   }
 
   const stars = item.id === "win_stars";
+  if (stars) {
+    const trail = scene.add.image(0, size * .35, item.texture).setDisplaySize(size * 2.4, size * 2.4).setAlpha(.75);
+    parent.add(trail);
+    scene.tweens.add({ targets: trail, y: -size * .6, alpha: 0, duration: 940, ease: "Cubic.easeOut", onComplete: () => trail.destroy() });
+  }
   for (let i = 0; i < 16; i++) {
     const angle = i * 2.4;
     const dx = Math.cos(angle);
     const dy = Math.sin(angle);
-    const particle = scene.add.graphics({ x: dx * size * .5, y: stars ? dy * size * .45 : -size });
+    const particle = scene.add.graphics({
+      x: dx * size * .5,
+      y: stars ? dy * size * .45 : -size * (.76 + (i % 5) * .12),
+    });
     const color = colors[i % colors.length];
     if (stars) {
       particle.fillStyle(color).fillTriangle(-7, 0, 7, 0, 0, -8).fillTriangle(-7, 0, 7, 0, 0, 8);

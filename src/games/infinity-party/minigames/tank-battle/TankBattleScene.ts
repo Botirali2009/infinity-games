@@ -26,6 +26,9 @@ const OY = 8; // 720 - 11*64 = 16 → yuqori va pastda 8px
 const ROUND_MS: Record<TankMode, number> = { classic: 120_000, ctf: 150_000, knockout: 120_000 };
 const CAPS_TO_WIN = 3;
 const TANK_R = 24;
+const TANK_WIDTH = 52;
+const TANK_BODY_HEIGHT = 58;
+const TANK_SKIN_HEIGHT = 68;
 const COLOR_OF: Record<string, string> = { bolt: "blue", ray: "red", blaze: "yellow", mint: "green" };
 const TEAM_TINT = [0x3b8bff, 0xff4d5e];
 const TEAM_HEX = ["#5aa2ff", "#ff6b78"];
@@ -224,8 +227,9 @@ export class TankBattleScene extends MatchScene {
     const hull = this.add.image(at.x, at.y, skin ?? `td-tank-hull_${color}`).setDepth(20);
     // Shop skins include a barrel in the top-down sprite.
     const integratedTurret = !!skin;
-    hull.setScale((integratedTurret ? 72 : 58) / hull.height);
-    if (integratedTurret) hull.setOrigin(0.5, 0.57);
+    const hullHeight = integratedTurret ? TANK_SKIN_HEIGHT : TANK_BODY_HEIGHT;
+    // The extra space in the shop sprite is above the chassis, for the barrel.
+    hull.setDisplaySize(TANK_WIDTH, hullHeight).setOrigin(0.5, (hullHeight - TANK_BODY_HEIGHT / 2) / hullHeight);
     const turret = this.add.image(at.x, at.y, `td-tank-tur_${color}`).setDepth(21).setOrigin(0.5, 0.62);
     turret.setScale(50 / turret.height).setVisible(!integratedTurret);
     const shieldFx = this.add.circle(at.x, at.y, 38, 0x4fc3ff, 0.18).setStrokeStyle(3, 0x9be3ff, 0.9).setDepth(22).setVisible(false);

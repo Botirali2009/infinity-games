@@ -82,22 +82,44 @@ test("shop UI purchases a hat and match renders equipped hat and tank skin", asy
   });
   expect(hat).toBe("shop-hat_cap");
 
-  await page.evaluate(() => {
-    const game = (window as unknown as { __party: Phaser.Game & { buy(id: string, char: string): boolean; addCoins(n: number): number } }).__party;
-    game.addCoins(450);
-    if (!game.buy("tank_arctic", "bolt")) throw new Error("Tank purchase did not succeed");
-    game.scene.getScene("CrazyRun").scene.start("TankBattle", {
-      game: "tank-battle", humans: ["bolt"], mode: "solo", p1: "bolt", p2: "ray", difficulty: "medium", map: 0,
-    });
-  });
-  await active("TankBattle");
-  const textures = await page.evaluate(() => {
-    const game = (window as unknown as { __party: Phaser.Game }).__party;
-    const race = game.scene.getScene("TankBattle") as unknown as {
-      tanks: { seat: { human: number }; hull: Phaser.GameObjects.Image; turret: Phaser.GameObjects.Image }[];
+  const tankConfig = { game: "tank-battle", humans: ["bolt", "ray", "blaze"], mode: "duo", p1: "bolt", p2: "ray", difficulty: "medium", map: 0 };
+  const readTanks = () => page.evaluate(() => {
+    type Tank = {
+      seat: { human: number };
+      hull: Phaser.GameObjects.Image;
+      turret: Phaser.GameObjects.Image;
+      body: Phaser.Physics.Arcade.Body;
     };
-    return race.tanks.map((tank) => ({ human: tank.seat.human, texture: tank.hull.texture.key, turret: tank.turret.visible }));
+    const game = (window as unknown as { __party: Phaser.Game }).__party;
+    const race = game.scene.getScene("TankBattle") as unknown as { tanks: Tank[] };
+    return race.tanks.map(({ seat, hull, turret, body }) => ({
+      texture: hull.texture.key,
+      human: seat.human,
+      width: Math.round(hull.displayWidth),
+      height: Math.round(hull.displayHeight),
+      rear: Math.round(hull.displayHeight * (1 - hull.originY)),
+      radius: body.radius,
+      turret: turret.visible,
+    }));
   });
-  expect(textures.find((tank) => tank.human === 1)).toMatchObject({ texture: "shop-tank_arctic-hull", turret: false });
-  expect(textures.filter((tank) => !tank.human).every((tank) => tank.texture.startsWith("td-tank-hull_"))).toBe(true);
+
+  for (const [index, skins] of [["arctic", "desert", "lava"], ["forest", "neon", "gold"]].entries()) {
+    await page.evaluate(({ skins, index, tankConfig }) => {
+      const game = (window as unknown as { __party: Phaser.Game & { buy(id: string, char: string): boolean; addCoins(n: number): number } }).__party;
+      game.addCoins(10_000);
+      skins.forEach((skin, i) => {
+        if (!game.buy(`tank_${skin}`, tankConfig.humans[i])) throw new Error("Tank purchase did not succeed");
+      });
+      if (index === 0) game.scene.getScene("CrazyRun").scene.start("TankBattle", tankConfig);
+      else game.scene.getScene("TankBattle").scene.restart(tankConfig);
+    }, { skins, index, tankConfig });
+    await active("TankBattle");
+    await expect.poll(async () => (await readTanks()).filter((tank) => tank.human)).toEqual(
+      skins.map((skin, i) => ({ texture: `shop-tank_${skin}-hull`, human: i + 1, width: 52, height: 68, rear: 29, radius: 24, turret: false })),
+    );
+    const bots = (await readTanks()).filter((tank) => !tank.human);
+    expect(bots).toHaveLength(1);
+    expect(bots[0]).toMatchObject({ width: 52, height: 58, rear: 29, radius: 24, turret: true });
+    expect(bots[0].texture).toMatch(/^td-tank-hull_/);
+  }
 });
