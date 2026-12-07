@@ -126,7 +126,7 @@ function panel(scene: Phaser.Scene, w: number, h: number, key: string, title: st
   const gift = key === "ui-gift";
   const rim = gift ? 0xc87a8d : 0x4d9cbd;
   ov.add(gamePlate(scene, 640, 360, w, h, gift ? 0x302242 : 0x172d4b, rim));
-  ov.add(gamePlate(scene, 640, top + 51, w - 36, 64, gift ? 0x593052 : 0x244961, rim));
+
   const im = scene.add.image(640 - w / 2 + 68, top + 50, key);
   im.setScale(66 / Math.max(im.width, im.height));
   const heading = scene.add.text(640, top + 50, title, {
@@ -198,9 +198,9 @@ function openDaily(scene: Phaser.Scene) {
 /** Omad g'ildiragi: 8 bo'lak, aylanib bittasida to'xtaydi */
 function openWheel(scene: Phaser.Scene) {
   sfx.click();
-  const { ov, shut } = panel(scene, 632, 620, "ui-wheel", "OMAD G‘ILDIRAGI");
-  const cx = 640, cy = 376, R = 172;
-  ov.add(scene.add.circle(cx, cy + 7, R + 24, 0x091629).setStrokeStyle(4, 0x315570));
+  const { ov, shut } = panel(scene, 930, 548, "ui-wheel", "OMAD G‘ILDIRAGI");
+  const cx = 438, cy = 392, R = 167;
+  const controlX = 844;
   const wheel = scene.add.container(cx, cy);
   const g = scene.add.graphics();
   const seg = (Math.PI * 2) / WHEEL.length;
@@ -227,17 +227,25 @@ function openWheel(scene: Phaser.Scene) {
   const hubCoin = scene.add.image(0, 0, "a-coin").setDisplaySize(40, 40);
   const pointer = scene.add.graphics();
   pointer.fillStyle(0xf04452).fillTriangle(-20, -R - 34, 20, -R - 34, 0, -R + 6).lineStyle(4, 0x1a1033).strokeTriangle(-20, -R - 34, 20, -R - 34, 0, -R + 6);
-  const fixed = scene.add.container(cx, cy, [rim, hub, hubCoin, pointer]);
+  wheel.add(rim);
+  const fixed = scene.add.container(cx, cy, [hub, hubCoin, pointer]);
   ov.add([wheel, fixed]);
 
-  const btn = scene.add.container(640, 614);
+  const status = scene.add.text(controlX, 316, "Bepul aylantirish", {
+    fontFamily: FONT, fontSize: "28px", fontStyle: "900", color: "#ffc979",
+  }).setOrigin(0.5);
+  const detail = scene.add.text(controlX, 369, "Har 5 soatda bir marta", {
+    fontFamily: FONT, fontSize: "19px", color: "#b7c9e7",
+  }).setOrigin(0.5);
+  const btn = scene.add.container(controlX, 449);
   const ready = wheelReadyIn() === 0;
   const face = gamePlate(scene, 0, 0, 290, 58, ready ? 0x237d83 : 0x243d5d, ready ? 0x57d1ca : 0x4e779d);
   const bg = scene.add.rectangle(0, 0, 290, 58).setInteractive({ useHandCursor: ready });
   const t = scene.add.text(0, 0, ready ? "AYLANTIRISH" : `YANA ${fmt(wheelReadyIn())}`, { fontFamily: FONT, fontSize: "26px", fontStyle: "900", color: "#ffffff", stroke: "#1a1033", strokeThickness: 5 }).setOrigin(0.5);
   btn.add([face, bg, t]);
-  ov.add(btn);
+  ov.add([status, detail, btn]);
   if (!ready) {
+    status.setText("Keyingi aylantirish");
     const tm = scene.time.addEvent({ delay: 1000, loop: true, callback: () => t.active && t.setText(`YANA ${fmt(wheelReadyIn())}`) });
     ov.once("destroy", () => tm.remove());
     return;
@@ -247,7 +255,8 @@ function openWheel(scene: Phaser.Scene) {
     if (spinning) return;
     spinning = true;
     write(WHEEL_KEY, Date.now());
-    btn.setAlpha(0.5);
+    bg.disableInteractive();
+    t.setText("AYLANMOQDA…");
     // natija: kichik summalar ko'proq tushadi
     const weights = WHEEL.map((v) => 1 / Math.sqrt(v));
     let r = Math.random() * weights.reduce((a, b) => a + b, 0);
@@ -261,7 +270,7 @@ function openWheel(scene: Phaser.Scene) {
       duration: 4200,
       ease: "Cubic.out",
       onUpdate: () => {
-        const s = Math.floor(((((-wheel.angle + seg * 0) % 360) + 360) % 360) / (360 / WHEEL.length));
+        const s = Math.floor((((-wheel.angle % 360) + 360) % 360) / (360 / WHEEL.length));
         if (s !== lastSeg) {
           lastSeg = s;
           sfx.tick();
@@ -270,11 +279,12 @@ function openWheel(scene: Phaser.Scene) {
       onComplete: () => {
         const amt = WHEEL[pick];
         addCoins(amt);
+        if (!ov.active) return;
         sfx.win();
-        burst(scene, cx, cy, ov);
-        const res = scene.add.text(cx, cy, `+${amt}`, { fontFamily: FONT, fontSize: "84px", fontStyle: "900", color: "#ffc93c", stroke: "#1a1033", strokeThickness: 12 }).setOrigin(0.5).setScale(0);
-        ov.add(res);
-        scene.tweens.add({ targets: res, scale: 1, duration: 360, ease: "Back.out" });
+        burst(scene, controlX, 316, ov);
+        status.setText(`+${amt} tanga`);
+        detail.setText("Hisobingizga qo‘shildi");
+        btn.setVisible(false);
         scene.time.delayedCall(1800, shut);
       },
     });
