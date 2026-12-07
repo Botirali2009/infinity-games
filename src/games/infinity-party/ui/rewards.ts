@@ -81,9 +81,9 @@ export function coinPill(scene: Phaser.Scene, x: number, y: number) {
 export function rewardButtons(scene: Phaser.Scene, x: number, y: number) {
   const gift = iconButton(scene, x, y, "ui-gift", "BONUS", () => openDaily(scene));
   const wheel = iconButton(scene, x, y + 78, "ui-wheel", "G‘ILDIRAK", () => openWheel(scene));
-  const giftDot = scene.add.circle(x + 61, y - 26, 7, 0xf04452).setStrokeStyle(3, 0xffffff);
+  const giftDot = scene.add.circle(x + 61, y - 26, 7, 0xffcc69).setStrokeStyle(3, 0x532545);
   const wheelT = scene.add.text(x + 23, y + 95, "", { fontFamily: FONT, fontSize: "14px", fontStyle: "900", color: "#ffffff",  }).setOrigin(0.5);
-  const wheelDot = scene.add.circle(x + 61, y + 52, 7, 0xf04452).setStrokeStyle(3, 0xffffff);
+  const wheelDot = scene.add.circle(x + 61, y + 52, 7, 0x67f3db).setStrokeStyle(3, 0x153858);
   const upd = () => {
     giftDot.setVisible(!dailyState().claimed);
     const ms = wheelReadyIn();
@@ -104,7 +104,8 @@ export function rewardButtons(scene: Phaser.Scene, x: number, y: number) {
 
 function iconButton(scene: Phaser.Scene, x: number, y: number, key: string, label: string, onClick: () => void) {
   const c = scene.add.container(x, y);
-  const bg = gamePlate(scene, 0, 0, 152, 58, 0x2d3d62, 0x7b9fd7);
+  const wheel = key === "ui-wheel";
+  const bg = gamePlate(scene, 0, 0, 152, 58, wheel ? 0x236077 : 0x713967, wheel ? 0x5bd3df : 0xe99867);
   const im = scene.add.image(-45, 0, key);
   im.setScale(61 / Math.max(im.width, im.height));
   const title = scene.add.text(23, key === "ui-wheel" ? -8 : 0, label, {
@@ -116,16 +117,23 @@ function iconButton(scene: Phaser.Scene, x: number, y: number, key: string, labe
   return c;
 }
 
-function panel(scene: Phaser.Scene, w: number, h: number, key: string) {
+function panel(scene: Phaser.Scene, w: number, h: number, key: string, title: string) {
   // orqa fon alohida obyekt (konteynerdan tashqarida): ostidagi tugmalarni to'sadi, panel tugmalarini emas
   const blocker = scene.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.8).setOrigin(0).setDepth(599).setInteractive();
   const ov = scene.add.container(0, 0).setDepth(600);
   ov.once("destroy", () => blocker.destroy());
-  ov.add(scene.add.rectangle(640, 360, w, h, 0x1a1033, 0.98).setStrokeStyle(5, 0xffc93c));
-  const im = scene.add.image(640, 360 - h / 2, key);
-  im.setScale(110 / im.height);
-  ov.add(im);
-  const close = scene.add.container(640 + w / 2 - 6, 360 - h / 2 + 6);
+  const top = 360 - h / 2;
+  const gift = key === "ui-gift";
+  const rim = gift ? 0xc87a8d : 0x4d9cbd;
+  ov.add(gamePlate(scene, 640, 360, w, h, gift ? 0x302242 : 0x172d4b, rim));
+  ov.add(gamePlate(scene, 640, top + 51, w - 36, 64, gift ? 0x593052 : 0x244961, rim));
+  const im = scene.add.image(640 - w / 2 + 68, top + 50, key);
+  im.setScale(66 / Math.max(im.width, im.height));
+  const heading = scene.add.text(640, top + 50, title, {
+    fontFamily: FONT, fontSize: "32px", fontStyle: "900", color: gift ? "#ffd6ad" : "#a5efff",
+  }).setOrigin(0.5);
+  ov.add([im, heading]);
+  const close = scene.add.container(640 + w / 2 - 55, top + 50);
   const cb = scene.add.circle(0, 0, 24, 0xf04452).setStrokeStyle(3, 0x1a1033).setInteractive({ useHandCursor: true });
   const cx = scene.add.graphics();
   cx.lineStyle(5, 0xffffff).beginPath().moveTo(-8, -8).lineTo(8, 8).moveTo(8, -8).lineTo(-8, 8).strokePath();
@@ -142,7 +150,7 @@ function panel(scene: Phaser.Scene, w: number, h: number, key: string) {
 /** Kundalik bonus: 5 ta kun kartasi, bugungisi yonib turadi */
 function openDaily(scene: Phaser.Scene) {
   sfx.click();
-  const { ov, shut } = panel(scene, 900, 420, "ui-gift");
+  const { ov, shut } = panel(scene, 900, 450, "ui-gift", "KUNLIK BONUS");
   const st = dailyState();
   DAILY.forEach((amt, i) => {
     const day = i + 1;
@@ -150,7 +158,7 @@ function openDaily(scene: Phaser.Scene) {
     const done = day < st.day || (st.claimed && day === st.day);
     const now = day === st.day && !st.claimed;
     const card = scene.add.container(x, y);
-    const bg = scene.add.rectangle(0, 0, 150, 190, now ? 0xffc93c : done ? 0x2b6b3a : 0x2a1f4a).setStrokeStyle(5, now ? 0xffffff : 0x0b0620);
+    const bg = gamePlate(scene, 0, 0, 150, 180, now ? 0xffc365 : done ? 0x245955 : 0x423353, now ? 0xe98c4d : done ? 0x51ab96 : 0x6b527e);
     const big = day === DAILY.length;
     const coin = scene.add.image(0, -10, "a-coin").setDisplaySize(big ? 84 : 64, big ? 84 : 64);
     const amtT = scene.add.text(0, 52, `+${amt}`, { fontFamily: FONT, fontSize: "28px", fontStyle: "900", color: now ? "#1a1033" : "#ffffff" }).setOrigin(0.5);
@@ -161,16 +169,18 @@ function openDaily(scene: Phaser.Scene) {
       ck.fillStyle(0x22cc4d).fillCircle(46, -66, 18).lineStyle(5, 0xffffff).beginPath().moveTo(37, -66).lineTo(44, -58).lineTo(56, -74).strokePath();
       card.add(ck);
     }
-    if (now) scene.tweens.add({ targets: card, scale: 1.06, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     ov.add(card);
   });
   if (!st.claimed) {
     const btn = scene.add.container(640, 520);
-    const bg = scene.add.rectangle(0, 0, 260, 64, 0x22cc4d).setStrokeStyle(5, 0x1a1033).setInteractive({ useHandCursor: true });
+    const face = gamePlate(scene, 0, 0, 260, 58, 0x228e70, 0x6ce0af);
+    const bg = scene.add.rectangle(0, 0, 260, 58).setInteractive({ useHandCursor: true });
     const t = scene.add.text(0, 0, "OLISH", { fontFamily: FONT, fontSize: "30px", fontStyle: "900", color: "#ffffff", stroke: "#1a1033", strokeThickness: 6 }).setOrigin(0.5);
-    btn.add([bg, t]);
+    btn.add([face, bg, t]);
     ov.add(btn);
     bg.on("pointerup", () => {
+      bg.disableInteractive();
+      t.setText("OLINDI");
       const amt = DAILY[st.day - 1];
       write(DAILY_KEY, { day: today(), streak: st.day });
       addCoins(amt);
@@ -178,28 +188,37 @@ function openDaily(scene: Phaser.Scene) {
       burst(scene, 640, 370, ov);
       scene.time.delayedCall(900, shut);
     });
+  } else {
+    ov.add(scene.add.text(640, 520, "BUGUNGI BONUS OLINGAN", {
+      fontFamily: FONT, fontSize: "20px", fontStyle: "900", color: "#a6dfcb",
+    }).setOrigin(0.5));
   }
 }
 
 /** Omad g'ildiragi: 8 bo'lak, aylanib bittasida to'xtaydi */
 function openWheel(scene: Phaser.Scene) {
   sfx.click();
-  const { ov, shut } = panel(scene, 640, 600, "ui-wheel");
-  const cx = 640, cy = 380, R = 190;
+  const { ov, shut } = panel(scene, 632, 620, "ui-wheel", "OMAD G‘ILDIRAGI");
+  const cx = 640, cy = 376, R = 172;
+  ov.add(scene.add.circle(cx, cy + 7, R + 24, 0x091629).setStrokeStyle(4, 0x315570));
   const wheel = scene.add.container(cx, cy);
   const g = scene.add.graphics();
   const seg = (Math.PI * 2) / WHEEL.length;
   WHEEL.forEach((amt, i) => {
     const a0 = -Math.PI / 2 - seg / 2 + i * seg;
     g.fillStyle(WHEEL_COLORS[i]).slice(0, 0, R, a0, a0 + seg, false).fillPath();
-    g.lineStyle(4, 0x1a1033).slice(0, 0, R, a0, a0 + seg, false).strokePath();
+    g.fillStyle(0xffffff, .11).slice(0, 0, R, a0 + .055, a0 + seg - .055, false).fillPath();
+    g.fillStyle(WHEEL_COLORS[i]).slice(0, 0, R - 16, a0, a0 + seg, false).fillPath();
+    g.lineStyle(3, 0x192a48).slice(0, 0, R, a0, a0 + seg, false).strokePath();
     const am = a0 + seg / 2;
     const t = scene.add.text(Math.cos(am) * R * 0.68, Math.sin(am) * R * 0.68, String(amt), { fontFamily: FONT, fontSize: "28px", fontStyle: "900", color: "#ffffff", stroke: "#1a1033", strokeThickness: 6 }).setOrigin(0.5).setRotation(am + Math.PI / 2);
     wheel.add(t);
   });
   wheel.addAt(g, 0);
   const rim = scene.add.graphics();
-  rim.lineStyle(14, 0xffc93c).strokeCircle(0, 0, R + 6).lineStyle(4, 0x1a1033).strokeCircle(0, 0, R + 14);
+  rim.lineStyle(16, 0xb87532).strokeCircle(0, 0, R + 7)
+    .lineStyle(9, 0xf5bc60).strokeCircle(0, -2, R + 7)
+    .lineStyle(2, 0xffe2a0).strokeCircle(0, 0, R + 13);
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2;
     rim.fillStyle(0xfff2a8).fillCircle(Math.cos(a) * (R + 6), Math.sin(a) * (R + 6), 4);
@@ -211,14 +230,15 @@ function openWheel(scene: Phaser.Scene) {
   const fixed = scene.add.container(cx, cy, [rim, hub, hubCoin, pointer]);
   ov.add([wheel, fixed]);
 
-  const btn = scene.add.container(640, 630);
+  const btn = scene.add.container(640, 614);
   const ready = wheelReadyIn() === 0;
-  const bg = scene.add.rectangle(0, 0, 280, 60, ready ? 0x22cc4d : 0x4a4466).setStrokeStyle(5, 0x1a1033).setInteractive({ useHandCursor: ready });
-  const t = scene.add.text(0, 0, ready ? "AYLANTIRISH" : fmt(wheelReadyIn()), { fontFamily: FONT, fontSize: "26px", fontStyle: "900", color: "#ffffff", stroke: "#1a1033", strokeThickness: 5 }).setOrigin(0.5);
-  btn.add([bg, t]);
+  const face = gamePlate(scene, 0, 0, 290, 58, ready ? 0x237d83 : 0x243d5d, ready ? 0x57d1ca : 0x4e779d);
+  const bg = scene.add.rectangle(0, 0, 290, 58).setInteractive({ useHandCursor: ready });
+  const t = scene.add.text(0, 0, ready ? "AYLANTIRISH" : `YANA ${fmt(wheelReadyIn())}`, { fontFamily: FONT, fontSize: "26px", fontStyle: "900", color: "#ffffff", stroke: "#1a1033", strokeThickness: 5 }).setOrigin(0.5);
+  btn.add([face, bg, t]);
   ov.add(btn);
   if (!ready) {
-    const tm = scene.time.addEvent({ delay: 1000, loop: true, callback: () => t.active && t.setText(fmt(wheelReadyIn())) });
+    const tm = scene.time.addEvent({ delay: 1000, loop: true, callback: () => t.active && t.setText(`YANA ${fmt(wheelReadyIn())}`) });
     ov.once("destroy", () => tm.remove());
     return;
   }

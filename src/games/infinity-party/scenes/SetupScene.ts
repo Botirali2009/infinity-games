@@ -1,3 +1,4 @@
+import { gamePlate } from "../ui/gamePlate";
 import { attachHat } from "../core/cosmetics";
 import * as Phaser from "phaser";
 import { music } from "../core/sfx";
@@ -82,7 +83,7 @@ export class SetupScene extends Phaser.Scene {
     const g = getMiniGame(this.gameId);
 
     // chap: o'yin haqida (turnirda — turnir haqida)
-    this.add.rectangle(320, 360, 540, 640, 0x1a1033, 0.85).setStrokeStyle(4, 0x3d2280);
+    gamePlate(this, 320, 360, 540, 640, 0x233450, 0x4a6c9a);
     if (this.draft) this.tourPanel();
     else this.gamePanel(g);
     // orqaga
@@ -222,7 +223,7 @@ export class SetupScene extends Phaser.Scene {
     const pickMap = (i: number) => {
       SetupScene.tankMap = i;
       mapBtns.forEach((b, k) => {
-        b.bg.setFillStyle(k === i ? 0xffc93c : 0x1a1033, 0.95).setStrokeStyle(3, k === i ? 0xffffff : 0x5a33a8);
+        b.bg.setFillStyle(k === i ? 0xffc93c : 0x1a1033, 0.95).setStrokeStyle(3, k === i ? 0xe0a95c : 0x5a33a8);
         b.t.setColor(k === i ? "#1a1033" : "#ffffff");
       });
       draw();
@@ -231,7 +232,7 @@ export class SetupScene extends Phaser.Scene {
       SetupScene.tankMode = id;
       modeBtns.forEach((b) => {
         const on = b.id === id;
-        b.bg.setFillStyle(on ? 0xffc93c : 0x1a1033, 0.95).setStrokeStyle(3, on ? 0xffffff : 0x5a33a8);
+        b.bg.setFillStyle(on ? 0xffc93c : 0x1a1033, 0.95).setStrokeStyle(3, on ? 0xe0a95c : 0x5a33a8);
         b.t.setColor(on ? "#1a1033" : "#ffffff");
       });
       desc.setText(TANK_MODES.find((m) => m.id === id)!.desc);
@@ -283,7 +284,7 @@ export class SetupScene extends Phaser.Scene {
     this.diffBtns.forEach((b) => {
       const on = b.id === d;
       const col = b.id === "easy" ? 0x22cc4d : b.id === "medium" ? 0xffc93c : 0xf04452;
-      b.bg.setFillStyle(on ? col : 0x1a1033, 0.95).setStrokeStyle(3, on ? 0xffffff : 0x5a33a8);
+      b.bg.setFillStyle(on ? col : 0x1a1033, 0.95).setStrokeStyle(3, on ? 0xe0a95c : 0x5a33a8);
       b.t.setColor(on ? "#1a1033" : "#ffffff");
     });
   }
@@ -309,7 +310,7 @@ export class SetupScene extends Phaser.Scene {
     this.count = Phaser.Math.Clamp(n, 1, max);
     this.countBtns.forEach((b, k) => {
       const on = k + 1 === this.count;
-      b.bg.setFillStyle(on ? 0xffc93c : 0x1a1033, 0.95).setStrokeStyle(4, on ? 0xffffff : 0x5a33a8);
+      b.bg.setFillStyle(on ? 0xffc93c : 0x1a1033, 0.95).setStrokeStyle(4, on ? 0xe0a95c : 0x5a33a8);
       b.t.setColor(on ? "#1a1033" : "#ffffff");
     });
     this.refresh();
@@ -347,7 +348,7 @@ export class SetupScene extends Phaser.Scene {
     this.botBtns.forEach((b) => {
       const sel = b.on === this.withBots();
       const locked = this.count < 2 && !b.on;
-      b.bg.setFillStyle(sel ? (b.on ? 0x22cc4d : 0xf04452) : 0x1a1033, 0.95).setStrokeStyle(3, sel ? 0xffffff : 0x5a33a8).setAlpha(locked ? 0.35 : 1);
+      b.bg.setFillStyle(sel ? (b.on ? 0x22cc4d : 0xf04452) : 0x1a1033, 0.95).setStrokeStyle(3, sel ? 0xe0a95c : 0x5a33a8).setAlpha(locked ? 0.35 : 1);
       b.t.setColor(sel ? "#1a1033" : "#ffffff").setAlpha(locked ? 0.5 : 1);
     });
     // botlar yo'q bo'lsa qiyinlik tanlash kerak emas

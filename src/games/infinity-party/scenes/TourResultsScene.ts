@@ -1,3 +1,4 @@
+import { gamePlate } from "../ui/gamePlate";
 import { attachHat, equippedVictory } from "../core/cosmetics";
 import * as Phaser from "phaser";
 import { music, sfx } from "../core/sfx";
@@ -96,7 +97,7 @@ export class TourResultsScene extends Phaser.Scene {
     // o'ngda: yakuniy jadval
     const rowsN = teams ? 2 : table.length;
     const ph = 90 + rowsN * 76;
-    this.add.rectangle(1010, 330, 420, ph, 0x1a1033, 0.92).setStrokeStyle(4, 0xffc93c);
+    gamePlate(this, 1010, 330, 420, ph, 0x233450, 0xb88c51);
     const cupIc = this.add.image(860, 330 - ph / 2 + 36, "ui-cup-champ");
     cupIc.setScale(40 / cupIc.height);
     this.add.text(890, 330 - ph / 2 + 36, "NATIJA", { fontFamily: FONT, fontSize: "22px", fontStyle: "900", color: "#ffc93c" }).setOrigin(0, 0.5);
@@ -126,7 +127,7 @@ export class TourResultsScene extends Phaser.Scene {
       if (coins > 0) {
         addCoins(coins);
         const y = 330 + ph / 2 + 50;
-        this.add.rectangle(1010, y, 240, 64, 0x1a1033, 0.95).setStrokeStyle(4, 0xffc93c);
+        gamePlate(this, 1010, y, 240, 64, 0x3e3651, 0xb88c51);
         this.add.image(950, y, "a-coin").setDisplaySize(42, 42);
         const ct = this.add.text(980, y, "+0", { fontFamily: FONT, fontSize: "36px", fontStyle: "900", color: "#ffc93c" }).setOrigin(0, 0.5);
         this.tweens.addCounter({ from: 0, to: coins, duration: 900, delay: 1200, onUpdate: (tw) => ct.setText(`+${Math.round(tw.getValue() ?? coins)}`), onComplete: () => sfx.coin() });

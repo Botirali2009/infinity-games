@@ -4,6 +4,7 @@ import type { MatchConfig } from "../core/match";
 import { SCENE_OF } from "../core/match";
 import { MINI_GAMES, type MiniGameDef, type MiniGameId } from "../config/minigames";
 import { FONT } from "../ui/button";
+import { cardArt, gamePlate } from "../ui/gamePlate";
 import { backButton } from "./PlayersScene";
 
 const CARD_W = 300;
@@ -19,7 +20,7 @@ const TOP = 150;
  */
 export class MenuScene extends Phaser.Scene {
   private sel = 0;
-  private cards: { def: MiniGameDef; c: Phaser.GameObjects.Container; frame: Phaser.GameObjects.Rectangle; index: number }[] = [];
+  private cards: { def: MiniGameDef; c: Phaser.GameObjects.Container; selectedFace: Phaser.GameObjects.Graphics; index: number }[] = [];
   private strip!: Phaser.GameObjects.Container;
   private scrollX = 0;
   private vel = 0;
@@ -45,7 +46,8 @@ export class MenuScene extends Phaser.Scene {
   create() {
     music.play("menu");
     backdrop(this);
-    this.add.text(640, 62, "O'YINNI TANLANG", { fontFamily: FONT, fontSize: "48px", fontStyle: "900", color: "#ffc93c", stroke: "#3d2280", strokeThickness: 11 }).setOrigin(0.5).setDepth(5);
+    gamePlate(this, 640, 63, 540, 72, 0x233b65, 0x4b73aa).setDepth(4);
+    this.add.text(640, 62, "O'YINNI TANLANG", { fontFamily: FONT, fontSize: "42px", fontStyle: "900", color: "#ffe3a1" }).setOrigin(0.5).setDepth(5);
     const toTitle = () => this.scene.start("Title", this.last);
     backButton(this, toTitle);
 
@@ -61,17 +63,18 @@ export class MenuScene extends Phaser.Scene {
     this.maxScroll = Math.max(0, LEFT * 2 + cols * (CARD_W + GAP) - GAP - 1280);
 
     // pastda: surish chizig'i
-    this.add.rectangle(640, 668, 600, 10, 0x1a1033, 0.9).setStrokeStyle(2, 0x5a33a8).setDepth(5);
+    gamePlate(this, 640, 668, 608, 16, 0x172641, 0x46668c).setDepth(5);
     this.barW = Math.max(60, (600 * 1280) / (1280 + this.maxScroll));
     this.bar = this.add.rectangle(340, 668, this.barW, 10, 0xffc93c).setOrigin(0, 0.5).setDepth(6);
 
     // o'q tugmalari: bir ekran suradi
     for (const side of [-1, 1]) {
       const c = this.add.container(side < 0 ? 40 : 1240, 375).setDepth(6);
-      const bg = this.add.circle(0, 0, 28, 0x1a1033, 0.92).setStrokeStyle(3, 0x9b5cff);
+      const face = gamePlate(this, 0, 0, 56, 56, 0x253e65, 0x729acd);
+      const bg = this.add.rectangle(0, 0, 56, 56);
       const a = this.add.graphics();
       a.lineStyle(5, 0xffffff).beginPath().moveTo(-side * 6, -11).lineTo(side * 6, 0).lineTo(-side * 6, 11).strokePath();
-      c.add([bg, a]);
+      c.add([face, bg, a]);
       bg.setInteractive({ useHandCursor: true }).on("pointerup", () => this.scrollTo(this.scrollX + side * (CARD_W + GAP) * 3));
     }
 
@@ -141,31 +144,30 @@ export class MenuScene extends Phaser.Scene {
   private card(g: MiniGameDef, x: number, y: number, i: number) {
     const ready = g.status === "ready" && !!SCENE_OF[g.id];
     const c = this.add.container(x, y);
-    const shadow = this.add.rectangle(5, 9, CARD_W, CARD_H, 0x000000, 0.35);
-    const img = this.add.image(0, 0, `thumb-${g.id}`).setDisplaySize(CARD_W, CARD_H);
-    const strip = this.add.rectangle(0, CARD_H / 2 - 22, CARD_W, 44, 0x0b0620, 0.72);
-    const title = this.add.text(-CARD_W / 2 + 14, CARD_H / 2 - 22, g.title, { fontFamily: FONT, fontSize: "19px", fontStyle: "900", color: "#ffffff" }).setOrigin(0, 0.5);
+    const face = gamePlate(this, 0, 0, CARD_W, CARD_H, 0x202f4c, 0x4d6595);
+    const selectedFace = gamePlate(this, 0, 0, CARD_W, CARD_H, 0x413758, 0xf2b96b).setVisible(false);
+    const img = cardArt(this, 0, -20, `thumb-${g.id}`, CARD_W - 14, CARD_H - 54);
+    const hit = this.add.rectangle(0, 0, CARD_W, CARD_H).setInteractive({ useHandCursor: ready });
+    const title = this.add.text(-CARD_W / 2 + 14, CARD_H / 2 - 23, g.title, { fontFamily: FONT, fontSize: "19px", fontStyle: "900", color: "#ffffff" }).setOrigin(0, 0.5);
     const players = this.add
-      .text(CARD_W / 2 - 14, CARD_H / 2 - 22, g.players.max > 1 ? `1-${g.players.max}` : "1", { fontFamily: FONT, fontSize: "16px", fontStyle: "900", color: "#ffc93c" })
+      .text(CARD_W / 2 - 14, CARD_H / 2 - 23, g.players.max > 1 ? `1-${g.players.max}` : "1", { fontFamily: FONT, fontSize: "16px", fontStyle: "900", color: "#ffc93c" })
       .setOrigin(1, 0.5);
-    const person = personIcon(this, CARD_W / 2 - 14 - players.width - 14, CARD_H / 2 - 22, 0xffc93c);
-    const frame = this.add.rectangle(0, 0, CARD_W, CARD_H).setStrokeStyle(4, 0x3d2280);
-    c.add([shadow, img, strip, title, person, players, frame]);
+    const person = personIcon(this, CARD_W / 2 - 14 - players.width - 14, CARD_H / 2 - 23, 0xffc93c);
+    c.add([face, selectedFace, img, title, person, players, hit]);
     if (!ready) {
       img.setTint(0x8a8aa0);
-      const chip = this.add.rectangle(-CARD_W / 2 + 66, -CARD_H / 2 + 22, 116, 28, 0x1a1033, 0.92).setStrokeStyle(2, 0x9b5cff);
-      const lock = lockIcon(this, -CARD_W / 2 + 26, -CARD_H / 2 + 22);
-      const chipT = this.add.text(-CARD_W / 2 + 76, -CARD_H / 2 + 22, "TEZ ORADA", { fontFamily: FONT, fontSize: "12px", fontStyle: "900", color: "#d8d4ff" }).setOrigin(0.5);
+      const chip = gamePlate(this, -CARD_W / 2 + 73, -CARD_H / 2 + 25, 118, 28, 0x293352, 0x6d6eab);
+      const lock = lockIcon(this, -CARD_W / 2 + 33, -CARD_H / 2 + 25);
+      const chipT = this.add.text(-CARD_W / 2 + 83, -CARD_H / 2 + 25, "TEZ ORADA", { fontFamily: FONT, fontSize: "12px", fontStyle: "900", color: "#d8d4ff" }).setOrigin(0.5);
       c.add([chip, lock, chipT]);
     }
-    img.setInteractive({ useHandCursor: ready });
-    img.on("pointerover", (p: Phaser.Input.Pointer) => !p.isDown && this.select(i));
-    img.on("pointerup", () => {
+    hit.on("pointerover", (p: Phaser.Input.Pointer) => !p.isDown && this.select(i));
+    hit.on("pointerup", () => {
       if (this.drag?.moved) return;
       this.open(i);
     });
     this.strip.add(c);
-    return { def: g, c, frame, index: i };
+    return { def: g, c, selectedFace, index: i };
   }
 
   /** tanlash; ekrandan tashqarida bo'lsa, ko'rinadigan joyga suradi */
@@ -173,7 +175,7 @@ export class MenuScene extends Phaser.Scene {
     this.sel = i;
     this.cards.forEach((k) => {
       const on = k.index === i;
-      k.frame.setStrokeStyle(on ? 6 : 4, on ? 0xffc93c : 0x3d2280);
+      k.selectedFace.setVisible(on);
       k.c.setScale(on ? 1.04 : 1);
     });
     const k = this.cards[i];
