@@ -4,62 +4,68 @@ import { useEffect } from "react";
 import { track } from "./stats";
 
 const PLAY_KEY = "ig_play";
+export const PLAY_UPDATED = "ig:play-updated";
 export type PlayTally = Record<string, { n: number; ms: number; at: number }>;
 
-/** Profil statistikasi uchun: qaysi o'yin necha marta va qancha vaqt o'ynalgani (shu qurilmada) */
 export function readPlay(): PlayTally {
   try {
-    return JSON.parse(localStorage.getItem(PLAY_KEY) ?? "{}") as PlayTally;
+    const value: unknown = JSON.parse(localStorage.getItem(PLAY_KEY) ?? "{}");
+    return value && typeof value === "object" && !Array.isArray(value) ? value as PlayTally : {};
   } catch {
     return {};
   }
 }
 
-function addLocalPlay(game: string, ms: number) {
-  const t = readPlay();
-  const g = (t[game] ??= { n: 0, ms: 0, at: 0 });
-  g.n++;
-  g.ms += Math.round(ms);
-  g.at = Date.now();
-  try {
-    localStorage.setItem(PLAY_KEY, JSON.stringify(t));
-  } catch {
-    /* */
-  }
-}
-
-/** O'yin sahifasida qancha vaqt bo'linganini statistikaga yuboradi (5 soniyadan kam bo'lsa — yubormaydi). */
-export function usePlayTimer(game: string) {
+/** Count time only while a loaded game is visible. Checkpoints preserve long sessions. */
+export function usePlayTimer(game: string, ready: boolean) {
   useEffect(() => {
-    let start = performance.now();
-    let hiddenAt = 0;
-    let sent = false;
-    const flush = () => {
-      if (sent) return;
-      const ms = (hiddenAt || performance.now()) - start;
-      if (ms >= 5000) {
-        sent = true;
-        track({ t: "play", game, ms: Math.round(ms) });
-        addLocalPlay(game, ms);
+    if (!ready) return;
+    let since = document.hidden ? null : performance.now();
+    let pending = 0;
+    let counted = false;
+    const checkpoint = () => {
+      if (since !== null) {
+        const now = performance.now();
+        pending += now - since;
+        since = now;
+      }
+      if ((!counted && pending < 5000) || pending < 1) return;
+      const ms = Math.round(pending);
+      const tallies = readPlay();
+      const tally = tallies[game] ?? { n: 0, ms: 0, at: 0 };
+      tallies[game] = { n: tally.n + Number(!counted), ms: tally.ms + ms, at: Date.now() };
+      pending = 0;
+      counted = true;
+      try {
+        localStorage.setItem(PLAY_KEY, JSON.stringify(tallies));
+        window.dispatchEvent(new Event(PLAY_UPDATED));
+      } catch {
+        /* storage is unavailable */
+      }
+      track({ t: "play", game, ms });
+    };
+    const visibility = () => {
+      if (document.hidden) {
+        checkpoint();
+        since = null;
+      } else if (since === null) {
+        since = performance.now();
       }
     };
-    // fonga o'tgan vaqt hisoblanmaydi; uzoq fonda qolsa — shu yerda yakunlanadi
-    const vis = () => {
-      if (document.hidden) {
-        hiddenAt = performance.now();
-        flush();
-      } else if (sent) {
-        sent = false;
-        hiddenAt = 0;
-        start = performance.now();
-      } else hiddenAt = 0;
+    const pause = () => {
+      checkpoint();
+      since = null;
     };
-    document.addEventListener("visibilitychange", vis);
-    window.addEventListener("pagehide", flush);
+    const interval = window.setInterval(checkpoint, 30_000);
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("pagehide", pause);
+    window.addEventListener("pageshow", visibility);
     return () => {
-      document.removeEventListener("visibilitychange", vis);
-      window.removeEventListener("pagehide", flush);
-      flush();
+      checkpoint();
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("pagehide", pause);
+      window.removeEventListener("pageshow", visibility);
     };
-  }, [game]);
+  }, [game, ready]);
 }

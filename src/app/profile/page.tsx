@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { fileToAvatar, getAvatar, setAvatar } from "@/lib/avatar";
-import { readPlay, type PlayTally } from "@/lib/usePlayTimer";
+import { formatPlayTime as hm } from "@/lib/useLibrary";
+import type { PlayTally } from "@/lib/usePlayTimer";
 import { levelOf, loadStats, xpOf, type PartyStats } from "@/games/infinity-party/core/stats";
 import { Icon, SectionHeader, Thumb } from "@/components/ui";
 import { getGame } from "@/lib/games";
@@ -12,7 +13,12 @@ import { account, ACCOUNT_ERRORS, connect, net, useNet } from "@/games/infinity-
 
 /** Profil: rasm, ism, hisob, sevimlilar va oxirgi o'yinlar. */
 export default function Profile() {
-  const { favs, recent, toast } = useStore();
+  const { favs, recent, toast, google, library: { play, synced } } = useStore();
+  const [googleError, setGoogleError] = useState("");
+  useEffect(() => {
+    const result = new URLSearchParams(location.search).get("google");
+    if (result === "failed" || result === "cancelled") setGoogleError("Google orqali kirish yakunlanmadi. Yana urinib ko‘ring.");
+  }, []);
   const [name, setName] = useState("Mehmon");
   const [avatar, setAv] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
@@ -73,17 +79,39 @@ export default function Profile() {
               </form>
             ) : (
               <div className="row" style={{ gap: 10 }}>
-                <h1>{name}</h1>
+                <h1>{name === "Mehmon" ? google?.profile?.name || name : name}</h1>
                 <button className="btn sm" onClick={() => (setDraft(name === "Mehmon" ? "" : name), setEditing(true))} aria-label="Ismni o'zgartirish" title="Ismni o'zgartirish"><Icon name="edit" /></button>
               </div>
             )}
             {avatar && <button className="linkbtn" onClick={() => (setAvatar(null), setAv(null))}>Rasmni olib tashlash</button>}
           </div>
-          <Link className="btn" href="/games/infinity-party/online"><Icon name="users" /> Onlayn xona</Link>
+          <Link className="btn" href="/my-games"><Icon name="heart" /> Mening o‘yinlarim</Link>
         </div>
       </section>
+      <section className="member-card">
+        <div>
+          <h2>{google?.profile ? "Infinity a’zosi" : "Shaxsiy Infinity profilingiz"}</h2>
+          <p>{google?.profile
+            ? (synced ? "O‘ynagan vaqtingiz qurilmalar bo‘yicha jamlandi." : "Hozir bu qurilmadagi o‘yin vaqti ko‘rsatilmoqda.")
+            : "Google orqali kiring va bu brauzerdagi o‘ynagan vaqtingizni hisobingizga qo‘shing. O‘yinlar mehmonlar uchun ham ochiq."}</p>
+          {googleError && <p role="status">{googleError}</p>}
+        </div>
+        {google?.profile ? (
+          <button className="btn" onClick={async () => {
+            try {
+              const response = await fetch("/api/account", { method: "DELETE" });
+              if (response.ok) location.replace("/profile");
+              else toast("Hisobdan chiqib bo‘lmadi");
+            } catch { toast("Hisobdan chiqib bo‘lmadi"); }
+          }}><Icon name="exit" /> Chiqish</button>
+        ) : google?.available ? (
+          <a className="btn pri" href="/api/account/google/start">Google bilan kirish</a>
+        ) : (
+          <span className="muted">Google orqali kirish hozircha mavjud emas</span>
+        )}
+      </section>
+      <ProfileStats favs={favs.length} play={play} />
       <AccountBox />
-      <ProfileStats favs={favs.length} />
       {games.length > 0 && (
         <section>
           <SectionHeader title="Oxirgi o'yinlar" />
@@ -137,7 +165,7 @@ function AccountBox() {
   if (me?.login)
     return (
       <div className="box acc">
-        <h3>Hisob</h3>
+        <h3>Infinity Party hisobi</h3>
         <p style={{ marginBottom: 12 }}>
           <b>@{me.login}</b>
         </p>
@@ -156,7 +184,7 @@ function AccountBox() {
 
   return (
     <div className="box acc">
-      <h3>Hisob</h3>
+      <h3>Infinity Party hisobi</h3>
       <div className="seg" role="tablist" style={{ margin: "12px 0" }}>
         <button role="tab" aria-selected={mode === "create"} className={mode === "create" ? "on" : ""} onClick={() => setMode("create")}>Hisob yaratish</button>
         <button role="tab" aria-selected={mode === "login"} className={mode === "login" ? "on" : ""} onClick={() => setMode("login")}>Hisobga kirish</button>
@@ -172,19 +200,9 @@ function AccountBox() {
   );
 }
 
-const hm = (ms: number) => {
-  const m = Math.round(ms / 60000);
-  return m >= 60 ? `${Math.floor(m / 60)} soat ${m % 60} daq` : `${m} daq`;
-};
-
-/** Statistika: saytdagi o'yinlar (vaqt, soni) va Infinity Party natijalari */
-function ProfileStats({ favs }: { favs: number }) {
-  const [play, setPlay] = useState<PlayTally>({});
+function ProfileStats({ favs, play }: { favs: number; play: PlayTally }) {
   const [party, setParty] = useState<PartyStats | null>(null);
-  useEffect(() => {
-    setPlay(readPlay());
-    setParty(loadStats());
-  }, []);
+  useEffect(() => { setParty(loadStats()); }, []);
   const list = Object.entries(play).sort((a, b) => b[1].ms - a[1].ms);
   const total = list.reduce((s, [, g]) => s + g.ms, 0);
   const sessions = list.reduce((s, [, g]) => s + g.n, 0);

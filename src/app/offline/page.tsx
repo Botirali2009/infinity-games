@@ -27,10 +27,10 @@ export default function Offline() {
   return (
     <>
       <PageHeader eyebrow="Internetsiz" title="Offline kutubxona" desc="O'yinlarni qurilmaga yuklab oling: ilova internetsiz ham ochiladi va yuklangan o'yinlar ishlaydi.">
-        {!pwa.online ? <span className="pill y">Internet yo&apos;q</span> : pwa.ready ? <span className="pill g">Offline tayyor</span> : <span className="pill n">Tayyorlanmoqda</span>}
+        {!pwa.online ? <span className="pill y">Internet yo&apos;q</span> : pwa.ready ? <span className="pill b">Yuklash mumkin</span> : <span className="pill n">Tayyorlanmoqda</span>}
       </PageHeader>
 
-      <div className="box" id="install">
+      <div className="member-card" id="install">
         <div className="row" style={{ alignItems: "center", gap: 14, flexWrap: "wrap" }}>
           <span className="ta-ic" style={{ width: 48, height: 48 }}><Icon name="install" /></span>
           <div className="grow" style={{ minWidth: 220 }}>

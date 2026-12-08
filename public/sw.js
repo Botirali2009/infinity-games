@@ -374,7 +374,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (url.origin !== self.location.origin) return;
-  if (url.pathname === "/sw.js" || url.pathname.startsWith("/_next/static/offline/")) return;
+  if (url.pathname === "/sw.js" || url.pathname.startsWith("/_next/static/offline/") || url.pathname.startsWith("/api/account")) return;
 
   // Next.js RSC so'rovlari: internet bo'lmasa xato qaytadi, Next o'zi sahifani to'liq yuklaydi
   if (req.headers.get("RSC") || url.searchParams.has("_rsc")) {

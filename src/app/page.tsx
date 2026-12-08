@@ -59,7 +59,7 @@ export default function Home() {
       <section className="party-spotlight">
         <div className="party-spotlight-copy">
           <h1 className="sr-only">Infinity Party</h1>
-          <p>Bitta ekranda 4 kishigacha. 28 ta mini-o‘yin va turnirlar.</p>
+          <p>Poyga, arena va turnirlarda do‘stlaringiz bilan bellashing.</p>
           <div className="row">
             <Link className="btn pri" href="/games/infinity-party">
               <Icon name="play" /> O‘ynash

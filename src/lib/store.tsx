@@ -1,9 +1,13 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useGoogleProfile } from "./useGoogleProfile";
+import { usePlayLibrary } from "./useLibrary";
 import { cancelDownload as pwaCancel, download, pwa, removeDownload as pwaRemove, type DlState, type PwaState } from "./pwa";
 
 interface Store {
+  google: ReturnType<typeof useGoogleProfile>;
+  library: ReturnType<typeof usePlayLibrary>;
   favs: string[];
   recent: string[];
   downloads: Record<string, DlState>;
@@ -47,29 +51,31 @@ const write = (k: string, v: unknown) => {
 };
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [favs, setFavs] = useState<string[]>(["2048", "hexgl"]);
-  const [recent, setRecent] = useState<string[]>(["hexgl", "2048", "hextris", "clumsy-bird"]);
+  const google = useGoogleProfile();
+  const library = usePlayLibrary(Boolean(google?.profile));
+  const [favs, setFavs] = useState<string[]>([]);
+  const [recent, setRecent] = useState<string[]>([]);
   // Offline yuklashlar service worker orqali (src/lib/pwa.ts, public/sw.js)
   const pwaState = useSyncExternalStore(pwa.subscribe, pwa.get, pwa.getServer);
   const downloads = pwaState.downloads;
   const [settings, setSettings] = useState({ sound: true, big: false, still: false });
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [modal, setModal] = useState<ModalState>(null);
-  const loaded = useRef(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     setFavs((f) => read("ig_favs", f));
     setRecent((r) => read("ig_recent", r));
     setSettings((s) => read("ig_settings", s));
-    loaded.current = true;
+    setLoaded(true);
   }, []);
-  useEffect(() => { if (loaded.current) write("ig_favs", favs); }, [favs]);
-  useEffect(() => { if (loaded.current) write("ig_recent", recent); }, [recent]);
+  useEffect(() => { if (loaded) write("ig_favs", favs); }, [favs, loaded]);
+  useEffect(() => { if (loaded) write("ig_recent", recent); }, [recent, loaded]);
   useEffect(() => {
-    if (loaded.current) write("ig_settings", settings);
+    if (loaded) write("ig_settings", settings);
     document.body.classList.toggle("big", settings.big);
     document.body.classList.toggle("still", settings.still);
-  }, [settings]);
+  }, [settings, loaded]);
 
   const toast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -83,6 +89,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<Store>(
     () => ({
+      google,
+      library,
       favs,
       recent,
       downloads,
@@ -102,7 +110,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setRecent([]);
       },
     }),
-    [favs, recent, downloads, pwaState, settings, modal, toast, startDownload],
+    [google, library, favs, recent, downloads, pwaState, settings, modal, toast, startDownload],
   );
 
   return (

@@ -29,7 +29,12 @@ test("shop purchase, insufficient balance, persistence and damaged save", async 
   });
 });
 
-test("shop UI purchases a hat and match renders equipped hat and tank skin", async ({ page }) => {
+test("shop UI purchases a hat and matches render equipped skins at standard sizes", async ({ page }) => {
+  await page.addInitScript(() => {
+    const date = new Date();
+    const day = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+    localStorage.setItem("ip_daily", JSON.stringify({ day, streak: 1 }));
+  });
   await page.goto("/games/infinity-party?debug=1", { waitUntil: "domcontentloaded" });
   const active = (key: string) => page.waitForFunction((scene) => {
     const game = (window as unknown as { __party?: Phaser.Game }).__party;
@@ -123,13 +128,17 @@ test("shop UI purchases a hat and match renders equipped hat and tank skin", asy
     expect(bots[0].texture).toMatch(/^td-tank-hull_/);
   }
 
-  await page.evaluate(() => {
+  const skins = ["ember_rally", "violet_drift", "ridge_rover"];
+  await page.evaluate((skins) => {
     const game = (window as unknown as { __party: Phaser.Game & { buy(id: string, char: string): boolean } }).__party;
-    if (!game.buy("car_nightfang", "bolt")) throw new Error("Car purchase did not succeed");
-    game.scene.getScene("TankBattle").scene.start("MicroRally", {
-      game: "micro-rally", humans: ["bolt"], mode: "solo", p1: "bolt", p2: "ray", difficulty: "medium",
+    const humans = ["bolt", "ray", "mint"];
+    skins.forEach((skin, i) => {
+      if (!game.textures.exists(`shop-car_${skin}`) || !game.buy(`car_${skin}`, humans[i])) throw new Error("Car skin unavailable");
     });
-  });
+    game.scene.getScene("TankBattle").scene.start("MicroRally", {
+      game: "micro-rally", humans, mode: "local", p1: "bolt", p2: "ray", difficulty: "medium",
+    });
+  }, skins);
   await active("MicroRally");
   const cars = await page.evaluate(() => {
     type Kart = { seat: { human: number }; img: Phaser.GameObjects.Image; body: Phaser.Physics.Arcade.Body };
@@ -139,7 +148,7 @@ test("shop UI purchases a hat and match renders equipped hat and tank skin", asy
       human: seat.human, texture: img.texture.key, width: Math.round(img.displayWidth), height: Math.round(img.displayHeight), radius: body.radius,
     }));
   });
-  expect(cars.find((car) => car.human)?.texture).toBe("shop-car_nightfang-top");
+  expect(cars.filter((car) => car.human).map((car) => car.texture)).toEqual(skins.map((skin) => `shop-car_${skin}-top`));
   expect(cars.every((car) => car.width === 48 && car.height === 60 && car.radius === 20)).toBe(true);
   expect(cars.filter((car) => !car.human).every((car) => car.texture.startsWith("td-rally-kart_"))).toBe(true);
 });

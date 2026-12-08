@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 async function offlineLibrary(page: Page, title: string) {
   await page.goto("/offline", { waitUntil: "domcontentloaded" });
-  await expect(page.getByText("Offline tayyor", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Yuklash mumkin", { exact: true })).toBeVisible();
   return page.locator(".li").filter({ has: page.getByText(title, { exact: true }) });
 }
 

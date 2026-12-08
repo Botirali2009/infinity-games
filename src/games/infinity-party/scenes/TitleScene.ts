@@ -86,7 +86,6 @@ export class TitleScene extends Phaser.Scene {
     attachHat(this, pc, me.id, 40, 34, 33);
     pbg.on("pointerover", () => pc.setScale(1.03)).on("pointerout", () => pc.setScale(1)).on("pointerup", profile);
 
-    this.add.text(1268, 712, "1-4 o'yinchi · 28 mini-o'yin", { fontFamily: FONT, fontSize: "13px", fontStyle: "800", color: "#b9b3e6" }).setOrigin(1, 1);
 
     const kb = this.input.keyboard!;
     kb.on("keydown-ENTER", play);

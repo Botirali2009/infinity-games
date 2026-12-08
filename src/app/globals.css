@@ -830,3 +830,14 @@ body.still .ol-hero-img{animation:none}
 @media (orientation:landscape) and (pointer:coarse){
   body:has(canvas[data-party-shop]) .bnav{display:none}
 }
+
+.member-card{
+  display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
+  padding:clamp(18px,3vw,34px);border-radius:22px;border:1px solid #465c86;
+  background:linear-gradient(115deg,#223659,#191e38);box-shadow:0 12px 26px -18px #02060c;
+}
+.member-card h2{font:900 clamp(26px,4vw,38px)/1 var(--display);color:#ffda91}
+.member-card p{margin-top:8px;max-width:58ch;color:#c6d3eb}
+.library-list .li{text-decoration:none;color:inherit;padding:12px 16px}
+.library-list .li small{display:block}
+.library-list .li>.i{color:#9abaff}

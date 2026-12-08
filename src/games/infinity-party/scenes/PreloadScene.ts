@@ -50,7 +50,7 @@ const NEW_BG: [string, string][] = [
 
 /** Assetlarni yuklaydi va haqiqiy yuklanish foizini ko'rsatadi. */
 export class PreloadScene extends Phaser.Scene {
-  constructor(private readonly mode?: "local") {
+  constructor(private readonly mode?: "local", private readonly onReady?: () => void) {
     super("Preload");
   }
 
@@ -119,5 +119,6 @@ export class PreloadScene extends Phaser.Scene {
     makeIcons(this);
     if (startOnline(this)) return;
     this.scene.start(this.mode === "local" ? "Menu" : "Title");
+    this.onReady?.();
   }
 }

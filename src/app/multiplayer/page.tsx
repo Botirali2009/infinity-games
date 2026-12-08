@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import VersusBanner from "@/components/VersusBanner";
 import { Empty, GameCard, Icon } from "@/components/ui";
-import { GAMES } from "@/lib/games";
+import { GAMES, isPlayable } from "@/lib/games";
 
 const TABS = [
   ["all", "Hammasi"],
@@ -17,14 +17,17 @@ const TABS = [
 
 export default function Multiplayer() {
   const [tab, setTab] = useState<string>("all");
-  const list = GAMES.filter((g) => (tab === "all" ? g.modes.includes("2P Local") : g.modes.includes(tab as never)));
+  const list = GAMES.filter((g) => isPlayable(g) && (tab === "all" ? g.modes.some((mode) => mode !== "1P") : g.modes.includes(tab as never)));
   return (
     <>
       <VersusBanner compact />
-      <div className="alert">
-        <Icon name="shield" />
-        <div><b>Bitta klaviaturada ikki kishi.</b> 1-o&apos;yinchi odatda WASD, 2-o&apos;yinchi strelkalar bilan o&apos;ynaydi.</div>
-      </div>
+      <section className="member-card">
+        <div><h2>Do‘stlar bilan o‘ynang</h2><p>Bir qurilmada o‘ynash uchun o‘yin tanlang. Alohida qurilmalarda Infinity Party xonasini oching.</p></div>
+        <div className="row">
+          <Link className="btn" href="/games/infinity-party/lan"><Icon name="wifi" /> LAN</Link>
+          <Link className="btn pri" href="/games/infinity-party/online"><Icon name="globe" /> Onlayn xona</Link>
+        </div>
+      </section>
       <div className="tabs" role="tablist">
         {TABS.map(([v, l]) => (
           <button key={v} role="tab" aria-selected={tab === v} className={`tab ${tab === v ? "on" : ""}`} onClick={() => setTab(v)}>{l}</button>
