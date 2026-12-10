@@ -209,6 +209,6 @@ Rasmlar kelgach men ularni kesib, o'yinlarga ulayman va menyu kartalarini ham ya
 
 ## Navbat (tavsiya)
 1. Online xona (lobby, do'stlar, taklif) — hozir ishlanmoqda.
-2. Speed Tap va Magnets — assetsiz.
+2. Speed Tap, Magnets va Color Claim — menyuga qo‘shildi.
 3. 10–22-o'yinlarning o'z assetlari — rasmlar kelgan sari.
 4. Pirate Island, Basketball va boshqa "asset kerak" o'yinlar.

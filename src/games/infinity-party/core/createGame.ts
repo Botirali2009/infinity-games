@@ -1,3 +1,6 @@
+import { SpeedTapScene } from "../minigames/speed-tap/SpeedTapScene";
+import { MagnetsScene } from "../minigames/magnets/MagnetsScene";
+import { ColorClaimScene } from "../minigames/color-claim/ColorClaimScene";
 import * as Phaser from "phaser";
 import { addCoins } from "./coins";
 import { buy, equip, getShop, resetShop } from "./shop";
@@ -70,7 +73,7 @@ export function mount(parent: HTMLElement, mode?: "local", onReady?: () => void)
     physics: { default: "arcade", arcade: { gravity: { x: 0, y: 1800 }, debug: false } },
     render: { antialias: true, pixelArt: false },
     input: { keyboard: true, gamepad: false, activePointers: 5 },
-    scene: [BootScene, new PreloadScene(mode, onReady), MenuScene, SetupScene, CrazyRunScene, BounceArenaScene, ChickenCatchScene, TankBattleScene, ColorRushScene, SumoPushScene, BombTagScene, MicroRallyScene, MiniFootballScene, FloorFallScene, MeteorRainScene, SnakeArenaScene, LavaRiseScene, SnowBrawlScene, LaserTrapScene, GoldRushScene, HotFloorScene, ZombieChaseScene, AirHockeyScene, TreasureHuntScene, ShrinkingArenaScene, FallingBlocksScene, PirateIslandScene, FishingScene, BalloonPopScene, WhackAMoleScene, RocketRushScene, BasketballScene, TourSetupScene, TourIntroScene, TourResultsScene, MirrorScene, OnlineWaitScene, TitleScene, ShopScene, StatsScene, PlayersScene, TourCupScene, TankPickScene, TourSpinScene, TourStepScene],
+    scene: [BootScene, new PreloadScene(mode, onReady), MenuScene, SetupScene, CrazyRunScene, BounceArenaScene, ChickenCatchScene, TankBattleScene, ColorRushScene, SumoPushScene, BombTagScene, MicroRallyScene, MiniFootballScene, FloorFallScene, MeteorRainScene, SnakeArenaScene, LavaRiseScene, SnowBrawlScene, LaserTrapScene, GoldRushScene, HotFloorScene, ZombieChaseScene, AirHockeyScene, TreasureHuntScene, ShrinkingArenaScene, FallingBlocksScene, PirateIslandScene, FishingScene, BalloonPopScene, WhackAMoleScene, RocketRushScene, BasketballScene, SpeedTapScene, MagnetsScene, ColorClaimScene, TourSetupScene, TourIntroScene, TourResultsScene, MirrorScene, OnlineWaitScene, TitleScene, ShopScene, StatsScene, PlayersScene, TourCupScene, TankPickScene, TourSpinScene, TourStepScene],
     banner: false,
   });
   // sinov uchun: ?debug bilan ochilganda konsoldan o'yin holatini ko'rish mumkin

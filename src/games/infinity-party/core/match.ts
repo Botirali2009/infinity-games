@@ -91,6 +91,9 @@ export const SCENE_OF: Partial<Record<MiniGameId, string>> = {
   "whack-a-mole": "WhackAMole",
   "rocket-rush": "RocketRush",
   "basketball": "Basketball",
+  "speed-tap": "SpeedTap",
+  "magnets": "Magnets",
+  "color-claim": "ColorClaim",
   "snake-arena": "SnakeArena",
   "lava-rise": "LavaRise",
   "snow-brawl": "SnowBrawl",
@@ -106,7 +109,7 @@ export interface TouchState extends InputState {
 }
 
 /** Telefonda alohida harakat tugmasi kerak bo'lgan o'yinlar (aks holda joystik to'liq tortilsa harakat bo'lardi) */
-export const TOUCH_ACTION_GAMES = new Set<string>(["sumo-push", "pirate-island"]);
+export const TOUCH_ACTION_GAMES = new Set<string>(["sumo-push", "pirate-island", "speed-tap", "magnets"]);
 
 /** Tepadan ko'rinishli o'yinlar uchun kirish: yo'nalish vektori va harakat tugmasi. */
 export interface VecInput {
