@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Badges, Controls, Cover, FavButton, GameCard, Icon, LicPill, SectionHeader } from "@/components/ui";
+import { Badges, Cover, FavButton, GameCard, Icon, LicPill, SectionHeader } from "@/components/ui";
 import { GAMES, canOffline, getGame, type Game } from "@/lib/games";
 import { fmtSize } from "@/lib/pwa";
 import { useStore } from "@/lib/store";
@@ -41,7 +41,6 @@ export default function GameDetails({ id }: { id: string }) {
       </section>
       <div className="det">
         <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
-          <div className="box"><h3>Boshqaruv</h3><Controls game={g} /></div>
           {related.length > 0 && (
             <div>
               <SectionHeader title="O'xshash o'yinlar" />

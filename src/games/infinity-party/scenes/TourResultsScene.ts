@@ -1,3 +1,4 @@
+import { gamePlate } from "../ui/gamePlate";
 import * as Phaser from "phaser";
 import { music, sfx } from "../core/sfx";
 import { humanTag } from "../core/names";
@@ -45,14 +46,20 @@ export class TourResultsScene extends Phaser.Scene {
 
     // g'olib(lar) kubok bilan
     const draw = teams ? teams[0].pts === teams[1].pts && teams[0].wins === teams[1].wins : false;
-    const heroes = teams ? teams[0].members.map((m) => m.id) : [champ.def.id];
+    const champions = table.filter((entry) => entry.pts === champ.pts && entry.wins === champ.wins);
+    const heroes = teams
+      ? (draw ? teams : teams.slice(0, 1)).flatMap((team) => team.members.map((member) => member.id))
+      : champions.map((member) => member.def.id);
     heroes.forEach((id, k) => {
-      const x = heroes.length > 1 ? 300 + k * 240 : 420;
+      const spacing = heroes.length > 2 ? 162 : 240;
+      const x = 420 + (k - (heroes.length - 1) / 2) * spacing;
       const hero = this.add.image(x, 640, `lobby-${id}`).setOrigin(0.5, 1);
       hero.setScale(420 / hero.height);
-      hero.y = 900;
-      this.tweens.add({ targets: hero, y: 660, duration: 600, ease: "Back.out", delay: 200 + k * 120 });
-      this.tweens.add({ targets: hero, scaleY: hero.scaleY * 1.03, duration: 500, yoyo: true, repeat: -1, delay: 900 });
+      hero.setPosition(0, 0);
+      const pose = this.add.container(x, 900, [hero]);
+      if (heroes.length > 2) pose.setScale(.72);
+      this.tweens.add({ targets: pose, y: 660, duration: 600, ease: "Back.out", delay: 200 + k * 120 });
+      this.tweens.add({ targets: pose, scaleY: pose.scaleY * 1.03, duration: 500, yoyo: true, repeat: -1, delay: 900 });
     });
     // kubok qornining oldida, qo'llari orasida (2x2 da ikkalasining o'rtasida)
     const trophy = this.add.image(420, 560, `ui-cup-${cup}`).setDepth(5);
@@ -82,7 +89,7 @@ export class TourResultsScene extends Phaser.Scene {
     // o'ngda: yakuniy jadval
     const rowsN = teams ? 2 : table.length;
     const ph = 90 + rowsN * 76;
-    this.add.rectangle(1010, 330, 420, ph, 0x1a1033, 0.92).setStrokeStyle(4, 0xffc93c);
+    gamePlate(this, 1010, 330, 420, ph, 0x233450, 0xb88c51);
     const cupIc = this.add.image(860, 330 - ph / 2 + 36, "ui-cup-champ");
     cupIc.setScale(40 / cupIc.height);
     this.add.text(890, 330 - ph / 2 + 36, "NATIJA", { fontFamily: FONT, fontSize: "22px", fontStyle: "900", color: "#ffc93c" }).setOrigin(0, 0.5);
@@ -112,7 +119,7 @@ export class TourResultsScene extends Phaser.Scene {
       if (coins > 0) {
         addCoins(coins);
         const y = 330 + ph / 2 + 50;
-        this.add.rectangle(1010, y, 240, 64, 0x1a1033, 0.95).setStrokeStyle(4, 0xffc93c);
+        gamePlate(this, 1010, y, 240, 64, 0x3e3651, 0xb88c51);
         this.add.image(950, y, "a-coin").setDisplaySize(42, 42);
         const ct = this.add.text(980, y, "+0", { fontFamily: FONT, fontSize: "36px", fontStyle: "900", color: "#ffc93c" }).setOrigin(0, 0.5);
         this.tweens.addCounter({ from: 0, to: coins, duration: 900, delay: 1200, onUpdate: (tw) => ct.setText(`+${Math.round(tw.getValue() ?? coins)}`), onComplete: () => sfx.coin() });

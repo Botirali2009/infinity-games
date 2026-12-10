@@ -1,3 +1,4 @@
+import { gamePlate } from "../ui/gamePlate";
 import * as Phaser from "phaser";
 import { music, sfx } from "./sfx";
 import { addCoins, coinsFor } from "./coins";
@@ -383,7 +384,7 @@ export function showPause(scene: Phaser.Scene, h: { resume: () => void; restart:
   const ov = scene.add.container(0, 0).setDepth(320);
   markHostUi(ov);
   ov.add(scene.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.65).setOrigin(0).setInteractive());
-  ov.add(scene.add.rectangle(640, 350, 460, 420, 0x1a1033, 0.97).setStrokeStyle(5, 0x9b5cff));
+  ov.add(gamePlate(scene, 640, 350, 460, 420, 0x21314f, 0x6484b3));
   ov.add(scene.add.text(640, 200, "PAUZA", { fontFamily: FONT, fontSize: "52px", fontStyle: "900", color: "#ffffff", stroke: "#3d2280", strokeThickness: 8 }).setOrigin(0.5));
   ov.add(button(scene, 640, 300, "DAVOM ETISH", h.resume, { w: 320, hint: "Esc / P" }));
   ov.add(button(scene, 640, 390, "QAYTA BOSHLASH", h.restart, { w: 320, color: 0x1769ff }));
@@ -483,8 +484,11 @@ export function showResults(scene: Phaser.Scene, rows: ResultRow[], cfg: Pick<Ma
   // chapda: g'olib(lar) — o'z rangidagi ramkada boshi va WINNER lentasi (jamoada ikkalasi: tepada va pastda)
   const winners = rows.filter((r, i) => rowPlace(r, i) === 1);
   const draw = winners.length === rows.length && rows.length > 1;
-  const spots = winners.length === 1 ? [360] : [190, 530];
-  winners.slice(0, 2).forEach((r, k) => ov.add(winnerCard(scene, 170, spots[k], r, draw)));
+  const spacing = winners.length > 2 ? 145 : 340;
+  winners.forEach((row, index) => {
+    const y = 360 + (index - (winners.length - 1) / 2) * spacing;
+    ov.add(winnerCard(scene, 170, y, row, draw, winners.length > 2 ? .59 : 1));
+  });
 
   // o'rtada: tanga, qayta o'ynash, menyu (ikonkali dumaloq tugmalar)
   let coins = 0;
@@ -494,7 +498,7 @@ export function showResults(scene: Phaser.Scene, rows: ResultRow[], cfg: Pick<Ma
     });
   if (coins > 0) {
     addCoins(coins);
-    const cbg = scene.add.rectangle(640, 250, 300, 84, 0x1a1033, 0.95).setStrokeStyle(5, 0xffc93c);
+    const cbg = gamePlate(scene, 640, 250, 300, 84, 0x41405b, 0xd5a761);
     const ci = scene.add.image(588, 250, "a-coin").setDisplaySize(54, 54);
     const ct = scene.add.text(626, 250, "+0", { fontFamily: FONT, fontSize: "46px", fontStyle: "900", color: "#ffc93c", stroke: "#1a1033", strokeThickness: 7 }).setOrigin(0, 0.5);
     ov.add([cbg, ci, ct]);
@@ -505,7 +509,7 @@ export function showResults(scene: Phaser.Scene, rows: ResultRow[], cfg: Pick<Ma
   ov.add(roundButton(scene, 720, 410, 62, 0x22cc4d, "retry", onRetry, "Enter"));
 
   // o'ngda: qisqa natijalar (o'rin, personaj, tafsilot)
-  ov.add(scene.add.rectangle(1080, 360, 340, 70 + rows.length * 62, 0x1a1033, 0.9).setStrokeStyle(3, 0x5a33a8));
+  ov.add(gamePlate(scene, 1080, 360, 340, 70 + rows.length * 62, 0x233351, 0x5074a2));
   rows.forEach((r, i) => {
     const y = 360 - ((rows.length - 1) * 62) / 2 + i * 62;
     const pl = rowPlace(r, i);
@@ -527,11 +531,10 @@ export function headIcon(scene: Phaser.Scene, x: number, y: number, id: Characte
 }
 
 /** G'olib kartasi: rangli ramka, boshi va oltin "WINNER" lentasi */
-function winnerCard(scene: Phaser.Scene, x: number, y: number, r: ResultRow, draw: boolean) {
+function winnerCard(scene: Phaser.Scene, x: number, y: number, r: ResultRow, draw: boolean, scale: number) {
   const c = scene.add.container(x, y);
   const dark = Phaser.Display.Color.ValueToColor(r.def.tint).darken(35).color;
-  c.add(scene.add.rectangle(6, 10, 220, 220, 0x000000, 0.35));
-  c.add(scene.add.rectangle(0, 0, 220, 220, dark).setStrokeStyle(10, r.def.tint));
+  c.add(gamePlate(scene, 0, 0, 220, 220, dark, r.def.tint));
   // nur
   const rays = scene.add.graphics();
   rays.fillStyle(0xffffff, 0.1);
@@ -550,7 +553,7 @@ function winnerCard(scene: Phaser.Scene, x: number, y: number, r: ResultRow, dra
   c.add(rib);
   c.add(scene.add.text(0, 72, draw ? "DURANG" : "WINNER", { fontFamily: FONT, fontSize: "30px", fontStyle: "900", color: "#1a1033" }).setOrigin(0.5));
   c.setScale(0.3).setAlpha(0);
-  scene.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 420, ease: "Back.out", delay: 150 });
+  scene.tweens.add({ targets: c, scale, alpha: 1, duration: 420, ease: "Back.out", delay: 150 });
   return c;
 }
 

@@ -1,3 +1,4 @@
+import { gamePlate } from "../ui/gamePlate";
 import * as Phaser from "phaser";
 import { music } from "../core/sfx";
 import { CHARACTERS, getCharacter, type CharacterId } from "../config/characters";
@@ -32,7 +33,7 @@ export class StatsScene extends Phaser.Scene {
   private tab: Tab = "PROFIL";
   private page = 0;
   private body!: Phaser.GameObjects.Container;
-  private tabBtns: { tab: Tab; bg: Phaser.GameObjects.Rectangle; t: Phaser.GameObjects.Text }[] = [];
+  private tabBtns: { tab: Tab; active: Phaser.GameObjects.Graphics; t: Phaser.GameObjects.Text }[] = [];
   private s!: PartyStats;
   private nameInput?: HTMLInputElement;
   private head!: Phaser.GameObjects.Text;
@@ -71,10 +72,12 @@ export class StatsScene extends Phaser.Scene {
     let x = 640 - (widths.reduce((a, b) => a + b, 0) + gap * (widths.length - 1)) / 2;
     TABS.forEach((tab, i) => {
       const w = widths[i];
-      const bg = this.add.rectangle(x + w / 2, 118, w, 44, 0x1a1033, 0.9).setStrokeStyle(3, 0x4a4470).setInteractive({ useHandCursor: true });
+      gamePlate(this, x + w / 2, 118, w, 44, 0x263552, 0x50668f);
+      const active = gamePlate(this, x + w / 2, 118, w, 44, 0xffc365, 0xc68647);
+      const bg = this.add.rectangle(x + w / 2, 118, w, 44).setInteractive({ useHandCursor: true });
       const t = this.add.text(x + w / 2, 118, tab, txt(18)).setOrigin(0.5);
       bg.on("pointerup", () => this.show(tab));
-      this.tabBtns.push({ tab, bg, t });
+      this.tabBtns.push({ tab, active, t });
       x += w + gap;
     });
 
@@ -96,7 +99,7 @@ export class StatsScene extends Phaser.Scene {
     this.tab = tab;
     for (const b of this.tabBtns) {
       const on = b.tab === tab;
-      b.bg.setFillStyle(on ? 0xffc93c : 0x1a1033, on ? 1 : 0.9).setStrokeStyle(3, on ? 0x1a1033 : 0x4a4470);
+      b.active.setVisible(on);
       b.t.setColor(on ? "#1a1033" : "#ffffff");
     }
     this.body.removeAll(true);
@@ -120,7 +123,7 @@ export class StatsScene extends Phaser.Scene {
   }
 
   private panel(x: number, y: number, w: number, h: number, stroke = 0x4a4470) {
-    return this.add2(this.add.rectangle(x, y, w, h, 0x1a1033, 0.88).setStrokeStyle(3, stroke));
+    return this.add2(gamePlate(this, x, y, w, h, 0x253450, stroke));
   }
 
   /** Raqamli kartochka: ikonka, katta raqam, kichik izoh */
@@ -335,7 +338,8 @@ export class StatsScene extends Phaser.Scene {
     [false, true].forEach((wk, i) => {
       const x = 560 + i * 170;
       const on = this.rankWeek === wk;
-      const bg = this.add2(this.add.rectangle(x, 178, 160, 40, on ? 0xb06cff : 0x1a1033, 0.95).setStrokeStyle(3, on ? 0xffffff : 0x4a4470).setInteractive({ useHandCursor: true }));
+      this.add2(gamePlate(this, x, 178, 160, 40, on ? 0x674aa0 : 0x263552, on ? 0x9e7bda : 0x50668f));
+      const bg = this.add2(this.add.rectangle(x, 178, 160, 40).setInteractive({ useHandCursor: true }));
       this.add2(this.add.text(x, 178, wk ? "SHU HAFTA" : "BARCHA VAQT", txt(16)).setOrigin(0.5));
       bg.on("pointerup", () => {
         this.rankWeek = wk;
@@ -479,7 +483,7 @@ export class StatsScene extends Phaser.Scene {
   private confirmReset() {
     const ov = this.add.container(0, 0).setDepth(500);
     ov.add(this.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.75).setOrigin(0).setInteractive());
-    ov.add(this.add.rectangle(640, 360, 560, 250, 0x1a1033).setStrokeStyle(4, 0xf04452));
+    ov.add(gamePlate(this, 640, 360, 560, 250, 0x452b46, 0xb35e80));
     ov.add(this.add.text(640, 290, "Statistika tozalansinmi?", txt(28)).setOrigin(0.5));
     ov.add(this.add.text(640, 334, "Barcha natijalar o'chadi, qaytarib bo'lmaydi", txt(16, "#b9b3e6", "700")).setOrigin(0.5));
     ov.add(

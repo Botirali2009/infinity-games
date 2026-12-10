@@ -49,7 +49,7 @@ const NEW_BG: [string, string][] = [
 
 /** Assetlarni yuklaydi va haqiqiy yuklanish foizini ko'rsatadi. */
 export class PreloadScene extends Phaser.Scene {
-  constructor() {
+  constructor(private readonly mode?: "local", private readonly onReady?: () => void) {
     super("Preload");
   }
 
@@ -89,7 +89,7 @@ export class PreloadScene extends Phaser.Scene {
       this.load.image(`${c.id}-glove`, p.glove);
       this.load.image(`${c.id}-shoe`, p.shoe);
     }
-    for (const k of ["cup-random", "cup-champ", "cup-teams", "cup-tank", "tomato", "splat", "gift", "wheel"]) this.load.image(`ui-${k}`, `/party/ui/${k}.png`);
+    for (const k of ["cup-random", "cup-champ", "cup-teams", "cup-tank", "tomato", "splat", "gift", "wheel", "speaker", "music", "gear"]) this.load.image(`ui-${k}`, `/party/ui/${k}.png`);
     this.load.image("poster", "/party/preview/poster.jpg");
     this.load.image("bg", "/party/assets/bg.jpg");
     for (const t of ["grass", "dirt", "sand", "concrete"]) this.load.image(`td-tile-${t}`, `/party/td/tiles/${t}.png`);
@@ -111,6 +111,8 @@ export class PreloadScene extends Phaser.Scene {
 
   create() {
     makeIcons(this);
-    if (!startOnline(this)) this.scene.start("Title");
+    if (startOnline(this)) return;
+    this.scene.start(this.mode === "local" ? "Menu" : "Title");
+    this.onReady?.();
   }
 }

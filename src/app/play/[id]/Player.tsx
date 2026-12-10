@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Controls, Cover, FavButton, Icon, Thumb } from "@/components/ui";
+import { Cover, FavButton, Icon, Thumb } from "@/components/ui";
 import { GAMES, getGame, type Game } from "@/lib/games";
 import { useStore } from "@/lib/store";
 import { usePlayTimer } from "@/lib/usePlayTimer";
@@ -12,11 +12,11 @@ type Phase = "ready" | "loading" | "error";
 
 export default function Player({ id }: { id: string }) {
   const g = getGame(id) as Game;
-  usePlayTimer(id);
   const { pushRecent, openModal, toast } = useStore();
   const stage = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const [phase, setPhase] = useState<Phase>(g.entry ? "loading" : "ready");
+  usePlayTimer(id, phase === "ready" && !!g.entry);
   const [reload, setReload] = useState(0);
   // iframe faqat brauzerda yaratiladi: load hodisasi React ulangandan keyin keladi.
   const [mounted, setMounted] = useState(false);
@@ -51,10 +51,10 @@ export default function Player({ id }: { id: string }) {
   }, [reload]);
 
   useEffect(() => {
-    pushRecent(id);
+    if (phase === "ready" && g.entry) pushRecent(id);
     // pushRecent har renderda yangi; faqat o'yin almashganda ishlasin
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [id, phase, g.entry]);
 
   const fullscreen = () => {
     const el = stage.current;
@@ -122,7 +122,6 @@ export default function Player({ id }: { id: string }) {
                     <div className="ring"><div><Icon name="code" /></div></div>
                     <h2>{g.title}</h2>
                     <p>Bu o&apos;yin tez orada qo&apos;shiladi. Hozircha katalogdagi boshqa o&apos;yinlarni o&apos;ynab turing.</p>
-                    <div style={{ width: "100%", maxWidth: 520, textAlign: "left" }}><Controls game={g} /></div>
                   </>
                 )}
               </div>
@@ -134,7 +133,7 @@ export default function Player({ id }: { id: string }) {
               <button className="sbtn" onClick={goBack} aria-label="O'yindan chiqish" title="Chiqish"><Icon name="x" /></button>
             </div>
           </div>
-          <div className="ad" style={{ minHeight: 90 }}>Reklama o&apos;rni · o&apos;yin maydonidan tashqarida</div>
+          <section className="box"><h3>O‘yin haqida</h3><p>{g.description}</p></section>
         </div>
         <aside className="box">
           <h3>Keyingi o&apos;yin</h3>

@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Empty, GameCard, Icon, PageHeader } from "@/components/ui";
-import { CATEGORIES, GAMES, MODES } from "@/lib/games";
+import { CATEGORIES, GAMES, MODES, canOffline, isPlayable } from "@/lib/games";
 
 export default function Discover() {
   const params = useSearchParams();
@@ -21,19 +21,19 @@ export default function Discover() {
   }, [params]);
 
   const list = useMemo(() => {
-    const ql = q.toLowerCase();
+    const ql = q.trim().toLocaleLowerCase();
     return GAMES.filter(
       (g) =>
         (!ql || `${g.title} ${g.genre} ${g.modes.join(" ")}`.toLowerCase().includes(ql)) &&
         (!cat || g.genre === cat) &&
         (!mode || g.modes.includes(mode as never)) &&
         (!dev || g.devices.includes(dev as never)) &&
-        (!off || g.offline),
-    ).sort((a, b) => Number(!!b.entry) - Number(!!a.entry) || (sort === "new" ? b.added.localeCompare(a.added) : sort === "az" ? a.title.localeCompare(b.title) : b.plays - a.plays));
+        (!off || canOffline(g)),
+    ).sort((a, b) => Number(isPlayable(b)) - Number(isPlayable(a)) || (sort === "new" ? b.added.localeCompare(a.added) : sort === "az" ? a.title.localeCompare(b.title) : b.plays - a.plays));
   }, [q, cat, mode, dev, off, sort]);
 
   const chip = (cur: string, set: (v: string) => void, v: string, label = v) => (
-    <button key={v || "all"} className={`chp ${cur === v ? "on" : ""}`} onClick={() => set(v)}>
+    <button key={v || "all"} className={`chp ${cur === v ? "on" : ""}`} aria-pressed={cur === v} onClick={() => set(v)}>
       {label || "Hammasi"}
     </button>
   );
@@ -60,7 +60,7 @@ export default function Discover() {
             {chip(dev, setDev, "", "Hammasi")}
             {chip(dev, setDev, "Desktop")}
             {chip(dev, setDev, "Mobile")}
-            <button className={`chp ${off ? "on" : ""}`} onClick={() => setOff(!off)}>
+            <button className={`chp ${off ? "on" : ""}`} aria-pressed={off} onClick={() => setOff(!off)}>
               {off && <Icon name="check" />} Offline
             </button>
           </div>
@@ -76,7 +76,9 @@ export default function Discover() {
         {list.length ? (
           <div className="grid">{list.map((g) => <GameCard key={g.id} game={g} />)}</div>
         ) : (
-          <Empty title="Hech narsa topilmadi">Qidiruv yoki filtrlarni o&apos;zgartiring.</Empty>
+          <Empty title="Hech narsa topilmadi"><button className="btn sm" onClick={() => {
+            setQ(""); setCat(""); setMode(""); setDev(""); setOff(false);
+          }}>Filtrlarni tozalash</button></Empty>
         )}
       </div>
     </>

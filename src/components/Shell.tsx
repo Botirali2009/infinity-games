@@ -255,6 +255,7 @@ function PwaActions() {
 
 /** Tepadagi profil belgisi: onlayn xonada kiritilgan ism (bo'lmasa "Mehmon"). */
 function UserChip() {
+  const { google } = useStore();
   const [name, setName] = useState("Mehmon");
   const [avatar, setAv] = useState<string | null>(null);
   useEffect(() => {
@@ -281,8 +282,8 @@ function UserChip() {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <span className="av">{avatar ? <img src={avatar} alt="" /> : "∞"}</span>
       <span className="t">
-        {name}
-        <span className="lvl">Profil</span>
+        {name === "Mehmon" ? google?.profile?.name || name : name}
+        <span className="lvl">{google?.profile ? "Infinity a’zosi" : "Profil"}</span>
       </span>
     </Link>
   );

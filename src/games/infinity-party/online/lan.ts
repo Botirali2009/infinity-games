@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { CHARACTERS } from "../config/characters";
 import type { CharacterId } from "../config/characters";
 import type { MiniGameId } from "../config/minigames";
 import type { Difficulty } from "../core/match";
@@ -208,7 +209,14 @@ function drop(id: string) {
 /** Host: o'yinchilar ro'yxati hammaga */
 function roster() {
   const players: LanPlayer[] = [{ id: HOST_ID, name: me.name, char: me.char, host: true }];
-  for (const p of peers.values()) if (p.info && p.rel?.readyState === "open") players.push(p.info);
+  const available = new Set(CHARACTERS.map((c) => c.id).filter((id) => id !== me.char));
+  for (const peer of peers.values()) {
+    if (!peer.info || peer.rel?.readyState !== "open") continue;
+    const char = available.has(peer.info.char) ? peer.info.char : available.values().next().value;
+    if (!char) break;
+    available.delete(char);
+    players.push({ ...peer.info, char });
+  }
   set({ players });
   for (const p of peers.values()) send(p, { k: "ctl", m: { t: "roster", players } });
 }

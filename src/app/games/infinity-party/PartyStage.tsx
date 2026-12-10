@@ -25,7 +25,6 @@ const PREVIEWS = [
 
 /** Phaser faqat shu sahifada va faqat brauzerda yuklanadi (boshqa sahifalar bundle'iga kirmaydi). */
 export default function PartyStage() {
-  usePlayTimer("infinity-party");
   // natijalarni hisob bilan sinxronlash (internetsiz ham yoziladi, keyin yuboriladi)
   useEffect(() => {
     let stop: (() => void) | undefined;
@@ -35,6 +34,7 @@ export default function PartyStage() {
   const stage = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<Phase>("loading");
+  usePlayTimer("infinity-party", phase === "ready");
   const [attempt, setAttempt] = useState(0);
   const [isFs, setIsFs] = useState(false);
   const [portrait, setPortrait] = useState(false);
@@ -42,10 +42,10 @@ export default function PartyStage() {
   const router = useRouter();
 
   useEffect(() => {
-    pushRecent("infinity-party");
+    if (phase === "ready") pushRecent("infinity-party");
     // faqat bir marta
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [phase]);
 
   useEffect(() => {
     let destroy: (() => void) | undefined;
@@ -54,8 +54,10 @@ export default function PartyStage() {
     import("@/games/infinity-party/core/createGame")
       .then(({ mount }) => {
         if (cancelled || !host.current) return;
-        destroy = mount(host.current);
-        setPhase("ready");
+        const mode = new URLSearchParams(window.location.search).get("mode");
+        destroy = mount(host.current, mode === "local" ? mode : undefined, () => {
+          if (!cancelled) setPhase("ready");
+        });
       })
       .catch(() => !cancelled && setPhase("error"));
     return () => {
@@ -119,7 +121,6 @@ export default function PartyStage() {
           <button className="btn" onClick={goBack}><Icon name="back" /> Orqaga</button>
           <div>
             <div className="ttl">Infinity Party</div>
-            <div className="muted" style={{ fontSize: 13, fontWeight: 600 }}>28 mini-o‘yin · 1–4 o‘yinchi</div>
           </div>
         </div>
         <div className="row">
@@ -163,12 +164,8 @@ export default function PartyStage() {
       </div>
       <section className="party-info">
         <div className="box">
-          <h3>Boshqaruv</h3>
-          <p><b>1-o&apos;yinchi:</b> A / D yurish, W yoki Space sakrash</p>
-          <p><b>2-o&apos;yinchi:</b> ← / → yurish, ↑ yoki Enter sakrash</p>
-          <p><b>Tepadan ko&apos;rinishli o&apos;yinlar:</b> P1 WASD + Space, P2 o&apos;qlar + Enter, P3 IJKL + U, P4 Num 8456 + Num0</p>
-          <p><b>Telefon:</b> har bir o&apos;yinchiga o&apos;z burchagida joystik (4 kishigacha bitta ekranda)</p>
-          <p><b>Pauza:</b> o&apos;yindagi pauza tugmasi, Esc yoki P</p>
+          <h3>O‘yin haqida</h3>
+          <p>Do‘stlaringiz bilan poygaga tushing, arenada bellashing yoki turnirda kubok uchun kurashing. Yolg‘iz o‘ynasangiz, raqiblaringizni botlar to‘ldiradi.</p>
         </div>
         <div>
           <h3 className="party-h">Konsept rasmlar</h3>

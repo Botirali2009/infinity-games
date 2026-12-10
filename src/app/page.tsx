@@ -6,10 +6,11 @@ import { CATEGORIES, FEATURED, GAMES, getGame, isPlayable, type Game } from "@/l
 import { useStore } from "@/lib/store";
 
 const playable = GAMES.filter(isPlayable);
+const spotlight = "infinity-party";
 
 /** Mozaika tartibi: tanlanganlar katta plitka, qolganlari ommaboplik bo'yicha. */
 function mosaicOrder(): { game: Game; big: boolean }[] {
-  const featured = FEATURED.map(getGame).filter((g): g is Game => !!g && isPlayable(g));
+  const featured = FEATURED.filter((id) => id !== spotlight).map(getGame).filter((g): g is Game => !!g && isPlayable(g));
   const rest = playable.filter((g) => !FEATURED.includes(g.id)).sort((a, b) => b.plays - a.plays);
   const out: { game: Game; big: boolean }[] = [];
   // har 7 ta kichik plitkadan keyin bitta katta: Poki'dagidek ritm
@@ -55,13 +56,27 @@ export default function Home() {
 
   return (
     <>
-      <h1 className="sr-only">INFINITY GAMES: brauzerda o&apos;yinlar</h1>
-      <div className="mosaic">
-        {mosaicOrder().map(({ game, big }) => (
-          <Tile key={game.id} game={game} big={big} />
-        ))}
-      </div>
+      <section className="party-spotlight">
+        <div className="party-spotlight-copy">
+          <h1 className="sr-only">Infinity Party</h1>
+          <p>Poyga, arena va turnirlarda do‘stlaringiz bilan bellashing.</p>
+          <div className="row">
+            <Link className="btn pri" href="/games/infinity-party">
+              <Icon name="play" /> O‘ynash
+            </Link>
+            <Link className="link" href="/discover">Barcha o‘yinlar <Icon name="right" /></Link>
+          </div>
+        </div>
+      </section>
       <Row title="Davom ettirish" games={rec} />
+      <section>
+        <div className="home-h"><h2>Ommabop o‘yinlar</h2></div>
+        <div className="mosaic">
+          {mosaicOrder().map(({ game, big }) => (
+            <Tile key={game.id} game={game} big={big} />
+          ))}
+        </div>
+      </section>
       <Row title="Ikki kishilik" href="/multiplayer" games={twoP} />
       <Row title="Sevimlilar" href="/my-games" games={fav} />
       <Row title="Yangi qo'shilgan" href="/discover?sort=new" games={fresh} />

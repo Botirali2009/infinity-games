@@ -93,7 +93,7 @@ export class TankPickScene extends Phaser.Scene {
     TankPickScene.mode = id;
     this.tabs.forEach((t) => {
       const on = t.id === id;
-      t.bg.setFillStyle(on ? 0xffc93c : 0x1a1033, 0.95).setStrokeStyle(4, on ? 0xffffff : 0x5a33a8);
+      t.bg.setFillStyle(on ? 0xffc93c : 0x1a1033, 0.95).setStrokeStyle(4, on ? 0xe0a95c : 0x5a33a8);
       (t.c.list[2] as Phaser.GameObjects.Text).setColor(on ? "#1a1033" : "#ffffff");
     });
     this.desc.setText(TANK_MODES.find((m) => m.id === id)!.desc);

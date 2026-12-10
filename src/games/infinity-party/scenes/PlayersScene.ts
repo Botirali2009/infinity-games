@@ -1,3 +1,4 @@
+import { cardArt, gamePlate } from "../ui/gamePlate";
 import * as Phaser from "phaser";
 import type { CharacterId } from "../config/characters";
 import { getMiniGame, type MiniGameId } from "../config/minigames";
@@ -47,9 +48,8 @@ export class PlayersScene extends Phaser.Scene {
     } else {
       const g = getMiniGame(this.gameId);
       // o'yin: rasm, nomi va qisqa qoidasi
-      this.add.rectangle(645, 128, 1000, 150, 0x1a1033, 0.88).setStrokeStyle(4, 0x5a33a8);
-      this.add.image(250, 128, `thumb-${this.gameId}`).setDisplaySize(208, 130);
-      this.add.rectangle(250, 128, 208, 130).setStrokeStyle(4, 0xffc93c);
+      gamePlate(this, 645, 128, 1000, 150, 0x253754, 0x496997);
+      cardArt(this, 257, 128, `thumb-${this.gameId}`, 200, 126);
       this.add.text(380, 84, g.title, { fontFamily: FONT, fontSize: "36px", fontStyle: "900", color: "#ffc93c" }).setOrigin(0, 0.5);
       this.add.text(380, 112, g.summary, { fontFamily: FONT, fontSize: "18px", fontStyle: "700", color: "#e6e2ff", wordWrap: { width: 740 }, lineSpacing: 4 }).setOrigin(0, 0);
     }
@@ -71,10 +71,10 @@ export class PlayersScene extends Phaser.Scene {
     const ok = n <= this.max;
     const c = this.add.container(x, y);
     const col = COLORS[n - 1];
-    const shadow = this.add.rectangle(6, 10, 210, 270, 0x000000, 0.35);
-    const bg = this.add.rectangle(0, 0, 210, 270, ok ? col : 0x3a3550).setStrokeStyle(6, 0x1a1033).setInteractive({ useHandCursor: ok });
+    const face = gamePlate(this, 0, 0, 210, 270, ok ? Phaser.Display.Color.ValueToColor(col).darken(55).color : 0x293249, ok ? col : 0x445070);
+    const bg = this.add.rectangle(0, 0, 210, 270).setInteractive({ useHandCursor: ok });
     const label = this.add.text(0, -70, `${n}P`, { fontFamily: FONT, fontSize: "72px", fontStyle: "900", color: ok ? "#ffffff" : "#8a84b0", stroke: "#1a1033", strokeThickness: 10 }).setOrigin(0.5);
-    c.add([shadow, bg, label]);
+    c.add([face, bg, label]);
     for (let i = 0; i < n; i++) {
       const id = chars[i];
       const m = RIG_METRICS[id].body;
@@ -107,7 +107,7 @@ export class PlayersScene extends Phaser.Scene {
     const s = this.add.container(0, 0).setDepth(50);
     const dim = this.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.82).setOrigin(0).setInteractive();
     const title = this.add.text(640, 230, "BOTLAR BILAN O'YNAYSIZMI?", { fontFamily: FONT, fontSize: "44px", fontStyle: "900", color: "#ffffff", stroke: "#3d2280", strokeThickness: 10 }).setOrigin(0.5);
-    s.add([dim, title]);
+    s.add([dim, gamePlate(this, 640, 360, 782, 380, 0x1d2b48, 0x587cab), title]);
     s.add(this.choice(500, 420, true));
     s.add(this.choice(780, 420, false));
     this.step = s;
@@ -116,9 +116,10 @@ export class PlayersScene extends Phaser.Scene {
   /** HA: robot + odamlar, YO'Q: faqat odamlar */
   private choice(x: number, y: number, bots: boolean) {
     const c = this.add.container(x, y);
-    const bg = this.add.rectangle(0, 0, 230, 200, bots ? 0x22cc4d : 0xf04452).setStrokeStyle(6, 0x1a1033).setInteractive({ useHandCursor: true });
+    const face = gamePlate(this, 0, 0, 230, 200, bots ? 0x266e63 : 0x684875, bots ? 0x61cdb1 : 0x9f77bf);
+    const bg = this.add.rectangle(0, 0, 230, 200).setInteractive({ useHandCursor: true });
     const t = this.add.text(0, -58, bots ? "HA" : "YO'Q", { fontFamily: FONT, fontSize: "52px", fontStyle: "900", color: "#ffffff", stroke: "#1a1033", strokeThickness: 9 }).setOrigin(0.5);
-    c.add([bg, t]);
+    c.add([face, bg, t]);
     // kim o'ynaydi: odamlar va botlar ikonkalari
     const total = bots ? 4 : this.count;
     for (let i = 0; i < total; i++) {
@@ -172,10 +173,11 @@ function robotBadge(scene: Phaser.Scene, x: number, y: number) {
 /** Chap yuqoridagi orqaga tugmasi */
 export function backButton(scene: Phaser.Scene, onClick: () => void) {
   const back = scene.add.container(64, 54).setDepth(60);
-  const bbg = scene.add.circle(0, 0, 28, 0x1a1033, 0.92).setStrokeStyle(3, 0x9b5cff).setInteractive({ useHandCursor: true });
+  const face = gamePlate(scene, 0, 0, 56, 56, 0x253e65, 0x729acd);
+  const bbg = scene.add.rectangle(0, 0, 56, 56).setInteractive({ useHandCursor: true });
   const arr = scene.add.graphics();
   arr.lineStyle(5, 0xffffff).beginPath().moveTo(10, 0).lineTo(-8, 0).moveTo(-1, -8).lineTo(-9, 0).lineTo(-1, 8).strokePath();
-  back.add([bbg, arr]);
+  back.add([face, bbg, arr]);
   bbg.on("pointerover", () => back.setScale(1.08)).on("pointerout", () => back.setScale(1)).on("pointerup", onClick);
   return back;
 }
