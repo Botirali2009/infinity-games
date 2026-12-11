@@ -17,38 +17,27 @@ function face(scene: Phaser.Scene, width: number, height: number, palette: Palet
   const texture = scene.textures.createCanvas(key, width + 20, height + 24)!;
   const ctx = texture.context;
   const [shine, middle, base, edge] = titlePalettes[palette];
-  const radius = Math.floor(Math.min(22, height / 3));
-  function rounded(x: number, y: number, w: number, h: number, r: number) {
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, r);
-  }
-
-  ctx.shadowColor = "#090717c9";
-  ctx.shadowBlur = 9;
-  ctx.shadowOffsetY = 5;
-  rounded(10, 9, width, height, radius);
-  ctx.fillStyle = edge;
-  ctx.fill();
-  ctx.shadowColor = "transparent";
-  rounded(10, 5, width, height - 6, radius);
-  const rim = ctx.createLinearGradient(0, 5, 0, height);
-  rim.addColorStop(0, shine);
-  rim.addColorStop(.55, middle);
-  rim.addColorStop(1, edge);
-  ctx.fillStyle = rim;
-  ctx.fill();
-  rounded(13, 8, width - 6, height - 12, radius - 3);
-  const surface = ctx.createLinearGradient(0, 8, 0, height - 4);
+  const radius = Math.floor(Math.min(20, height / 3));
+  ctx.beginPath();
+  ctx.roundRect(10, 6, width, height, radius);
+  ctx.shadowColor = "#080c1a9e";
+  ctx.shadowBlur = 8;
+  ctx.shadowOffsetY = 4;
+  const surface = ctx.createLinearGradient(0, 6, 0, height + 6);
   surface.addColorStop(0, middle);
   surface.addColorStop(1, base);
   ctx.fillStyle = surface;
   ctx.fill();
-  rounded(16, 10, width - 12, Math.round(height * .33), radius - 5);
-  const gloss = ctx.createLinearGradient(0, 10, 0, height * .4);
-  gloss.addColorStop(0, "#ffffff53");
-  gloss.addColorStop(1, "#ffffff04");
-  ctx.fillStyle = gloss;
-  ctx.fill();
+  ctx.shadowColor = "transparent";
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.roundRect(12, 8, width - 4, height - 4, radius - 2);
+  ctx.strokeStyle = shine;
+  ctx.globalAlpha = .42;
+  ctx.lineWidth = 1;
+  ctx.stroke();
   texture.refresh();
   return key;
 }

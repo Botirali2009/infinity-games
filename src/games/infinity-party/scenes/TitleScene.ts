@@ -1,7 +1,7 @@
 import { attachHat } from "../core/cosmetics";
 import * as Phaser from "phaser";
 import type { MatchConfig } from "../core/match";
-import { gamePlate } from "../ui/gamePlate";
+import { arcadePanel } from "../ui/arcadePanel";
 import { FONT } from "../ui/button";
 import { getCharacter } from "../config/characters";
 import { levelOf, loadStats, localChar, localName, xpOf } from "../core/stats";
@@ -9,7 +9,7 @@ import { StripeBar } from "../ui/stripebar";
 import { settingsButton } from "../ui/settings";
 import { coinPill, rewardButtons } from "../ui/rewards";
 import { music } from "../core/sfx";
-import { ICON_GLOBE, ICON_PLAY, ICON_USERS, type Draw } from "../ui/drawicons";
+import { ICON_GLOBE, ICON_PLAY, type Draw } from "../ui/drawicons";
 
 import { titleButton, titleShortcut, type titlePalettes } from "../ui/titleButton";
 
@@ -43,17 +43,14 @@ export class TitleScene extends Phaser.Scene {
 
     const play = () => this.scene.start("Menu", this.last);
     const tour = () => this.scene.start("Players", { tour: true });
-    const navigate = (path: "online" | "lan") => window.dispatchEvent(new CustomEvent("party:nav", { detail: `/games/infinity-party/${path}` }));
-    const online = () => navigate("online");
-    const local = () => navigate("lan");
+    const online = () => window.dispatchEvent(new CustomEvent("party:nav", { detail: "/games/infinity-party/online" }));
     const profile = () => this.scene.start("Stats", { ...this.last, tab: "PROFIL" });
     const shop = () => this.scene.start("Shop", this.last);
 
     const primary = [
-      this.primary(224, 226, "TURNIR", "orange", "ui-cup-champ", tour),
-      this.primary(494, 278, "O‘YNASH", "gold", ICON_PLAY, play),
-      this.primary(764, 226, "ONLAYN", "blue", ICON_GLOBE, online),
-      this.primary(1025, 258, "LOCAL PARTY", "teal", ICON_USERS, local),
+      this.primary(313, 226, "TURNIR", "orange", "ui-cup-champ", tour),
+      this.primary(640, 370, "O‘YNASH", "blue", ICON_PLAY, play),
+      this.primary(967, 226, "ONLAYN", "violet", ICON_GLOBE, online),
     ];
 
     settingsButton(this, 1205, 58, 30);
@@ -71,7 +68,7 @@ export class TitleScene extends Phaser.Scene {
     const me = getCharacter(localChar());
     const pc = this.add.container(40, 30);
     const pw = 300;
-    const frame = gamePlate(this, pw / 2, 32, pw, 64, 0x213052, 0x83a8eb);
+    const frame = arcadePanel(this, pw / 2, 32, pw, 64, 0x213052, 0x83a8eb);
     const pbg = this.add.rectangle(0, 0, pw, 64).setOrigin(0).setInteractive({ useHandCursor: true });
     const av = this.add.circle(34, 32, 26, me.tint, 0.3).setStrokeStyle(3, me.tint);
     const avi = this.add.image(34, 32, `lobby-${me.id}`);
@@ -105,15 +102,14 @@ export class TitleScene extends Phaser.Scene {
     });
     kb.on("keydown-T", tour);
     kb.on("keydown-O", online);
-    kb.on("keydown-L", local);
     kb.on("keydown-B", shop);
     kb.on("keydown-P", profile);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
   }
 
   private primary(x: number, width: number, label: string, palette: keyof typeof titlePalettes, icon: Draw | string, action: () => void) {
-    const button = titleButton(this, x, 630, width, 86, palette, label, action);
-    const color = palette === "gold" ? "#312044" : "#fff8eb";
+    const button = titleButton(this, x, 630, width, palette === "blue" ? 86 : 72, palette, label, action);
+    const color = "#fff8eb";
     const offset = -width / 2 + 40;
     if (typeof icon === "string") {
       const image = this.add.image(offset, -1, icon);
@@ -125,8 +121,7 @@ export class TitleScene extends Phaser.Scene {
       button.c.add(graphics);
     }
     const text = this.add.text(17, -2, label, {
-      fontFamily: FONT, fontSize: palette === "gold" ? "36px" : "28px", fontStyle: "900", color,
-      stroke: palette === "gold" ? "#ffec83" : "#00000048", strokeThickness: 2,
+      fontFamily: FONT, fontSize: palette === "blue" ? "38px" : "28px", fontStyle: "900", color,
     }).setOrigin(.5);
     text.setScale(Math.min(1, (width - 77) / text.width));
     button.c.add(text);

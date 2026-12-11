@@ -6,13 +6,49 @@
 const KEY = "ip_mute";
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
-let muted = (() => {
+let musicBus: GainNode | null = null;
+
+function volumeSetting(key: string, muteKey: string) {
+  let value = 100;
+  let previous = 100;
   try {
-    return localStorage.getItem(KEY) === "1";
+    const stored = JSON.parse(localStorage.getItem(key) ?? "null");
+    if (Number.isInteger(stored?.value) && stored.value >= 0 && stored.value <= 100) value = stored.value;
+    if (Number.isInteger(stored?.previous) && stored.previous > 0 && stored.previous <= 100) previous = stored.previous;
+    if (localStorage.getItem(muteKey) === "1") value = 0;
   } catch {
-    return false;
+    // Audio is available even when storage is blocked.
   }
-})();
+  return {
+    get: () => value,
+    set(input: number) {
+      if (!Number.isFinite(input)) return;
+      value = Math.max(0, Math.min(100, Math.round(input)));
+      if (value > 0) previous = value;
+      try {
+        localStorage.setItem(key, JSON.stringify({ value, previous }));
+        localStorage.setItem(muteKey, value === 0 ? "1" : "0");
+      } catch {
+        // Keep the in-memory setting.
+      }
+    },
+    restore: () => previous,
+  };
+}
+
+const effectsLevel = volumeSetting("ip_effects_volume", KEY);
+const musicLevel = volumeSetting("ip_music_volume", "ip_music_off");
+export const soundVolume = effectsLevel.get;
+export const musicVolume = musicLevel.get;
+export function setSoundVolume(value: number) {
+  effectsLevel.set(value);
+  if (master) master.gain.value = .5 * soundVolume() / 100;
+}
+export function setMusicVolume(value: number) {
+  musicLevel.set(value);
+  if (musicBus) musicBus.gain.value = .5 * musicVolume() / 100;
+}
+
 const lastAt: Record<string, number> = {};
 
 function ac() {
@@ -22,8 +58,11 @@ function ac() {
     if (!C) return null;
     ctx = new C();
     master = ctx.createGain();
-    master.gain.value = muted ? 0 : 0.5;
+    master.gain.value = .5 * soundVolume() / 100;
     master.connect(ctx.destination);
+    musicBus = ctx.createGain();
+    musicBus.gain.value = .5 * musicVolume() / 100;
+    musicBus.connect(ctx.destination);
     loadSamples(ctx);
   }
   if (ctx.state === "suspended") void ctx.resume();
@@ -52,7 +91,7 @@ function play(n: Sample, o: { vol?: number; jitter?: number } = {}) {
   const c = ac();
   const buf = buffers[n];
   if (!c || !master || !buf) return false;
-  if (muted) return true;
+  if (isMuted()) return true;
   const src = c.createBufferSource();
   src.buffer = buf;
   // bir xil ovoz zerikarli bo'lmasin: balandligi biroz o'zgaradi
@@ -71,21 +110,15 @@ if (typeof window !== "undefined") {
   window.addEventListener("keydown", unlock);
 }
 
-export const isMuted = () => muted;
-export function setMuted(m: boolean) {
-  muted = m;
-  try {
-    localStorage.setItem(KEY, m ? "1" : "0");
-  } catch {
-    /* */
-  }
-  if (master) master.gain.value = m ? 0 : 0.5;
+export const isMuted = () => soundVolume() === 0;
+export function setMuted(muted: boolean) {
+  setSoundVolume(muted ? 0 : effectsLevel.restore());
 }
 
 type Wave = OscillatorType;
 function tone(freq: number, dur: number, o: { type?: Wave; vol?: number; to?: number; delay?: number } = {}) {
   const c = ac();
-  if (!c || !master || muted) return;
+  if (!c || !master || isMuted()) return;
   const t = c.currentTime + (o.delay ?? 0);
   const osc = c.createOscillator();
   const g = c.createGain();
@@ -102,7 +135,7 @@ function tone(freq: number, dur: number, o: { type?: Wave; vol?: number; to?: nu
 
 function noise(dur: number, o: { vol?: number; hp?: number; delay?: number } = {}) {
   const c = ac();
-  if (!c || !master || muted) return;
+  if (!c || !master || isMuted()) return;
   const t = c.currentTime + (o.delay ?? 0);
   const buf = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate);
   const d = buf.getChannelData(0);
@@ -171,18 +204,10 @@ export const sfx = {
 
 /* ---------- fon musiqasi (Juhani Junkala, CC0): /party/music/*.mp3 ---------- */
 
-const MUSIC_KEY = "ip_music_off";
 /** asl (WAV) uzunligi: mp3 oxiridagi bo'sh joysiz, uzluksiz aylanishi uchun */
 const TRACKS = { menu: 11.294, game1: 74.254, game2: 72.796, game3: 81.896, ending: 44.651 } as const;
 export type Track = keyof typeof TRACKS;
 const MUSIC_VOL = 0.32;
-let musicOff = (() => {
-  try {
-    return localStorage.getItem(MUSIC_KEY) === "1";
-  } catch {
-    return false;
-  }
-})();
 const musicBufs: Partial<Record<Track, Promise<AudioBuffer | null>>> = {};
 let current: { name: Track; src: AudioBufferSourceNode; gain: GainNode } | null = null;
 let wanted: Track | null = null;
@@ -205,10 +230,10 @@ function fadeOut(cur: NonNullable<typeof current>, c: AudioContext, sec = 0.6) {
 
 async function startTrack(n: Track) {
   const c = ac();
-  if (!c || !master) return;
+  if (!c || !musicBus) return;
   const buf = await loadTrack(c, n);
   // yuklanguncha boshqa trek so'ralgan bo'lsa yoki musiqa o'chirilgan bo'lsa — chalmaymiz
-  if (!buf || wanted !== n || musicOff || current?.name === n) return;
+  if (!buf || wanted !== n || current?.name === n) return;
   if (current) fadeOut(current, c);
   const src = c.createBufferSource();
   src.buffer = buf;
@@ -218,7 +243,7 @@ async function startTrack(n: Track) {
   const gain = c.createGain();
   gain.gain.setValueAtTime(0, c.currentTime);
   gain.gain.linearRampToValueAtTime(MUSIC_VOL, c.currentTime + 0.8);
-  src.connect(gain).connect(master);
+  src.connect(gain).connect(musicBus);
   src.start();
   current = { name: n, src, gain };
 }
@@ -250,22 +275,8 @@ export const music = {
     if (current && ctx) fadeOut(current, ctx, 0.3);
     current = null;
   },
-  isOff: () => musicOff,
+  isOff: () => musicVolume() === 0,
   setOff(off: boolean) {
-    musicOff = off;
-    try {
-      localStorage.setItem(MUSIC_KEY, off ? "1" : "0");
-    } catch {
-      /* */
-    }
-    if (off) {
-      const w = wanted;
-      music.stop();
-      wanted = w;
-    } else if (wanted) {
-      const w = wanted;
-      wanted = null;
-      music.play(w);
-    }
+    setMusicVolume(off ? 0 : musicLevel.restore());
   },
 };

@@ -841,3 +841,35 @@ body.still .ol-hero-img{animation:none}
 .library-list .li{text-decoration:none;color:inherit;padding:12px 16px}
 .library-list .li small{display:block}
 .library-list .li>.i{color:#9abaff}
+
+/* Native audio controls positioned against the Infinity Party canvas. */
+.party-volume {
+  position: absolute; z-index: 5; width: 580px; display: grid; gap: 12px;
+  transform-origin: top left; color: #f4f7ff; font: 700 19px system-ui, sans-serif;
+}
+.party-volume-row {
+  --level: 100%; display: grid; grid-template-columns: 52px minmax(0, 1fr) 62px;
+  align-items: center; gap: 16px; min-height: 78px; padding: 10px 16px;
+  border: 1px solid #53658c; border-radius: 15px; background: #202e51;
+}
+.party-volume-mute {
+  display: grid; place-items: center; width: 48px; height: 48px;
+  border: 1px solid #697bb1; border-radius: 13px; background: #2e4168; cursor: pointer;
+}
+.party-volume-mute img { width: 34px; height: 34px; object-fit: contain; }
+.party-volume-mute[aria-pressed="true"] img { opacity: .48; }
+.party-volume-row label { display: grid; gap: 7px; }
+.party-volume-row output { justify-self: end; color: #d3e0ff; font-variant-numeric: tabular-nums; }
+.party-volume-row input {
+  appearance: none; width: 100%; height: 12px; margin: 6px 0;
+  border-radius: 10px; cursor: pointer;
+  background: linear-gradient(90deg, #51aaf9 0, #7895ff var(--level), #111a32 var(--level));
+}
+.party-volume-row input::-webkit-slider-thumb {
+  appearance: none; width: 23px; height: 23px; border: 3px solid #b5d5ff;
+  border-radius: 50%; background: #4b79ef;
+}
+.party-volume-row input::-moz-range-thumb {
+  width: 17px; height: 17px; border: 3px solid #b5d5ff; border-radius: 50%; background: #4b79ef;
+}
+.party-volume :focus-visible { outline: 3px solid #ffd995; outline-offset: 3px; }
