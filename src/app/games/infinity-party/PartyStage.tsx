@@ -38,6 +38,7 @@ export default function PartyStage() {
   const [attempt, setAttempt] = useState(0);
   const [isFs, setIsFs] = useState(false);
   const [portrait, setPortrait] = useState(false);
+  const [onTitle, setOnTitle] = useState(false);
   const { toast, pushRecent } = useStore();
   const router = useRouter();
 
@@ -46,6 +47,13 @@ export default function PartyStage() {
     // faqat bir marta
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
+
+  useEffect(() => {
+    const parent = host.current;
+    const onTitleChange = (event: Event) => setOnTitle(Boolean((event as CustomEvent<boolean>).detail));
+    parent?.addEventListener("party:title", onTitleChange);
+    return () => parent?.removeEventListener("party:title", onTitleChange);
+  }, []);
 
   useEffect(() => {
     let destroy: (() => void) | undefined;
@@ -149,7 +157,7 @@ export default function PartyStage() {
             )}
           </div>
         )}
-        {portrait && (
+        {portrait && !onTitle && (
           <div className="party-rotate">
             <div className="party-phone" aria-hidden="true" />
             <b>Telefonni yotqizing</b>
@@ -162,6 +170,12 @@ export default function PartyStage() {
           <button className="sbtn" onClick={goBack} aria-label="O'yindan chiqish" title="Chiqish"><Icon name="x" /></button>
         </div>
       </div>
+      {portrait && onTitle && (
+        <div className="row">
+          <span className="muted">Kattaroq ko‘rinish uchun telefonni yotqizing.</span>
+          {!isFs && <button className="btn sm" onClick={fullscreen}><Icon name="expand" /> To‘liq ekran</button>}
+        </div>
+      )}
       <section className="party-info">
         <div className="box">
           <h3>O‘yin haqida</h3>

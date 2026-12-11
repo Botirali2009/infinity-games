@@ -1,7 +1,6 @@
 import { attachHat } from "../core/cosmetics";
 import * as Phaser from "phaser";
 import type { MatchConfig } from "../core/match";
-import { ICON_SHOP } from "./ShopScene";
 import { gamePlate } from "../ui/gamePlate";
 import { FONT } from "../ui/button";
 import { getCharacter } from "../config/characters";
@@ -10,12 +9,10 @@ import { StripeBar } from "../ui/stripebar";
 import { settingsButton } from "../ui/settings";
 import { coinPill, rewardButtons } from "../ui/rewards";
 import { music } from "../core/sfx";
-import { ICON_CUP, ICON_GLOBE, ICON_PLAY, type Draw } from "../ui/drawicons";
+import { ICON_GLOBE, ICON_PLAY, ICON_USERS, type Draw } from "../ui/drawicons";
 
-/**
- * Infinity Party bosh sahifasi: poster, uchta katta tugma (O'ynash, Turnir, Onlayn).
- * "O'ynash" o'yinlar ro'yxatiga, "Onlayn" sayt sahifasidagi onlayn xonaga olib boradi.
- */
+import { titleButton, titleShortcut, type titlePalettes } from "../ui/titleButton";
+
 export class TitleScene extends Phaser.Scene {
   private last?: MatchConfig;
 
@@ -28,6 +25,9 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create() {
+    const titleVisible = (visible: boolean) => this.game.canvas.dispatchEvent(new CustomEvent("party:title", { bubbles: true, detail: visible }));
+    titleVisible(true);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => titleVisible(false));
     const bg = this.add.image(640, 360, "title");
     const s0 = Math.max(1280 / bg.width, 720 / bg.height);
     bg.setScale(s0);
@@ -43,29 +43,27 @@ export class TitleScene extends Phaser.Scene {
 
     const play = () => this.scene.start("Menu", this.last);
     const tour = () => this.scene.start("Players", { tour: true });
-    const online = () => window.dispatchEvent(new CustomEvent("party:nav", { detail: "/games/infinity-party/online" }));
-
-    const btns = [
-      this.big(640, 610, 360, 96, "O'YNASH", "Enter", 0xffc93c, "#1a1033", ICON_PLAY, play),
-      this.big(300, 618, 270, 80, "TURNIR", "T", 0xff7a1a, "#ffffff", ICON_CUP, tour),
-      this.big(980, 618, 270, 80, "ONLAYN", "O", 0x1769ff, "#ffffff", ICON_GLOBE, online),
-    ];
-    btns.forEach((b, i) => {
-      b.setY(b.y + 140);
-      this.tweens.add({ targets: b, y: b.y - 140, duration: 520, delay: 120 + i * 90, ease: "Back.easeOut" });
-    });
-    this.tweens.add({ targets: btns[0], scale: 1.04, duration: 800, yoyo: true, repeat: -1, ease: "Sine.easeInOut", delay: 900 });
-
-    settingsButton(this, 1178, 58, 30);
-    coinPill(this, 1057, 58);
-    const shop = () => this.scene.start("Shop", this.last);
-    gamePlate(this, 931, 58, 60, 52, 0x263757, 0x9abdf7);
-    const bag = this.add.rectangle(931, 58, 60, 52).setInteractive({ useHandCursor: true });
-    ICON_SHOP(this.add.graphics({ x: 931, y: 58 }), 0xffc93c);
-    bag.on("pointerup", shop);
-    rewardButtons(this, 114, 170);
-    music.play("menu");
+    const navigate = (path: "online" | "lan") => window.dispatchEvent(new CustomEvent("party:nav", { detail: `/games/infinity-party/${path}` }));
+    const online = () => navigate("online");
+    const local = () => navigate("lan");
     const profile = () => this.scene.start("Stats", { ...this.last, tab: "PROFIL" });
+    const shop = () => this.scene.start("Shop", this.last);
+
+    const primary = [
+      this.primary(224, 226, "TURNIR", "orange", "ui-cup-champ", tour),
+      this.primary(494, 278, "O‘YNASH", "gold", ICON_PLAY, play),
+      this.primary(764, 226, "ONLAYN", "blue", ICON_GLOBE, online),
+      this.primary(1025, 258, "LOCAL PARTY", "teal", ICON_USERS, local),
+    ];
+
+    settingsButton(this, 1205, 58, 30);
+    const coins = coinPill(this, 1065, 58);
+    const wallet = this.add.zone(0, 0, 170, 48).setInteractive({ useHandCursor: true });
+    coins.add(wallet);
+    wallet.on("pointerup", shop);
+    const { gift, wheel } = rewardButtons(this, 78, 192);
+    const achievements = titleShortcut(this, 1202, 192, "ui-cup-champ", "YUTUQLAR", profile);
+    music.play("menu");
 
     // profil: chap yuqorida avatar, ism va daraja (Stickman Party'dek)
     const st0 = loadStats();
@@ -88,37 +86,50 @@ export class TitleScene extends Phaser.Scene {
 
 
     const kb = this.input.keyboard!;
-    kb.on("keydown-ENTER", play);
+    const controls = [gift, wheel, achievements, ...primary];
+    let focused = -1;
+    const modalOpen = () => this.children.list.some((child) => "depth" in child && Number(child.depth) >= 499);
+    const moveFocus = (delta: number) => {
+      if (modalOpen()) return;
+      if (focused >= 0) controls[focused].focus.setVisible(false);
+      focused = focused < 0 ? (delta < 0 ? controls.length - 1 : 0)
+        : (focused + delta + controls.length) % controls.length;
+      controls[focused].focus.setVisible(true);
+    };
+    kb.on("keydown-LEFT", () => moveFocus(-1));
+    kb.on("keydown-RIGHT", () => moveFocus(1));
+    kb.on("keydown-ENTER", () => {
+      if (modalOpen()) return;
+      if (focused < 0) play();
+      else controls[focused].run();
+    });
     kb.on("keydown-T", tour);
     kb.on("keydown-O", online);
+    kb.on("keydown-L", local);
     kb.on("keydown-B", shop);
     kb.on("keydown-P", profile);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
   }
 
-  private big(x: number, y: number, w: number, h: number, label: string, hint: string, color: number, text: string, icon: Draw, onClick: () => void) {
-    const c = this.add.container(x, y);
-    const dark = Phaser.Display.Color.ValueToColor(color).darken(30).color;
-    const g = this.add.graphics();
-    const r = 22;
-    g.fillStyle(0x000000, 0.4).fillRoundedRect(-w / 2, -h / 2 + 10, w, h, r);
-    g.fillStyle(dark).fillRoundedRect(-w / 2, -h / 2 + 6, w, h, r);
-    g.fillStyle(color).fillRoundedRect(-w / 2, -h / 2, w, h - 6, r);
-    g.fillStyle(0xffffff, 0.22).fillRoundedRect(-w / 2 + 10, -h / 2 + 6, w - 20, h * 0.28, 12);
-    g.lineStyle(4, 0x1a1033).strokeRoundedRect(-w / 2, -h / 2, w, h + 6, r);
-    const ic = this.add.graphics({ x: -w / 2 + 46, y: -3 });
-    icon(ic, Phaser.Display.Color.HexStringToColor(text).color);
-    const t = this.add.text(18, -10, label, { fontFamily: FONT, fontSize: h > 90 ? "40px" : "30px", fontStyle: "900", color: text }).setOrigin(0.5);
-    const k = this.add.text(18, h / 2 - 22, hint, { fontFamily: FONT, fontSize: "13px", fontStyle: "800", color: text }).setOrigin(0.5).setAlpha(0.7);
-    const hit = this.add.rectangle(0, 0, w, h + 6).setInteractive({ useHandCursor: true });
-    c.add([g, ic, t, k, hit]);
-    hit.on("pointerover", () => c.setScale(1.05));
-    hit.on("pointerout", () => c.setScale(1));
-    hit.on("pointerdown", () => c.setScale(0.96));
-    hit.on("pointerup", () => {
-      c.setScale(1);
-      onClick();
-    });
-    return c;
+  private primary(x: number, width: number, label: string, palette: keyof typeof titlePalettes, icon: Draw | string, action: () => void) {
+    const button = titleButton(this, x, 630, width, 86, palette, label, action);
+    const color = palette === "gold" ? "#312044" : "#fff8eb";
+    const offset = -width / 2 + 40;
+    if (typeof icon === "string") {
+      const image = this.add.image(offset, -1, icon);
+      image.setScale(49 / Math.max(image.width, image.height));
+      button.c.add(image);
+    } else {
+      const graphics = this.add.graphics({ x: offset, y: -1 });
+      icon(graphics, Phaser.Display.Color.HexStringToColor(color).color);
+      button.c.add(graphics);
+    }
+    const text = this.add.text(17, -2, label, {
+      fontFamily: FONT, fontSize: palette === "gold" ? "36px" : "28px", fontStyle: "900", color,
+      stroke: palette === "gold" ? "#ffec83" : "#00000048", strokeThickness: 2,
+    }).setOrigin(.5);
+    text.setScale(Math.min(1, (width - 77) / text.width));
+    button.c.add(text);
+    return button;
   }
 }

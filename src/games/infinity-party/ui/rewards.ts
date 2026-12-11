@@ -1,3 +1,4 @@
+import { titleShortcut } from "./titleButton";
 import { gamePlate } from "./gamePlate";
 import * as Phaser from "phaser";
 import { addCoins, getCoins, onCoins } from "../core/coins";
@@ -79,16 +80,15 @@ export function coinPill(scene: Phaser.Scene, x: number, y: number) {
 
 /** Sovg'a qutisi va g'ildirak tugmalari (bosh sahifada) */
 export function rewardButtons(scene: Phaser.Scene, x: number, y: number) {
-  const gift = iconButton(scene, x, y, "ui-gift", "BONUS", () => openDaily(scene));
-  const wheel = iconButton(scene, x, y + 78, "ui-wheel", "G‘ILDIRAK", () => openWheel(scene));
-  const giftDot = scene.add.circle(x + 61, y - 26, 7, 0xffcc69).setStrokeStyle(3, 0x532545);
-  const wheelT = scene.add.text(x + 23, y + 95, "", { fontFamily: FONT, fontSize: "14px", fontStyle: "900", color: "#ffffff",  }).setOrigin(0.5);
-  const wheelDot = scene.add.circle(x + 61, y + 52, 7, 0x67f3db).setStrokeStyle(3, 0x153858);
+  const gift = titleShortcut(scene, x, y, "ui-gift", "BONUS", () => openDaily(scene));
+  const wheel = titleShortcut(scene, x, y + 96, "ui-wheel", "G‘ILDIRAK", () => openWheel(scene));
+  const giftDot = scene.add.circle(29, -31, 6, 0xffcc69).setStrokeStyle(3, 0x532545);
+  const wheelDot = scene.add.circle(29, -31, 6, 0x67f3db).setStrokeStyle(3, 0x153858);
+  gift.c.add(giftDot);
+  wheel.c.add(wheelDot);
   const upd = () => {
     giftDot.setVisible(!dailyState().claimed);
-    const ms = wheelReadyIn();
-    wheelDot.setVisible(ms === 0);
-    wheelT.setText(ms ? fmt(ms) : "").setVisible(ms > 0);
+    wheelDot.setVisible(wheelReadyIn() === 0);
   };
   upd();
   scene.time.addEvent({ delay: 1000, loop: true, callback: upd });
@@ -100,21 +100,6 @@ export function rewardButtons(scene: Phaser.Scene, x: number, y: number) {
     scene.time.delayedCall(700, () => openDaily(scene));
   }
   return { gift, wheel };
-}
-
-function iconButton(scene: Phaser.Scene, x: number, y: number, key: string, label: string, onClick: () => void) {
-  const c = scene.add.container(x, y);
-  const wheel = key === "ui-wheel";
-  const bg = gamePlate(scene, 0, 0, 152, 58, wheel ? 0x236077 : 0x713967, wheel ? 0x5bd3df : 0xe99867);
-  const im = scene.add.image(-45, 0, key);
-  im.setScale(61 / Math.max(im.width, im.height));
-  const title = scene.add.text(23, key === "ui-wheel" ? -8 : 0, label, {
-    fontFamily: FONT, fontSize: "15px", fontStyle: "900", color: "#ffffff",
-  }).setOrigin(.5);
-  const hit = scene.add.rectangle(0, 0, 152, 58).setInteractive({ useHandCursor: true });
-  c.add([bg, im, title, hit]);
-  hit.on("pointerover", () => c.setScale(1.045)).on("pointerout", () => c.setScale(1)).on("pointerup", onClick);
-  return c;
 }
 
 function panel(scene: Phaser.Scene, w: number, h: number, key: string, title: string) {
