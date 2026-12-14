@@ -132,8 +132,9 @@ export function pillTabs(scene: Phaser.Scene, x: number, y: number, labels: read
     const panel = selected
       ? scene.add.graphics().fillStyle(0xffffff).fillRoundedRect(-w / 2, -height / 2, w, height, height / 2)
       : glassPanel(scene, 0, 0, w, height, height / 2);
-    return control(scene, (i - (labels.length - 1) / 2) * (w + 8), 0, w, height, () => onChange(i),
-      [panel, text(scene, 0, 0, label, selected ? "#141233" : partyUi.text)]);
+    const caption = text(scene, 0, 0, label, selected ? "#141233" : partyUi.text, 15);
+    caption.setScale(Math.min(1, (w - 12) / caption.width));
+    return control(scene, (i - (labels.length - 1) / 2) * (w + 8), 0, w, height, () => onChange(i), [panel, caption]);
   }));
 }
 

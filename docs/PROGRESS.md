@@ -1,8 +1,8 @@
 # Infinity Party — ish holati
 
-bajarildi: UI 2/10 — yuqori navigatsiya, bosh menyu va BIRGA oynasi
+bajarildi: UI 3/10 — o‘yin tanlash, o‘yinchilar soni va botlar savoli
 
-keyingisi: UI 3/10 — MenuScene, PlayersScene va botlar savoli
+keyingisi: UI 4/10 — StatsScene Profil, Reyting va Statistika tablari
 
 ## UI 1/10 hisoboti
 
@@ -29,3 +29,18 @@ Tekshiruvlar o‘tdi — lint, typecheck, production build va Chromium’da ikka
 | BIRGA | [Skrinshot](design/party-ui/reports/stage-02-birga-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-02-birga-844x390.jpg) |
 
 Tekshiruvlar o‘tdi — lint, typecheck, production build va 5 ta Playwright testi. Onlayn va LAN yo‘nalishlari, bonus, g‘ildirak, sozlamalar va do‘konga kirish tekshirildi. Desktopda internet uzilgandan keyin bosh menyu va BIRGA ochildi, O‘YNASH o‘yin tanlash ekraniga olib o‘tdi.
+
+
+## UI 3/10 hisoboti
+
+- O‘yin tanlashda to‘rt ustun, beshta toifa, vertikal surish va pastki xiralashish ishlaydi. O‘yinlar mavjud rasmlar va haqiqiy o‘yinchi limitlari bilan ko‘rsatiladi.
+- 1P–4P kartalari tanlangan personajlardan foydalanadi. O‘yin limitidan yuqori kartalar qulflanadi. 2P va 3P uchun botlar oynasi ochiladi. Tank jangida tanlov xarita ekraniga olib o‘tadi.
+- Asosiy fayllar `MenuScene.ts`, `PlayersScene.ts` va `ui/gamePlate.ts`. To‘liq ekran boshqaruvlari tanlash sahifalaridagi navigatsiyani yopib qo‘ymaydi.
+
+| Ekran | Desktop 1280×720 | Gorizontal 844×390 |
+| --- | --- | --- |
+| O‘yin tanlash | [Skrinshot](design/party-ui/reports/stage-03-menu-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-03-menu-844x390.jpg) |
+| O‘yinchilar soni | [Skrinshot](design/party-ui/reports/stage-03-players-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-03-players-844x390.jpg) |
+| Botlar savoli | [Skrinshot](design/party-ui/reports/stage-03-bots-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-03-bots-844x390.jpg) |
+
+Tekshiruvlar o‘tdi — lint, typecheck, production build va 4 ta Playwright regressiya testi. Chromium’da 1280×720 va 844×390 o‘lchamlarda ro‘yxat, toifalar, qulflar va bot tanlovi tekshirildi. Desktopda oflayn ishga tushirish va tank xaritasiga o‘tish ham tekshirildi.

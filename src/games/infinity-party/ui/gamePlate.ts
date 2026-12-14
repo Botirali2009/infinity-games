@@ -21,9 +21,9 @@ export function gamePlate(
 }
 
 /** Rasterize a rounded, cover-cropped thumbnail once per texture and size. */
-export function cardArt(scene: Phaser.Scene, x: number, y: number, key: string, width: number, height: number) {
+export function cardArt(scene: Phaser.Scene, x: number, y: number, key: string, width: number, height: number, options: { radius?: number; shade?: boolean } = {}) {
   if (!scene.textures.exists(key)) return scene.add.image(x, y, key).setDisplaySize(width, height);
-  const rounded = `${key}-card-${width}x${height}`;
+  const rounded = `${key}-card-${width}x${height}${options.radius || options.shade ? `-${options.radius ?? 11}-${!!options.shade}` : ""}`;
   if (!scene.textures.exists(rounded)) {
     const source = scene.textures.get(key).getSourceImage() as HTMLImageElement;
     const canvas = scene.textures.createCanvas(rounded, width * 2, height * 2);
@@ -34,9 +34,16 @@ export function cardArt(scene: Phaser.Scene, x: number, y: number, key: string, 
     const h = source.height * scale;
     ctx.scale(2, 2);
     ctx.beginPath();
-    ctx.roundRect(0, 0, width, height, 11);
+    ctx.roundRect(0, 0, width, height, options.radius ?? 11);
     ctx.clip();
     ctx.drawImage(source, (width - w) / 2, (height - h) / 2, w, h);
+    if (options.shade) {
+      const tint = ctx.createLinearGradient(0, height * .55, 0, height);
+      tint.addColorStop(0, "rgba(20,18,51,0)");
+      tint.addColorStop(1, "rgba(20,18,51,.9)");
+      ctx.fillStyle = tint;
+      ctx.fillRect(0, 0, width, height);
+    }
     canvas.refresh();
   }
   return scene.add.image(x, y, rounded).setDisplaySize(width, height);

@@ -1,178 +1,202 @@
-import { cardArt, gamePlate } from "../ui/gamePlate";
-import { attachHat } from "../core/cosmetics";
 import * as Phaser from "phaser";
 import type { CharacterId } from "../config/characters";
 import { getMiniGame, type MiniGameId } from "../config/minigames";
-import { RIG_METRICS } from "../config/rig.generated";
-import { SCENE_OF } from "../core/match";
+import { lobbyPortrait } from "../core/cosmetics";
+import { botCount, SCENE_OF } from "../core/match";
 import { playerChars, quickConfig } from "../core/quick";
 import { music, sfx } from "../core/sfx";
 import { FONT } from "../ui/button";
+import { cardArt, gamePlate } from "../ui/gamePlate";
+import { coinPill, control, glassPanel, modal, partyUi } from "../ui/kit";
 import { backdrop, lockIcon } from "./MenuScene";
 
-const COLORS = [0x1769ff, 0xf04452, 0xffcc00, 0x22cc4d];
+const CARD_W = 296;
+const CARD_H = 514;
 
-/**
- * Tez o'yin, 2-qadam (o'yin tanlangandan keyin): nechta odam o'ynaydi (1P–4P; o'yinga sig'maydigani yopiq),
- * keyin "botlar bilan o'ynaysizmi?" (1 va 4 kishida so'ralmaydi) va o'yin darhol boshlanadi. Tankda avval xarita.
- */
 export class PlayersScene extends Phaser.Scene {
   private gameId!: MiniGameId;
   private max = 4;
-  private step: Phaser.GameObjects.Container | null = null;
+  private step?: Phaser.GameObjects.Container;
   private count = 1;
-  /** turnir uchun: o'yin emas, kubok tanlashga o'tiladi */
   private tour = false;
+  private category = 0;
+  private starting = false;
 
-  constructor() {
-    super("Players");
-  }
+  constructor() { super("Players"); }
 
-  init(data: { game?: MiniGameId; tour?: boolean } = {}) {
+  init(data: { game?: MiniGameId; tour?: boolean; category?: number } = {}) {
     this.tour = !!data.tour;
     this.gameId = data.game ?? "sumo-push";
     this.max = this.tour ? 4 : getMiniGame(this.gameId).players.max;
-    this.step = null;
+    this.category = data.category ?? 0;
+    this.step = undefined;
+    this.starting = false;
   }
 
   create() {
+    const canvas = this.game.canvas;
+    canvas.dataset.partyMenu = "";
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { delete canvas.dataset.partyMenu; });
     music.play("menu");
     backdrop(this);
-    if (this.tour) {
-      // turnir: kuboklar va sarlavha
-      ["cup-random", "cup-champ", "cup-teams", "cup-tank"].forEach((k, i) => {
-        const im = this.add.image(640 + (i - 1.5) * 110, 112, `ui-${k}`);
-        im.setScale(110 / im.height);
-        this.tweens.add({ targets: im, y: 104, duration: 1300 + i * 150, yoyo: true, repeat: -1, ease: "Sine.inOut" });
-      });
-      this.add.text(640, 210, "NECHTA O'YINCHI?", { fontFamily: FONT, fontSize: "40px", fontStyle: "900", color: "#ffc93c", stroke: "#3d2280", strokeThickness: 10 }).setOrigin(0.5);
-    } else {
-      const g = getMiniGame(this.gameId);
-      // o'yin: rasm, nomi va qisqa qoidasi
-      gamePlate(this, 645, 128, 1000, 150, 0x253754, 0x496997);
-      cardArt(this, 257, 128, `thumb-${this.gameId}`, 200, 126);
-      this.add.text(380, 84, g.title, { fontFamily: FONT, fontSize: "36px", fontStyle: "900", color: "#ffc93c" }).setOrigin(0, 0.5);
-      this.add.text(380, 112, g.summary, { fontFamily: FONT, fontSize: "18px", fontStyle: "700", color: "#e6e2ff", wordWrap: { width: 740 }, lineSpacing: 4 }).setOrigin(0, 0);
-    }
-    const back = () => (this.step ? this.closeStep() : this.tour ? this.scene.start("Title") : this.scene.start("Menu", { game: this.gameId }));
-    backButton(this, back);
+    cardArt(this, 124, 40, this.tour ? "ui-cup-champ" : `thumb-${this.gameId}`, 78, 46);
+    this.label(179, 26, this.tour ? "KUBOK" : "TANLANGAN O‘YIN", 13, "700", "#b9b7cc").setOrigin(0, .5).setLetterSpacing(1.6);
+    this.label(179, 47, this.tour ? "TURNIR" : getMiniGame(this.gameId).title, 24, "italic 900").setOrigin(0, .5);
+    coinPill(this, 1184, 40);
+    this.label(640, 119, "NECHTA O‘YINCHI?", 40, "italic 900");
+    const back = () => {
+      if (this.step) this.closeStep();
+      else if (this.tour) this.scene.start("Title");
+      else this.scene.start("Menu", { game: this.gameId, category: this.category });
+    };
+    backButton(this, back).setPosition(44, 40).setScale(.86);
 
     const chars = playerChars(4);
-    for (let n = 1; n <= 4; n++) this.countCard(n, 640 + (n - 2.5) * 250, 440, chars);
+    for (let n = 1; n <= 4; n++) this.countCard(n, 168 + (n - 1) * 315, 429, chars);
 
-    const kb = this.input.keyboard!;
-    ["ONE", "TWO", "THREE", "FOUR"].forEach((k, i) => kb.on(`keydown-${k}`, () => !this.step && this.pick(i + 1)));
-    kb.on("keydown-ESC", back);
-    kb.on("keydown-Y", () => this.step && this.go(true));
-    kb.on("keydown-N", () => this.step && this.go(false));
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
+    const keyboard = this.input.keyboard;
+    const bindings: Record<string, () => void> = {
+      ONE: () => this.pick(1), TWO: () => this.pick(2), THREE: () => this.pick(3), FOUR: () => this.pick(4),
+      ESC: back,
+      Y: () => { if (this.step) this.go(true); },
+      N: () => { if (this.step) this.go(false); },
+    };
+    for (const [key, action] of Object.entries(bindings)) keyboard?.on(`keydown-${key}`, action);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      for (const [key, action] of Object.entries(bindings)) keyboard?.off(`keydown-${key}`, action);
+    });
+  }
+
+  private label(x: number, y: number, caption: string, fontSize: number, fontStyle: string, color = "#ffffff") {
+    return this.add.text(x, y, caption, { fontFamily: FONT, fontSize, fontStyle, color }).setOrigin(.5);
   }
 
   private countCard(n: number, x: number, y: number, chars: CharacterId[]) {
-    const ok = n <= this.max;
-    const c = this.add.container(x, y);
-    const col = COLORS[n - 1];
-    const face = gamePlate(this, 0, 0, 210, 270, ok ? Phaser.Display.Color.ValueToColor(col).darken(55).color : 0x293249, ok ? col : 0x445070);
-    const bg = this.add.rectangle(0, 0, 210, 270).setInteractive({ useHandCursor: ok });
-    const label = this.add.text(0, -70, `${n}P`, { fontFamily: FONT, fontSize: "72px", fontStyle: "900", color: ok ? "#ffffff" : "#8a84b0", stroke: "#1a1033", strokeThickness: 10 }).setOrigin(0.5);
-    c.add([face, bg, label]);
-    for (let i = 0; i < n; i++) {
-      const id = chars[i];
-      const m = RIG_METRICS[id].body;
-      const px = (i - (n - 1) / 2) * (n > 2 ? 44 : 58);
-      const img = this.add.image(px, 50, `${id}-body`).setOrigin(m.cx / m.w, m.cy / m.h).setScale((n > 2 ? 24 : 30) / m.r);
-      if (!ok) img.setTint(0x55506e).setAlpha(0.6);
-      c.add(img);
-      const hat = attachHat(this, c, id, n > 2 ? 48 : 60, px, 50);
-      if (!ok) hat?.setAlpha(.6);
+    const available = n <= this.max;
+    const color = Phaser.Display.Color.IntegerToColor(partyUi.player[n - 1]);
+    const key = `party-player-card-${n}`;
+    if (!this.textures.exists(key)) {
+      const texture = this.textures.createCanvas(key, CARD_W, CARD_H);
+      if (texture) {
+        const ctx = texture.context;
+        const gradient = ctx.createLinearGradient(0, 0, 0, CARD_H);
+        gradient.addColorStop(0, color.rgba);
+        gradient.addColorStop(1, "#17152e");
+        ctx.beginPath();
+        ctx.roundRect(0.5, 0.5, CARD_W - 1, CARD_H - 1, 26);
+        ctx.fillStyle = gradient;
+        ctx.fill();
+        ctx.save();
+        ctx.clip();
+        const glow = ctx.createRadialGradient(CARD_W / 2, 190, 0, CARD_W / 2, 190, 160);
+        glow.addColorStop(0, "rgba(255,255,255,.22)");
+        glow.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, CARD_W, CARD_H);
+        ctx.restore();
+        ctx.strokeStyle = "rgba(255,255,255,.28)";
+        ctx.stroke();
+        texture.refresh();
+      }
     }
-    if (!ok) c.add(lockIcon(this, 0, 104).setScale(1.6));
-    c.setAngle(n % 2 ? -2 : 2);
-    if (ok) {
-      bg.on("pointerover", () => c.setScale(1.06)).on("pointerout", () => c.setScale(1));
-      bg.on("pointerup", () => !this.step && this.pick(n));
+    const panel = this.textures.exists(key) ? this.add.image(0, 0, key) : glassPanel(this, 0, 0, CARD_W, CARD_H);
+    const outline = this.add.graphics().lineStyle(3, 0xffffff).strokeRoundedRect(-147, -256, 294, 512, 26).setVisible(false);
+    const portraits = [178, 137, 104, 78];
+    const spacing = [0, 116, 89, 67][n - 1];
+    const children: Phaser.GameObjects.GameObject[] = [panel, ...chars.slice(0, n).map((id, i) =>
+      lobbyPortrait(this, (i - (n - 1) / 2) * spacing, 64, id, portraits[n - 1])),
+      this.label(0, 175, `${n}P`, 62, "italic 900"),
+      this.label(0, 224, n === 1 && !this.tour ? "Siz va 3 ta bot" : `${n} kishi`, 15, "700", "#e1dfef"),
+      outline,
+    ];
+    if (!available) {
+      this.add.container(x, y, children).setName(`players-${n}`).setAlpha(.33);
+      lockIcon(this, x, y - 95).setScale(2.2);
+      return;
     }
-    c.setScale(0.6).setAlpha(0);
-    this.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 320, delay: n * 70, ease: "Back.out" });
+    const card = control(this, x, y, CARD_W, CARD_H, () => this.pick(n), children).setName(`players-${n}`);
+    const hit = card.getAt<Phaser.GameObjects.Zone>(card.length - 1);
+    hit.on("pointerover", () => outline.setVisible(true)).on("pointerout", () => outline.setVisible(false));
   }
 
   private pick(n: number) {
-    if (n > this.max) return;
+    if (n > this.max || this.step || this.starting) return;
     sfx.click();
     this.count = n;
-    // yolg'iz o'yinchi doim botlar bilan; 4 kishida bo'sh joy yo'q
-    if (n === 1 || n === 4) return this.go(true);
-    this.openStep();
+    if (n === 1 || n === 4) this.go(true);
+    else this.openStep();
   }
 
-  /** botlar bilan o'ynaysizmi? */
   private openStep() {
-    const s = this.add.container(0, 0).setDepth(50);
-    const dim = this.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.82).setOrigin(0).setInteractive();
-    const title = this.add.text(640, 230, "BOTLAR BILAN O'YNAYSIZMI?", { fontFamily: FONT, fontSize: "44px", fontStyle: "900", color: "#ffffff", stroke: "#3d2280", strokeThickness: 10 }).setOrigin(0.5);
-    s.add([dim, gamePlate(this, 640, 360, 782, 380, 0x1d2b48, 0x587cab), title]);
-    s.add(this.choice(500, 420, true));
-    s.add(this.choice(780, 420, false));
-    this.step = s;
+    const popup = modal(this, 720, 350, "", () => this.closeStep()).setName("BOT_MODAL");
+    this.step = popup;
+    popup.add([
+      this.label(-332, -127, "BOTLAR QO‘SHILSINMI?", 30, "italic 900").setOrigin(0, .5),
+      this.choice(-131, 43, 402, true),
+      this.choice(212, 43, 258, false),
+    ]);
+    this.game.renderer.snapshot((frame) => {
+      if (!popup.active || !(frame instanceof HTMLImageElement)) return;
+      const key = "party-player-modal-backdrop";
+      const texture = this.textures.createCanvas(key, 1280, 720);
+      if (!texture) return;
+      texture.context.filter = "blur(11px)";
+      texture.context.drawImage(frame, -16, -16, 1312, 752);
+      texture.context.filter = "none";
+      texture.refresh();
+      const image = this.add.image(640, 360, key).setDepth(99);
+      popup.once("destroy", () => { image.destroy(); this.textures.remove(key); });
+      popup.setVisible(true);
+    });
+    // Capture the cards below the modal before drawing it.
+    popup.setVisible(false);
+    this.time.delayedCall(180, () => { if (popup.active) popup.setVisible(true); });
   }
 
-  /** HA: robot + odamlar, YO'Q: faqat odamlar */
-  private choice(x: number, y: number, bots: boolean) {
-    const c = this.add.container(x, y);
-    const face = gamePlate(this, 0, 0, 230, 200, bots ? 0x266e63 : 0x684875, bots ? 0x61cdb1 : 0x9f77bf);
-    const bg = this.add.rectangle(0, 0, 230, 200).setInteractive({ useHandCursor: true });
-    const t = this.add.text(0, -58, bots ? "HA" : "YO'Q", { fontFamily: FONT, fontSize: "52px", fontStyle: "900", color: "#ffffff", stroke: "#1a1033", strokeThickness: 9 }).setOrigin(0.5);
-    c.add([face, bg, t]);
-    // kim o'ynaydi: odamlar va botlar ikonkalari
-    const total = bots ? 4 : this.count;
+  private choice(x: number, y: number, width: number, bots: boolean) {
+    const height = 206;
+    const panel = this.add.graphics();
+    panel.fillStyle(bots ? 0x327657 : 0x4359a1, .45).fillRoundedRect(-width / 2, -height / 2, width, height, 22);
+    panel.lineStyle(1, 0xffffff, .22).strokeRoundedRect(-width / 2, -height / 2, width, height, 22);
+    const chars = playerChars(this.count);
+    const extra = this.tour || this.gameId === "tank-battle" ? (bots ? 4 - this.count : 0) : botCount(quickConfig(this.gameId, this.count, bots));
+    const total = this.count + extra;
+    const spacing = Math.min(92, (width - 24) / total);
+    const children: Phaser.GameObjects.GameObject[] = [panel];
     for (let i = 0; i < total; i++) {
-      const px = (i - (total - 1) / 2) * 46;
-      const ic = i < this.count ? personBadge(this, px, 30, COLORS[i]) : robotBadge(this, px, 30);
-      c.add(ic);
+      const px = (i - (total - 1) / 2) * spacing;
+      if (i < this.count) children.push(lobbyPortrait(this, px, -30, chars[i], spacing + 14));
+      else children.push(robotBadge(this, px, -30));
     }
-    bg.on("pointerover", () => c.setScale(1.06)).on("pointerout", () => c.setScale(1));
-    bg.on("pointerup", () => this.go(bots));
-    c.setScale(0.7);
-    this.tweens.add({ targets: c, scale: 1, duration: 260, ease: "Back.out" });
-    return c;
+    children.push(this.label(0, 40, bots ? "HA, BOTLAR BILAN" : "YO‘Q, FAQAT BIZ", 21, "italic 900"));
+    children.push(this.label(0, 75, `${this.count} kishi${extra ? ` + ${extra} bot` : ""}`, 14, "700", "#d5d2ed"));
+    return control(this, x, y, width, height, () => this.go(bots), children).setName(bots ? "with-bots" : "without-bots");
   }
 
   private closeStep() {
     this.step?.destroy();
-    this.step = null;
+    this.step = undefined;
   }
 
   private go(bots: boolean) {
+    if (this.starting) return;
+    this.starting = true;
+    this.closeStep();
     sfx.click();
-    if (this.tour) {
-      this.scene.start("TourCup", { count: this.count, bots });
-      return;
-    }
-    if (this.gameId === "tank-battle") {
-      this.scene.start("TankPick", { count: this.count, bots });
-      return;
-    }
-    this.scene.start(SCENE_OF[this.gameId]!, quickConfig(this.gameId, this.count, bots));
+    if (this.tour) this.scene.start("TourCup", { count: this.count, bots });
+    else if (this.gameId === "tank-battle") this.scene.start("TankPick", { count: this.count, bots });
+    else this.scene.start(SCENE_OF[this.gameId]!, quickConfig(this.gameId, this.count, bots));
   }
 }
 
-/** Odam belgisi (o'yinchi rangida) */
-function personBadge(scene: Phaser.Scene, x: number, y: number, color: number) {
-  const g = scene.add.graphics({ x, y });
-  g.fillStyle(0x1a1033).fillCircle(0, 0, 20);
-  g.fillStyle(color).fillCircle(0, -6, 8).fillRoundedRect(-11, 4, 22, 12, { tl: 9, tr: 9, bl: 3, br: 3 });
-  return g;
-}
-
-/** Robot belgisi (bot) */
 function robotBadge(scene: Phaser.Scene, x: number, y: number) {
   const g = scene.add.graphics({ x, y });
-  g.fillStyle(0x1a1033).fillCircle(0, 0, 20);
-  g.fillStyle(0xd8d4ff).fillRoundedRect(-11, -9, 22, 18, 5).fillRect(-1.5, -15, 3, 6).fillCircle(0, -16, 3);
+  g.fillStyle(0xffffff, .16).fillRoundedRect(-30, -30, 60, 60, 14);
+  g.lineStyle(1, 0xffffff, .40).strokeRoundedRect(-30, -30, 60, 60, 14);
+  g.fillStyle(0xffffff).fillRoundedRect(-11, -9, 22, 18, 5).fillRect(-1.5, -15, 3, 6).fillCircle(0, -16, 3);
   g.fillStyle(0x1a1033).fillCircle(-5, -1, 3).fillCircle(5, -1, 3).fillRect(-5, 5, 10, 2);
   return g;
 }
-
 /** Chap yuqoridagi orqaga tugmasi */
 export function backButton(scene: Phaser.Scene, onClick: () => void) {
   const back = scene.add.container(64, 54).setDepth(60);
