@@ -13,8 +13,7 @@ Dizayn: "Infinity Party — Sarguzasht" kanvasi (7 ekran). Doska, granatamyot va
 | Qurilma | Avval bitta qurilmada. Onlayn keyinroq. |
 | Davomiyligi | Qisqa 30 katak (~10 daq), O'rta 45 katak (~18 daq), Uzun 60 katak (~25 daq) |
 | G'alaba | Oxirgi katakka (ibodatxona) birinchi yetgan. Aniq son shart emas, "ortib qolsa" ham yetdi hisoblanadi. |
-| Xavfsizlik chegarasi | 20 raund. Shunda ham hech kim yetmasa — eng oldindagi yutadi. |
-| Mukofot | 1-o'rin +100 tanga, 2-o'rin +50, 3-o'rin +30, 4-o'rin +20. XP oddiy o'yindagidek. |
+| Mukofot | O'rin bo'yicha tanga va XP + g'olibga oltin sandiq (pastdagi "Finish va sandiq" bo'limi). Raund soni cheklanmaydi: kimdir ibodatxonaga yetguncha davom etadi. |
 
 Bot darajasi umumiy sozlamalardagi (Oson/O'rta/Qiyin) dan olinadi.
 
@@ -189,7 +188,7 @@ scenes/AdventureScene.ts       — doska, kamera, tokenlar, HUD
 scenes/AdventureIntroScene.ts  — tanishtiruv
 ```
 
-- `rules.ts` uchun unit testlar majburiy: kubik, yurish, har katak, har buyum, qalqon, hushdan ketish, g'alaba, 20 raund chegarasi.
+- `rules.ts` uchun unit testlar majburiy: kubik, yurish, har katak, har buyum, qalqon, hushdan ketish, g'alaba, sandiq mukofoti.
 - Raund o'yini mavjud mini-o'yinni ishga tushiradi va tugagach o'rinlarni callback bilan qaytaradi. Turnirdagi mexanizmdan foydalaning.
 - Doska rasmi qatlamlarga bo'lingan: fon (manzara) + kataklar kod bilan joylashtiriladi (rasmga "pishirilmagan"), shunda kataklarni aralashtirish va yangi doskalar qo'shish mumkin.
 - Hammasi offline ishlaydi, rasmlar offline keshga qo'shiladi.
@@ -209,3 +208,12 @@ scenes/AdventureIntroScene.ts  — tanishtiruv
 7. Botlar.
 8. Tanishtiruv, g'alaba ekrani, ovozlar, saqlash va davom ettirish.
 9. (Keyin) onlayn.
+
+## Finish va sandiq
+
+- Finish — ibodatxona darvozasi, ichida oltin sandiq. Birinchi yetgan o'yinchi sandiqni ochadi (qisqa animatsiya: qopqoq ochiladi, ichidan nur chiqadi), so'ng g'alaba ekrani.
+- Hammaga o'rin bo'yicha: 1-o'rin 100 tanga / 60 XP, 2-o'rin 50 / 40, 3-o'rin 30 / 25, 4-o'rin 20 / 15.
+- Sandiq (faqat g'olib odam o'yinchi bo'lsa): +50–150 tanga va do'kondan o'yinchida yo'q bitta tasodifiy buyum (oddiy buyum ko'proq, noyob kamroq tushadi). Hamma buyum bo'lsa — buyum o'rniga +200 tanga.
+- Birinchi Sarguzasht g'alabasi: do'konda sotilmaydigan "Akvarel izi" (iz) ochiladi. Profil statistikasida "Sarguzasht g'alabalari" soni.
+- Bot yutsa: sandiq ochilmaydi, odam o'yinchilar faqat o'rin bo'yicha tanga va XP oladi.
+- Buyum do'kon tizimi (`ip_shop_v1`) orqali beriladi; tanga `addCoins`, XP oddiy statistika yo'li bilan.
