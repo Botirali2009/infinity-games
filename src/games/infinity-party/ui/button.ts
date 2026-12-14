@@ -2,7 +2,7 @@ import * as Phaser from "phaser";
 import { gamePlate } from "./gamePlate";
 import { sfx } from "../core/sfx";
 
-export const FONT = "system-ui, -apple-system, Segoe UI, sans-serif";
+export const FONT = "Rubik, system-ui, -apple-system, Segoe UI, sans-serif";
 
 /** Haqiqiy tugma: sichqoncha/sensor bilan bosiladi, hover holati bor. */
 export function button(

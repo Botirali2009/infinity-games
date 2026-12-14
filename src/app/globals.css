@@ -1,3 +1,17 @@
+@font-face {
+  font-family: Rubik;
+  src: url('/fonts/rubik-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 500 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Rubik;
+  src: url('/fonts/rubik-latin-italic.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 500 900;
+  font-display: swap;
+}
 /* Direction: "two sides of the screen". Player 1 = electric blue, Player 2 = violet. Condensed poster type, cinematic covers, glass rail. */
 :root{
   --bg:#08111F; --bg2:#101C30; --surface:#132339; --surface2:#1B304A; --line:#25354d; --line2:#354966;

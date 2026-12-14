@@ -11,9 +11,14 @@ export class BootScene extends Phaser.Scene {
     this.load.image("title", "/party/preview/title.jpg");
   }
 
-  create() {
+  async create() {
     this.input.keyboard?.addCapture("SPACE,UP,DOWN,LEFT,RIGHT");
     makeStripeTexture(this);
-    this.scene.start("Preload");
+    try {
+      await Promise.all(["900 24px Rubik", "italic 900 24px Rubik"].map((font) => document.fonts.load(font)));
+    } catch {
+      // The system fallback remains available when storage or the font request fails.
+    }
+    if (this.sys.isActive()) this.scene.start("Preload");
   }
 }

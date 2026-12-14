@@ -38,10 +38,10 @@ const shellPages = ["/", "/offline", "/discover", "/my-games"];
 
 // 2) O'yinlar: public/arcade/<id> va Infinity Party (public/party)
 const games = {};
-const addGame = (id, dir, pages) => {
+const addGame = (id, dir, pages, extraFiles = []) => {
   const files = {};
   let bytes = 0;
-  for (const f of walk(dir).filter((x) => !skip(x))) {
+  for (const f of [...walk(dir).filter((x) => !skip(x)), ...extraFiles]) {
     files[pubUrl(f)] = hash(f);
     bytes += statSync(f).size;
   }
@@ -49,7 +49,7 @@ const addGame = (id, dir, pages) => {
 };
 const arcade = join(pub, "arcade");
 for (const e of readdirSync(arcade, { withFileTypes: true })) if (e.isDirectory()) addGame(e.name, join(arcade, e.name), [`/play/${e.name}`, `/games/${e.name}`]);
-if (existsSync(join(pub, "party"))) addGame("infinity-party", join(pub, "party"), ["/games/infinity-party", "/games/infinity-party/lan"]);
+if (existsSync(join(pub, "party"))) addGame("infinity-party", join(pub, "party"), ["/games/infinity-party", "/games/infinity-party/lan"], ["rubik-latin.woff2", "rubik-latin-italic.woff2"].map((file) => join(pub, "fonts", file)));
 
 const out = join(next, "static", "offline");
 mkdirSync(out, { recursive: true });

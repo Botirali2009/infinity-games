@@ -1,3 +1,4 @@
+import { sceneBackdrop } from "../ui/kit";
 import * as Phaser from "phaser";
 import { music, sfx } from "../core/sfx";
 import type { MatchConfig } from "../core/match";
@@ -201,9 +202,7 @@ export class MenuScene extends Phaser.Scene {
 
 /** Menyu va sozlash sahifasi uchun umumiy fon. */
 export function backdrop(scene: Phaser.Scene) {
-  const bg = scene.add.image(640, 360, "title");
-  bg.setScale(Math.max(1280 / bg.width, 720 / bg.height)).setAlpha(0.4);
-  scene.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.62).setOrigin(0);
+  sceneBackdrop(scene, "blur");
 }
 
 /** Odam ikonkasi (chizilgan). */
