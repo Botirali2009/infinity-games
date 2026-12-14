@@ -1,17 +1,24 @@
-import { attachHat } from "../core/cosmetics";
 import * as Phaser from "phaser";
+import { MINI_GAMES } from "../config/minigames";
 import type { MatchConfig } from "../core/match";
-import { arcadePanel } from "../ui/arcadePanel";
-import { FONT } from "../ui/button";
-import { getCharacter } from "../config/characters";
-import { levelOf, loadStats, localChar, localName, xpOf } from "../core/stats";
-import { StripeBar } from "../ui/stripebar";
-import { settingsButton } from "../ui/settings";
-import { coinPill, rewardButtons } from "../ui/rewards";
 import { music } from "../core/sfx";
-import { ICON_GLOBE, ICON_PLAY, type Draw } from "../ui/drawicons";
+import { FONT } from "../ui/button";
+import { ICON_GLOBE, ICON_USERS, type Draw } from "../ui/drawicons";
+import { control, ctaButton, glassPanel, modal, sceneBackdrop } from "../ui/kit";
+import { topNav } from "../ui/topNav";
 
-import { titleButton, titleShortcut, type titlePalettes } from "../ui/titleButton";
+const wifi: Draw = (g, color) => {
+  g.lineStyle(2.5, color);
+  for (const radius of [8, 14, 20]) {
+    g.beginPath().arc(0, 10, radius, -Math.PI * .75, -Math.PI * .25).strokePath();
+  }
+  g.fillStyle(color).fillCircle(0, 10, 2.6);
+};
+
+const playIcon: Draw = (g) => {
+  g.fillStyle(0xffffff, .52).fillCircle(0, 0, 31);
+  g.fillStyle(0xb95109).fillTriangle(-6, -10, -6, 10, 11, 0);
+};
 
 export class TitleScene extends Phaser.Scene {
   private last?: MatchConfig;
@@ -28,103 +35,127 @@ export class TitleScene extends Phaser.Scene {
     const titleVisible = (visible: boolean) => this.game.canvas.dispatchEvent(new CustomEvent("party:title", { bubbles: true, detail: visible }));
     titleVisible(true);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => titleVisible(false));
-    const bg = this.add.image(640, 360, "title");
-    const s0 = Math.max(1280 / bg.width, 720 / bg.height);
-    bg.setScale(s0);
-    this.tweens.add({ targets: bg, scale: s0 * 1.06, duration: 12000, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    sceneBackdrop(this, "art");
     const shade = this.add.graphics();
-    shade.fillGradientStyle(0x0b0620, 0x0b0620, 0x0b0620, 0x0b0620, 0, 0, 0.85, 0.85).fillRect(0, 470, 1280, 250);
-
-    // uchqunlar
-    for (let i = 0; i < 18; i++) {
-      const st = this.add.star(Phaser.Math.Between(40, 1240), Phaser.Math.Between(40, 460), 4, 2, 6, 0xfff2a8).setAlpha(0);
-      this.tweens.add({ targets: st, alpha: { from: 0, to: 0.95 }, scale: { from: 0.4, to: 1.3 }, angle: 90, duration: 900, yoyo: true, repeat: -1, delay: i * 260, repeatDelay: Phaser.Math.Between(600, 2400) });
-    }
+    shade.fillGradientStyle(0x141233, 0x141233, 0x141233, 0x141233, 0, 0, .86, .86).fillRect(0, 400, 1280, 320);
 
     const play = () => this.scene.start("Menu", this.last);
     const tour = () => this.scene.start("Players", { tour: true });
-    const online = () => window.dispatchEvent(new CustomEvent("party:nav", { detail: "/games/infinity-party/online" }));
     const profile = () => this.scene.start("Stats", { ...this.last, tab: "PROFIL" });
     const shop = () => this.scene.start("Shop", this.last);
+    let together: Phaser.GameObjects.Container | undefined;
+    let snapshotPending = false;
+    const snapshotKey = "party-title-modal-snapshot";
+    const modalOpen = () => snapshotPending || !!together || this.children.list.some((child) => "depth" in child && Number(child.depth) >= 499);
+    const controls = topNav(this, "home", { home: () => {}, games: play, tour, shop, profile }, () => !modalOpen());
 
-    const primary = [
-      this.primary(313, 226, "TURNIR", "orange", "ui-cup-champ", tour),
-      this.primary(640, 370, "O‘YNASH", "blue", ICON_PLAY, play),
-      this.primary(967, 226, "ONLAYN", "violet", ICON_GLOBE, online),
-    ];
+    const closeTogether = () => {
+      snapshotPending = false;
+      together?.destroy();
+    };
+    const navigate = (mode: "online" | "lan") => {
+      closeTogether();
+      window.dispatchEvent(new CustomEvent("party:nav", { detail: `/games/infinity-party/${mode}` }));
+    };
+    const openTogether = () => {
+      if (modalOpen()) return;
+      snapshotPending = true;
+      this.game.renderer.snapshot((frame) => {
+        if (!snapshotPending || !this.sys.isActive()) return;
+        snapshotPending = false;
+        const { width, height } = this.scale;
+        let backdrop: Phaser.GameObjects.Image;
+        if (frame instanceof HTMLImageElement) {
+          const texture = this.textures.createCanvas(snapshotKey, width, height);
+          if (texture) {
+            texture.context.filter = "blur(9px)";
+            texture.context.drawImage(frame, -16, -16, width + 32, height + 32);
+            texture.context.filter = "none";
+            texture.refresh();
+          }
+          backdrop = texture
+            ? this.add.image(width / 2, height / 2, snapshotKey)
+            : sceneBackdrop(this, "blur");
+        } else {
+          backdrop = sceneBackdrop(this, "blur");
+        }
+        backdrop.setDepth(99);
+        const popup = modal(this, 700, 306, "", closeTogether).setName("BIRGA_MODAL");
+        together = popup;
+        popup.once("destroy", () => {
+          together = undefined;
+          backdrop.destroy();
+          if (this.textures.exists(snapshotKey)) this.textures.remove(snapshotKey);
+        });
+        popup.add([
+          this.label(-322, -107, "DO‘STLAR BILAN", 29, "italic 900"),
+          this.modeCard(-165, 29, "ONLAYN", ICON_GLOBE, 0x456de9, () => navigate("online")),
+          this.modeCard(165, 29, "BITTA WI-FI", wifi, 0x29ad68, () => navigate("lan")),
+        ]);
+      });
+    };
 
-    settingsButton(this, 1205, 58, 30);
-    const coins = coinPill(this, 1065, 58);
-    const wallet = this.add.zone(0, 0, 170, 48).setInteractive({ useHandCursor: true });
-    coins.add(wallet);
-    wallet.on("pointerup", shop);
-    const { gift, wheel } = rewardButtons(this, 78, 192);
-    const achievements = titleShortcut(this, 1202, 192, "ui-cup-champ", "YUTUQLAR", profile);
+    const count = MINI_GAMES.filter((game) => game.status === "ready").length;
+    const primary = ctaButton(this, 640, 635, 420, 112, "O‘YNASH", play, {
+      icon: playIcon, iconX: -120, fontSize: 46, subtitle: `${count} ta mini o‘yin · 1–4 kishi`,
+    }).setName("O‘YNASH");
+    controls.unshift(
+      this.sideButton(312, "TURNIR", "Kubok uchun", "ui-cup-champ", tour),
+      primary,
+      this.sideButton(968, "BIRGA", "Onlayn yoki Wi-Fi", ICON_USERS, openTogether),
+    );
     music.play("menu");
 
-    // profil: chap yuqorida avatar, ism va daraja (Stickman Party'dek)
-    const st0 = loadStats();
-    const lv = levelOf(xpOf(st0));
-    const me = getCharacter(localChar());
-    const pc = this.add.container(40, 30);
-    const pw = 300;
-    const frame = arcadePanel(this, pw / 2, 32, pw, 64, 0x213052, 0x83a8eb);
-    const pbg = this.add.rectangle(0, 0, pw, 64).setOrigin(0).setInteractive({ useHandCursor: true });
-    const av = this.add.circle(34, 32, 26, me.tint, 0.3).setStrokeStyle(3, me.tint);
-    const avi = this.add.image(34, 32, `lobby-${me.id}`);
-    avi.setScale(Math.min(50 / avi.width, 50 / avi.height));
-    const nm = this.add.text(72, 20, (localName() || "Mehmon").toUpperCase().slice(0, 14), { fontFamily: FONT, fontSize: "22px", fontStyle: "900", color: "#ffffff" }).setOrigin(0, 0.5);
-    const lvT = this.add.text(72, 46, `${lv.level}-DARAJA`, { fontFamily: FONT, fontSize: "13px", fontStyle: "900", color: "#c9b8ff" }).setOrigin(0, 0.5);
-    const xb = new StripeBar(this, 0, 0, 120, 10, 0x9b5cff).setValue(lv.next ? (lv.xp - lv.from) / (lv.next - lv.from) : 1, true);
-    xb.setPosition(72 + lvT.width + 74, 46);
-    pc.add([frame, pbg, av, avi, nm, lvT, xb]);
-    attachHat(this, pc, me.id, 40, 34, 33);
-    pbg.on("pointerover", () => pc.setScale(1.03)).on("pointerout", () => pc.setScale(1)).on("pointerup", profile);
-
-
-    const kb = this.input.keyboard!;
-    const controls = [gift, wheel, achievements, ...primary];
-    let focused = -1;
-    const modalOpen = () => this.children.list.some((child) => "depth" in child && Number(child.depth) >= 499);
-    const moveFocus = (delta: number) => {
-      if (modalOpen()) return;
-      if (focused >= 0) controls[focused].focus.setVisible(false);
-      focused = focused < 0 ? (delta < 0 ? controls.length - 1 : 0)
-        : (focused + delta + controls.length) % controls.length;
-      controls[focused].focus.setVisible(true);
+    const keyboard = this.input.keyboard;
+    const focus = this.add.graphics().setDepth(20);
+    let selected = -1;
+    const move = (delta: number) => {
+      selected = selected < 0 ? (delta < 0 ? controls.length - 1 : 0) : (selected + delta + controls.length) % controls.length;
+      const bounds = controls[selected].getBounds();
+      focus.clear().lineStyle(2, 0xffdf69).strokeRoundedRect(bounds.x - 3, bounds.y - 3, bounds.width + 6, bounds.height + 6, 12);
     };
-    kb.on("keydown-LEFT", () => moveFocus(-1));
-    kb.on("keydown-RIGHT", () => moveFocus(1));
-    kb.on("keydown-ENTER", () => {
-      if (modalOpen()) return;
-      if (focused < 0) play();
-      else controls[focused].run();
+    const bindings: Record<string, () => void> = {
+      LEFT: () => { if (!modalOpen()) move(-1); },
+      RIGHT: () => { if (!modalOpen()) move(1); },
+      ENTER: () => {
+        if (modalOpen()) return;
+        if (selected < 0) play();
+        else controls[selected].getData("activate")();
+      },
+      ESC: closeTogether,
+      T: () => { if (!modalOpen()) tour(); },
+      O: openTogether,
+      B: () => { if (!modalOpen()) shop(); },
+      P: () => { if (!modalOpen()) profile(); },
+    };
+    for (const [key, action] of Object.entries(bindings)) keyboard?.on(`keydown-${key}`, action);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      for (const [key, action] of Object.entries(bindings)) keyboard?.off(`keydown-${key}`, action);
     });
-    kb.on("keydown-T", tour);
-    kb.on("keydown-O", online);
-    kb.on("keydown-B", shop);
-    kb.on("keydown-P", profile);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
   }
 
-  private primary(x: number, width: number, label: string, palette: keyof typeof titlePalettes, icon: Draw | string, action: () => void) {
-    const button = titleButton(this, x, 630, width, palette === "blue" ? 86 : 72, palette, label, action);
-    const color = "#fff8eb";
-    const offset = -width / 2 + 40;
-    if (typeof icon === "string") {
-      const image = this.add.image(offset, -1, icon);
-      image.setScale(49 / Math.max(image.width, image.height));
-      button.c.add(image);
-    } else {
-      const graphics = this.add.graphics({ x: offset, y: -1 });
-      icon(graphics, Phaser.Display.Color.HexStringToColor(color).color);
-      button.c.add(graphics);
-    }
-    const text = this.add.text(17, -2, label, {
-      fontFamily: FONT, fontSize: palette === "blue" ? "38px" : "28px", fontStyle: "900", color,
-    }).setOrigin(.5);
-    text.setScale(Math.min(1, (width - 77) / text.width));
-    button.c.add(text);
-    return button;
+  private label(x: number, y: number, value: string, size: number, style: string, color = "#ffffff") {
+    return this.add.text(x, y, value, { fontFamily: FONT, fontSize: size, fontStyle: style, color }).setOrigin(0, .5);
+  }
+
+  private sideButton(x: number, title: string, subtitle: string, icon: Draw | string, onTap: () => void) {
+    const mark = typeof icon === "string" ? this.add.image(-55, -5, icon).setDisplaySize(60, 78) : this.add.graphics({ x: -58 });
+    if (typeof icon !== "string" && mark instanceof Phaser.GameObjects.Graphics) icon(mark, 0xffffff);
+    return control(this, x, 650, 200, 84, onTap, [
+      glassPanel(this, 0, 0, 200, 84),
+      mark,
+      this.label(-15, -8, title, 22, "italic 900"),
+      this.label(-15, 14, subtitle, 12, "500", "#cdc9de"),
+    ]).setName(title);
+  }
+
+  private modeCard(x: number, y: number, label: string, icon: Draw, color: number, onTap: () => void) {
+    const panel = this.add.graphics();
+    panel.fillStyle(color, .22).fillRoundedRect(-157, -96, 314, 192, 22);
+    panel.lineStyle(1, 0xffffff, .18).strokeRoundedRect(-157, -96, 314, 192, 22);
+    panel.fillStyle(color).fillRoundedRect(-136, -76, 58, 58, 17);
+    const symbol = this.add.graphics({ x: -107, y: -47 });
+    icon(symbol, 0xffffff);
+    return control(this, x, y, 314, 192, onTap, [panel, symbol, this.label(-136, 9, label, 25, "italic 900")]).setName(label);
   }
 }

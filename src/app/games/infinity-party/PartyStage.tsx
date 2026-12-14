@@ -138,7 +138,7 @@ export default function PartyStage() {
           <button className="btn pri" onClick={fullscreen}><Icon name="expand" /> To&apos;liq ekran</button>
         </div>
       </div>
-      <div className="stage-w party-stage" ref={stage}>
+      <div className={`stage-w party-stage${onTitle ? " party-stage-title" : ""}`} ref={stage}>
         <div ref={host} className="party-host" />
         {phase !== "ready" && (
           <div className={phase === "loading" ? "party-load" : "slot"}>

@@ -24,7 +24,7 @@ export function settingsButton(scene: Phaser.Scene, x: number, y: number, r = 30
   return c;
 }
 
-function openSettings(scene: Phaser.Scene) {
+export function openSettings(scene: Phaser.Scene) {
   sfx.click();
   const blocker = scene.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.78).setOrigin(0).setDepth(499).setInteractive();
   const ov = scene.add.container(0, 0).setDepth(500);

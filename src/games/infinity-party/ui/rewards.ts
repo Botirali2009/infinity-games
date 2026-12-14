@@ -133,7 +133,7 @@ function panel(scene: Phaser.Scene, w: number, h: number, key: string, title: st
 }
 
 /** Kundalik bonus: 5 ta kun kartasi, bugungisi yonib turadi */
-function openDaily(scene: Phaser.Scene) {
+export function openDaily(scene: Phaser.Scene) {
   sfx.click();
   const { ov, shut } = panel(scene, 900, 450, "ui-gift", "KUNLIK BONUS");
   const st = dailyState();
@@ -184,7 +184,7 @@ function openDaily(scene: Phaser.Scene) {
 }
 
 /** Omad g'ildiragi: 8 bo'lak, aylanib bittasida to'xtaydi */
-function openWheel(scene: Phaser.Scene) {
+export function openWheel(scene: Phaser.Scene) {
   sfx.click();
   const { ov, shut } = panel(scene, 930, 548, "ui-wheel", "OMAD G‘ILDIRAGI");
   const cx = 438, cy = 392, R = 167;

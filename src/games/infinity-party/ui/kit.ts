@@ -73,7 +73,7 @@ function iconAt(scene: Phaser.Scene, x: number, y: number, icon: Icon, color: nu
   return graphics;
 }
 
-function control(scene: Phaser.Scene, x: number, y: number, w: number, h: number, onTap: () => void, children: Phaser.GameObjects.GameObject[]) {
+export function control(scene: Phaser.Scene, x: number, y: number, w: number, h: number, onTap: () => void, children: Phaser.GameObjects.GameObject[]) {
   const hit = scene.add.zone(0, 0, w, h).setInteractive({ useHandCursor: true });
   const group = scene.add.container(x, y, [...children, hit]);
   const lift = (offset: number) => {
@@ -84,6 +84,7 @@ function control(scene: Phaser.Scene, x: number, y: number, w: number, h: number
   hit.on("pointerout", () => lift(0));
   hit.on("pointerdown", () => lift(2));
   hit.on("pointerup", () => { lift(-2); onTap(); });
+  group.setData("activate", onTap);
   return group;
 }
 
@@ -91,7 +92,7 @@ function text(scene: Phaser.Scene, x: number, y: number, label: string, color: s
   return scene.add.text(x, y, label, { fontFamily: FONT, fontSize, fontStyle, color }).setOrigin(.5);
 }
 
-export function ctaButton(scene: Phaser.Scene, x: number, y: number, w: number, h: number, label: string, onTap: () => void, options: { icon?: Icon } = {}) {
+export function ctaButton(scene: Phaser.Scene, x: number, y: number, w: number, h: number, label: string, onTap: () => void, options: { icon?: Icon; subtitle?: string; fontSize?: number; iconX?: number } = {}) {
   const key = `party-ui-cta:${w}:${h}`;
   if (!scene.textures.exists(key)) {
     const texture = scene.textures.createCanvas(key, w + 24, h + 24)!;
@@ -113,9 +114,10 @@ export function ctaButton(scene: Phaser.Scene, x: number, y: number, w: number, 
   }
   const children: Phaser.GameObjects.GameObject[] = [
     scene.add.image(0, 0, key),
-    text(scene, options.icon ? 12 : 0, 0, label.toLocaleUpperCase("uz"), "#1a1230", 26, "italic 900"),
+    text(scene, options.icon ? 42 : 0, options.subtitle ? -12 : 0, label.toLocaleUpperCase("uz"), "#1a1230", options.fontSize ?? 26, "italic 900"),
   ];
-  if (options.icon) children.push(iconAt(scene, -w / 2 + 31, 0, options.icon, 0x1a1230));
+  if (options.icon) children.push(iconAt(scene, options.iconX ?? -w / 2 + 31, 0, options.icon, 0x1a1230));
+  if (options.subtitle) children.push(text(scene, options.icon ? 42 : 0, 22, options.subtitle, "#59381c", 14));
   return control(scene, x, y, w, h, onTap, children);
 }
 
@@ -137,7 +139,7 @@ export function pillTabs(scene: Phaser.Scene, x: number, y: number, labels: read
 
 export function iconButton(scene: Phaser.Scene, x: number, y: number, icon: Icon, onTap: () => void, options: { badge?: boolean } = {}) {
   const children: Phaser.GameObjects.GameObject[] = [glassPanel(scene, 0, 0, 50, 50, 25), iconAt(scene, 0, 0, icon, 0xffffff)];
-  if (options.badge) children.push(scene.add.circle(18, -18, 5, 0xff4d5e));
+  if (options.badge !== undefined) children.push(scene.add.circle(16, -14, 5, 0xff4d5e).setStrokeStyle(1, 0x141233).setVisible(options.badge).setName("badge"));
   return control(scene, x, y, 50, 50, onTap, children);
 }
 

@@ -397,6 +397,7 @@ body.still *{animation:none!important;transition:none!important}
 .stage-ctl .sbtn{width:40px;height:40px;padding:0;justify-content:center}
 .stage-ctl .sbtn svg{width:18px;height:18px}
 .stage-ctl.on{display:flex}
+.party-stage-title:fullscreen .stage-ctl{top:auto;bottom:10px}
 .stage-w .stage-tl{top:14px}
 
 /* tashqi pleyerning tepa boshqaruv paneli ko'rinmasin: iframe yuqoriga suriladi */

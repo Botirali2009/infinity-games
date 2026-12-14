@@ -11,7 +11,7 @@ test("sound and music have independent levels and resume their last non-zero lev
   const canvas = page.locator(".party-host canvas");
   await canvas.scrollIntoViewIfNeeded();
   const box = (await canvas.boundingBox())!;
-  await page.mouse.click(box.x + box.width * 1205 / 1280, box.y + box.height * 58 / 720);
+  await page.mouse.click(box.x + box.width * 1177 / 1280, box.y + box.height * 40 / 720);
   const sound = page.getByRole("slider", { name: "O‘yin ovozi" });
   const music = page.getByRole("slider", { name: "Musiqa" });
   await expect(sound).toBeVisible();
@@ -36,12 +36,12 @@ test("the three main actions, daily claim and wheel remain usable", async ({ pag
   await page.waitForFunction(() => (window as unknown as { __party?: DebugGame }).__party?.scene.isActive("Title"));
   const layout = await page.evaluate(() => {
     const { scene } = (window as unknown as { __party: DebugGame }).__party;
-    return ["TURNIR", "O‘YNASH", "ONLAYN", "LOCAL PARTY"].map((name) => {
+    return ["TURNIR", "O‘YNASH", "BIRGA", "LOCAL PARTY"].map((name) => {
       const object = scene.getScene("Title").children.getByName(name) as Phaser.GameObjects.Container | null;
       return object ? { x: object.x, y: object.y } : null;
     });
   });
-  expect(layout).toEqual([{ x: 313, y: 630 }, { x: 640, y: 630 }, { x: 967, y: 630 }, null]);
+  expect(layout).toEqual([{ x: 312, y: 650 }, { x: 640, y: 635 }, { x: 968, y: 650 }, null]);
   const canvas = page.locator(".party-host canvas");
   const click = async (x: number, y: number) => {
     await canvas.scrollIntoViewIfNeeded();
@@ -59,10 +59,40 @@ test("the three main actions, daily claim and wheel remain usable", async ({ pag
   await click(640, 520);
   await expect.poll(coins).toBe(initialBalance + 20);
   await modal(false);
-  await click(78, 288);
+  await click(1119, 40);
   await modal(true);
   await click(844, 449);
   await expect.poll(coins).toBeGreaterThan(initialBalance + 20);
   expect([10, 50, 20, 100, 15, 30, 25, 200]).toContain(await coins() - initialBalance - 20);
   expect(await page.evaluate(() => Number(localStorage.getItem("ip_wheel")))).toBeGreaterThan(0);
+});
+
+test("BIRGA opens the room selector and routes to each play mode", async ({ page }) => {
+  await page.addInitScript(() => {
+    const date = new Date();
+    const day = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+    localStorage.setItem("ip_daily", JSON.stringify({ day, streak: 1 }));
+  });
+  for (const route of ["online", "lan"] as const) {
+    await page.goto("/games/infinity-party?debug=1", { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => (window as unknown as { __party?: Phaser.Game }).__party?.scene.isActive("Title"));
+    const canvas = page.locator(".party-host canvas");
+    await canvas.scrollIntoViewIfNeeded();
+    const click = async (x: number, y: number) => {
+      const bounds = (await canvas.boundingBox())!;
+      await page.mouse.click(bounds.x + bounds.width * x / 1280, bounds.y + bounds.height * y / 720);
+    };
+    const visible = (open: boolean) => page.waitForFunction((expected) => {
+      const game = (window as unknown as { __party?: Phaser.Game }).__party;
+      return !!game?.scene.getScene("Title").children.getByName("BIRGA_MODAL") === expected;
+    }, open);
+    await click(968, 650);
+    await visible(true);
+    await page.keyboard.press("Escape");
+    await visible(false);
+    await page.keyboard.press("o");
+    await visible(true);
+    await click(route === "online" ? 475 : 805, 389);
+    await expect(page).toHaveURL(new RegExp(`/games/infinity-party/${route}$`));
+  }
 });
