@@ -6,11 +6,11 @@ import { music, sfx } from "../core/sfx";
 import { CUP_NAMES, pickRandom } from "../core/tournament";
 import { TANK_MODES, TANK_ZONES, type TankMode } from "../minigames/tank-battle/maps";
 import { drawTankMinimap } from "../minigames/tank-battle/minimap";
-import { FONT } from "../ui/button";
-import { backdrop } from "./MenuScene";
+import { sceneBackdrop } from "../ui/kit";
+import { keepTourNavClear, tourCard, tourText } from "../ui/tourUi";
 
-const RW = 290;
-const RH = 190;
+const RW = 274;
+const RH = 152;
 const MODES: TankMode[] = ["classic", "knockout", "ctf"];
 
 /**
@@ -34,41 +34,12 @@ export class TourSpinScene extends Phaser.Scene {
 
   create() {
     music.play("menu");
-    backdrop(this);
-    const cupImg = this.add.image(640, 92, `ui-cup-${this.cup}`);
-    cupImg.setScale(140 / cupImg.height);
-    this.tweens.add({ targets: cupImg, y: 84, duration: 900, yoyo: true, repeat: -1, ease: "Sine.inOut" });
-    this.add.text(640, 186, CUP_NAMES[this.cup], { fontFamily: FONT, fontSize: "36px", fontStyle: "900", color: "#ffc93c", stroke: "#3d2280", strokeThickness: 9 }).setOrigin(0.5);
-
-    // mashina tanasi
-    const cx = 610, cy = 420, W = 1000, H = 330;
-    const body = this.add.graphics();
-    body.fillStyle(0x000000, 0.4).fillRoundedRect(cx - W / 2 + 8, cy - H / 2 + 12, W, H, 30);
-    body.fillStyle(0x7a4a00).fillRoundedRect(cx - W / 2, cy - H / 2 + 8, W, H, 30);
-    body.fillStyle(0xffc93c).fillRoundedRect(cx - W / 2, cy - H / 2, W, H, 30);
-    body.fillStyle(0xfff1b8, 0.5).fillRoundedRect(cx - W / 2 + 16, cy - H / 2 + 8, W - 32, 18, 9);
-    body.fillStyle(0x1a1033).fillRoundedRect(cx - W / 2 + 26, cy - H / 2 + 44, W - 52, H - 88, 18);
-    body.lineStyle(6, 0x1a1033).strokeRoundedRect(cx - W / 2, cy - H / 2, W, H + 8, 30);
-    // chiroqlar
-    const lights: Phaser.GameObjects.Arc[] = [];
-    for (let i = 0; i < 22; i++) {
-      const x = cx - W / 2 + 40 + i * ((W - 80) / 21);
-      lights.push(this.add.circle(x, cy - H / 2 + 24, 7, 0xffffff), this.add.circle(x, cy + H / 2 - 16, 7, 0xffffff));
-    }
-    let blink = 0;
-    this.time.addEvent({ delay: 140, loop: true, callback: () => {
-        lights.forEach((l, i) => l.setFillStyle((i >> 1) % 2 === blink % 2 ? 0xff4d5e : 0xfff2a8));
-        blink++;
-      },
-    });
-    // dastak
-    const lever = this.add.container(cx + W / 2 + 40, cy);
-    const lg = this.add.graphics();
-    lg.fillStyle(0x7a4a00).fillRoundedRect(-14, -20, 28, 60, 8);
-    lg.fillStyle(0xc0c0d0).fillRect(-5, -120, 10, 110);
-    const knob = this.add.circle(0, -126, 20, 0xf04452).setStrokeStyle(4, 0x1a1033);
-    lever.add([lg, knob]);
-    this.tweens.add({ targets: lever, scaleY: -0.6, duration: 260, yoyo: true, ease: "Quad.in" });
+    keepTourNavClear(this, "spin");
+    sceneBackdrop(this, "dark");
+    const cupImg = this.add.image(640, 65, `ui-cup-${this.cup}`);
+    cupImg.setScale(80 / cupImg.height);
+    tourText(this, 640, 124, CUP_NAMES[this.cup], 32, "#ffffff", "italic 900");
+    tourText(this, 640, 154, "3 ta o‘yin aniqlanmoqda", 15, "#bcbdd4");
 
     // natija: o'yinlar (tankda — xarita va rejim)
     const games: MiniGameId[] = this.cup === "tank" ? ["tank-battle", "tank-battle", "tank-battle"] : pickRandom(3, this.count);
@@ -77,23 +48,24 @@ export class TourSpinScene extends Phaser.Scene {
     const pool = MINI_GAMES.filter((g) => g.status === "ready" && SCENE_OF[g.id] && g.players.max >= this.count).map((g) => g.id);
 
     games.forEach((id, i) => {
-      const x = cx + (i - 1) * (RW + 26), y = cy;
-      const frame = this.add.rectangle(x, y, RW + 8, RH + 8, 0x0b0620).setStrokeStyle(5, 0x5a33a8);
+      const x = 640 + (i - 1) * 336, y = 391;
+      tourCard(this, x, y, 306, 334, 0x0c0a23, .5);
+      const frame = this.add.graphics({ x, y }).setDepth(3);
+      tourText(this, x, 202, `${i + 1}-O‘YIN`, 13, "#bcbdd4").setLetterSpacing(1.5);
       const img = this.add.image(x, y, `thumb-${id}`).setDisplaySize(RW, RH);
       const map = this.add.graphics();
-      const label = this.add.text(x, y + RH / 2 - 16, "", { fontFamily: FONT, fontSize: "18px", fontStyle: "900", color: "#ffffff", backgroundColor: "#0b0620cc", padding: { x: 8, y: 3 } }).setOrigin(0.5);
-      const ic = this.add.image(x - RW / 2 + 26, y - RH / 2 + 26, "ic-flag").setDisplaySize(34, 34).setVisible(false);
-      const showTank = (m: number, mode: TankMode) => {
+      const shade = this.add.graphics({ x, y });
+      shade.fillStyle(0x9998b3, .11).fillRoundedRect(-137, -159, 274, 25, 12).fillRoundedRect(-137, 134, 274, 25, 12);
+      const label = tourText(this, x, 589, "Aylanmoqda…", 16, "#bcbdd4");
+      const ic = this.add.image(x - RW / 2 + 18, y - RH / 2 + 18, "ic-flag").setDisplaySize(24, 24).setVisible(false);
+      const showTank = (m: number, mode: TankMode, stopped = false) => {
         img.setVisible(false);
         map.clear();
-        drawTankMinimap(map, TANK_ZONES[m], x - 130, y - 82, 13, mode === "ctf");
-        label.setText(`${TANK_ZONES[m].name} · ${TANK_MODES.find((t) => t.id === mode)!.name}`);
+        drawTankMinimap(map, TANK_ZONES[m], x - 130, y - 72, 13, mode === "ctf");
+        if (stopped) label.setText(`${TANK_ZONES[m].name} · ${TANK_MODES.find((t) => t.id === mode)!.name}`);
         ic.setTexture(mode === "ctf" ? "ic-flag" : mode === "classic" ? "ic-down" : "a-coin").setVisible(mode !== "knockout");
       };
-      const showGame = (g: MiniGameId) => {
-        img.setTexture(`thumb-${g}`).setDisplaySize(RW, RH);
-        label.setText(getMiniGame(g).title);
-      };
+      const showGame = (g: MiniGameId) => img.setTexture(`thumb-${g}`).setDisplaySize(RW, RH);
       // aylanish: tez almashadi, sekinlashib to'xtaydi
       const stopAt = 1300 + i * 750;
       let t = 0, delay = 60;
@@ -112,13 +84,19 @@ export class TourSpinScene extends Phaser.Scene {
           this.time.delayedCall(delay, tick);
           return;
         }
-        if (this.cup === "tank") showTank(maps[i], modes[i]);
-        else showGame(id);
+        if (this.cup === "tank") showTank(maps[i], modes[i], true);
+        else {
+          showGame(id);
+          label.setText(getMiniGame(id).title);
+        }
+        label.setColor("#ffffff").setFontSize(this.cup === "tank" ? 18 : 24).setFontStyle("italic 900");
         img.y = y;
         map.y = 0;
         sfx.pop();
-        frame.setStrokeStyle(6, 0xffc93c);
-        this.tweens.add({ targets: [frame], scale: 1.06, duration: 120, yoyo: true });
+        label.setScale(Math.min(1, 305 / label.width));
+        frame.setName("stopped-reel");
+        frame.lineStyle(10, 0xffd23f, .22).strokeRoundedRect(-153, -167, 306, 334, 25);
+        frame.lineStyle(3, 0xffd23f).strokeRoundedRect(-153, -167, 306, 334, 25);
       };
       this.time.delayedCall(250, tick);
     });

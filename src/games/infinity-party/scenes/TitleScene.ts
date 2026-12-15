@@ -40,7 +40,7 @@ export class TitleScene extends Phaser.Scene {
     shade.fillGradientStyle(0x141233, 0x141233, 0x141233, 0x141233, 0, 0, .86, .86).fillRect(0, 400, 1280, 320);
 
     const play = () => this.scene.start("Menu", this.last);
-    const tour = () => this.scene.start("Players", { tour: true });
+    const tour = () => this.scene.start("TourCup");
     const profile = () => this.scene.start("Stats", { ...this.last, tab: "PROFIL" });
     const shop = () => this.scene.start("Shop", this.last);
     let together: Phaser.GameObjects.Container | undefined;

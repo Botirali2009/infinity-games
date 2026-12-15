@@ -63,7 +63,7 @@ export class StatsScene extends Phaser.Scene {
     const [,,, profile] = topNav(this, null, {
       home: toTitle,
       games: () => this.scene.start("Menu", this.last),
-      tour: () => this.scene.start("Players", { tour: true }),
+      tour: () => this.scene.start("TourCup"),
       shop: () => this.scene.start("Shop", this.last),
       profile: () => this.show(0),
     }, () => false);

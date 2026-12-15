@@ -398,6 +398,8 @@ body.still *{animation:none!important;transition:none!important}
 .stage-ctl .sbtn svg{width:18px;height:18px}
 .stage-ctl.on{display:flex}
 .party-stage-title:fullscreen .stage-ctl,.party-stage:fullscreen:has(canvas[data-party-menu]) .stage-ctl{top:auto;bottom:10px}
+.party-stage:fullscreen:has(canvas[data-party-tour]) .stage-ctl{left:10px;right:auto}
+.party-stage:fullscreen:has(canvas[data-party-tour="step"]) .stage-ctl{top:auto;bottom:10px;left:calc(50% - 44px)}
 .stage-w .stage-tl{top:14px}
 
 /* tashqi pleyerning tepa boshqaruv paneli ko'rinmasin: iframe yuqoriga suriladi */

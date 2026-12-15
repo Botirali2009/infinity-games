@@ -80,7 +80,7 @@ export class MenuScene extends Phaser.Scene {
     topNav(this, "games", {
       home: toTitle,
       games: () => {},
-      tour: () => this.scene.start("Players", { tour: true }),
+      tour: () => this.scene.start("TourCup"),
       shop: () => this.scene.start("Shop", this.last),
       profile: () => this.scene.start("Stats", { ...this.last, tab: "PROFIL" }),
     }, () => false);

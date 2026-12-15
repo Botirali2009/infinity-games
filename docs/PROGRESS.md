@@ -1,8 +1,8 @@
 # Infinity Party — ish holati
 
-bajarildi: UI 5/10 — ShopScene ko‘rinishi
+bajarildi: UI 6/10 — turnir ekranlari
 
-keyingisi: UI 6/10 — turnir ekranlari
+keyingisi: UI 7/10 — o‘yin natijasi va tank xaritasi tanlovi
 
 ## UI 1/10 hisoboti
 
@@ -75,3 +75,19 @@ Tekshiruvlar o‘tdi — lint, typecheck, production build va 4 ta Playwright re
 | Xarid tasdig‘i | [Skrinshot](design/party-ui/reports/stage-05-purchase-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-05-purchase-844x390.jpg) |
 
 Tekshiruvlar o‘tdi — lint, typecheck, production build va 4 ta Playwright testi. Xaridni ko‘rish, bekor qilish, tasdiqlash, sahifalash va bo‘limlar 1280×720 hamda 844×390 o‘lchamlarda sinovdan o‘tdi. Desktopda do‘kon oflayn ochildi. Berilgan PNG’larning ayrimlarida manbadagi xira fon izi ko‘rinadi.
+
+
+## UI 6/10 hisoboti
+
+- Turnir kubogini tanlash ekranida o‘yinchilar soni, botlar va Chempionatning 5/7/9 o‘yinlik variantlari bir joyda. Tasodifiy va Tank kubogida uchta baraban navbat bilan to‘xtaydi. Chempionat va 2×2 uchun mavjud o‘yin tanlash oqimi saqlangan.
+- Raund natijasida o‘rin, qo‘shilgan ochko, jami ochko, keyingi o‘yin va taymer ko‘rinadi. Chiqish tasdig‘i ochiq paytda taymer to‘xtaydi. Yakunda kubok, jadval, mukofot va qayta boshlash boshqaruvi chiqadi.
+- Asosiy fayllar `scenes/TourCupScene.ts`, `scenes/TourSpinScene.ts`, `scenes/TourStepScene.ts`, `scenes/TourResultsScene.ts` va `ui/tourUi.ts`.
+
+| Ekran | Desktop 1280×720 | Gorizontal 844×390 |
+| --- | --- | --- |
+| Kuboklar | [Skrinshot](design/party-ui/reports/stage-06-cups-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-06-cups-844x390.jpg) |
+| Barabanlar | [Skrinshot](design/party-ui/reports/stage-06-reels-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-06-reels-844x390.jpg) |
+| Raund natijasi | [Skrinshot](design/party-ui/reports/stage-06-round-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-06-round-844x390.jpg) |
+| Yakun | [Skrinshot](design/party-ui/reports/stage-06-results-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-06-results-844x390.jpg) |
+
+Tekshiruvlar o‘tdi — lint, typecheck, production build va 4 ta mavjud Playwright testi. Turnir oqimi 1280×720 hamda 844×390 brauzer o‘lchamlarida sinovdan o‘tdi. Tank janglariga sinov natijalari uzatilib, uch raund, chiqishni bekor qilish, +65 tanga va qayta boshlash tekshirildi. Desktop sinovi oflayn bajarildi.
