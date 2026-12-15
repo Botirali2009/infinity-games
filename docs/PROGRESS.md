@@ -1,8 +1,8 @@
 # Infinity Party — ish holati
 
-bajarildi: UI 6/10 — turnir ekranlari
+bajarildi: UI 7/10 — o‘yin natijasi va tank xaritasi tanlovi
 
-keyingisi: UI 7/10 — o‘yin natijasi va tank xaritasi tanlovi
+keyingisi: UI 8/10 — sozlamalar, kunlik bonus va omad g‘ildiragi
 
 ## UI 1/10 hisoboti
 
@@ -91,3 +91,17 @@ Tekshiruvlar o‘tdi — lint, typecheck, production build va 4 ta Playwright te
 | Yakun | [Skrinshot](design/party-ui/reports/stage-06-results-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-06-results-844x390.jpg) |
 
 Tekshiruvlar o‘tdi — lint, typecheck, production build va 4 ta mavjud Playwright testi. Turnir oqimi 1280×720 hamda 844×390 brauzer o‘lchamlarida sinovdan o‘tdi. Tank janglariga sinov natijalari uzatilib, uch raund, chiqishni bekor qilish, +65 tanga va qayta boshlash tekshirildi. Desktop sinovi oflayn bajarildi.
+
+
+## UI 7/10 hisoboti
+
+- Tank Battle ekranida uchta rejim, 4×2 xarita, Tasodifiy tanlov va alohida Boshlash tugmasi bor. Bayroq rejimida kichik xaritalarda bayroqlar ko‘rinadi.
+- Raund natijasida g‘olib yoki durang, o‘rinlar, tanga va asosiy o‘yinchining XP’si ko‘rinadi. Oflayn raundda Uy, Boshqa o‘yin va Yana tugmalari bor. Mukofotlar mavjud qoidalar bo‘yicha hisoblanadi.
+- Asosiy fayllar `scenes/TankPickScene.ts`, `core/match.ts` va `core/stats.ts`.
+
+| Ekran | Desktop 1280×720 | Gorizontal 844×390 |
+| --- | --- | --- |
+| Tank xaritasi | [Skrinshot](design/party-ui/reports/stage-07-tank-pick-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-07-tank-pick-844x390.jpg) |
+| O‘yin natijasi | [Skrinshot](design/party-ui/reports/stage-07-results-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-07-results-844x390.jpg) |
+
+Tekshiruvlar o‘tdi — lint, typecheck, production build va 4 ta mavjud Playwright testi. 1280×720 va 844×390 o‘lchamlarida tasodifiy hamda qo‘lda xarita tanlash, xulosa, jangni boshlash, sinov natijalari orqali tanga va XP, durang, Yana, boshqa o‘yin va uy tekshirildi. Desktopdagi oqim oflayn sinovdan o‘tdi.

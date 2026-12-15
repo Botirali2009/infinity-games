@@ -302,7 +302,9 @@ export const localChar = (): CharacterId => {
 export const setLocalChar = (c: CharacterId) => write("ig_char", c);
 
 /** Tajriba: g'alaba 40, boshqa o'rin 15, turnir kubogi 100, har onlayn o'yin +5. */
-export const xpOf = (s: PartyStats) => s.myWins * 40 + (s.myMatches - s.myWins) * 15 + s.tours.myChamps * 100 + s.online.matches * 5;
+const ONLINE_XP = 5;
+export const matchXp = (won: boolean, online = false) => (won ? 40 : 15) + (online ? ONLINE_XP : 0);
+export const xpOf = (s: PartyStats) => s.myWins * matchXp(true) + (s.myMatches - s.myWins) * matchXp(false) + s.tours.myChamps * 100 + s.online.matches * ONLINE_XP;
 
 /** Daraja: L-darajaga yetish uchun 50·L·(L−1) XP (100, 300, 600, 1000...). */
 export function levelOf(xp: number) {

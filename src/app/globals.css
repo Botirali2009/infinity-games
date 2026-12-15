@@ -400,6 +400,8 @@ body.still *{animation:none!important;transition:none!important}
 .party-stage-title:fullscreen .stage-ctl,.party-stage:fullscreen:has(canvas[data-party-menu]) .stage-ctl{top:auto;bottom:10px}
 .party-stage:fullscreen:has(canvas[data-party-tour]) .stage-ctl{left:10px;right:auto}
 .party-stage:fullscreen:has(canvas[data-party-tour="step"]) .stage-ctl{top:auto;bottom:10px;left:calc(50% - 44px)}
+.party-stage:fullscreen:has(canvas[data-party-tank-pick]) .stage-ctl{top:10px;right:184px}
+.party-stage:fullscreen:has(canvas[data-party-result]) .stage-ctl{top:10px;bottom:auto}
 .stage-w .stage-tl{top:14px}
 
 /* tashqi pleyerning tepa boshqaruv paneli ko'rinmasin: iframe yuqoriga suriladi */

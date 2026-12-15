@@ -184,7 +184,7 @@ export class PlayersScene extends Phaser.Scene {
     this.closeStep();
     sfx.click();
     if (this.tour) this.scene.start("TourCup", { count: this.count, bots });
-    else if (this.gameId === "tank-battle") this.scene.start("TankPick", { count: this.count, bots });
+    else if (this.gameId === "tank-battle") this.scene.start("TankPick", { count: this.count, bots, category: this.category });
     else this.scene.start(SCENE_OF[this.gameId]!, quickConfig(this.gameId, this.count, bots));
   }
 }
