@@ -43,6 +43,7 @@ export interface LobbyState {
   hostId: string;
   game: MiniGameId;
   difficulty: Difficulty;
+  bots?: boolean;
   tour: TourCfg | null;
   phase: "lobby" | "playing";
   maxPlayers: number;
@@ -73,7 +74,7 @@ export interface NetState {
   invites: Invite[];
   emotes: Emote[];
   notices: { id: number; text: string; tone: "info" | "ok" | "bad" }[];
-  match: { seed: number; game: MiniGameId; difficulty: Difficulty; tour: TourCfg | null } | null;
+  match: { seed: number; game: MiniGameId; difficulty: Difficulty; bots?: boolean; tour: TourCfg | null } | null;
 }
 
 const IDLE: NetState = { status: "idle", me: null, friends: [], incoming: [], outgoing: [], room: null, you: null, invites: [], emotes: [], notices: [], match: null };
@@ -218,7 +219,7 @@ function bind(s: Socket) {
     set({ emotes: [...state.emotes.filter((x) => x.id !== p.id), em] });
     setTimeout(() => set({ emotes: state.emotes.filter((x) => x !== em) }), 2600);
   });
-  s.on("match:start", (p: { seed: number; game: MiniGameId; difficulty: Difficulty; tour: TourCfg | null }) => set({ match: { seed: p.seed, game: p.game, difficulty: p.difficulty, tour: p.tour ?? null } }));
+  s.on("match:start", (p: { seed: number; game: MiniGameId; difficulty: Difficulty; bots?: boolean; tour: TourCfg | null }) => set({ match: { seed: p.seed, game: p.game, difficulty: p.difficulty, bots: p.bots, tour: p.tour ?? null } }));
   // o'yin oqimi: tashqi tinglovchilarga uzatiladi (online/sync.ts)
   for (const ev of ["snapshot", "event", "input", "guest", "match:left", "match:swap"] as const) s.on(ev, (p: unknown) => streams[ev].forEach((fn) => fn(p)));
   s.on("match:aborted", () => {
@@ -367,6 +368,7 @@ export const net = {
   character: (character: CharacterId) => fire("player:character", { character, wardrobe: getShop().equipped }),
   ready: (ready: boolean) => fire("player:ready", { ready }),
   game: (game: MiniGameId, difficulty?: Difficulty) => fire("host:game", { game, difficulty }),
+  bots: (bots: boolean) => fire("host:game", { bots }),
   tour: (tour: TourCfg | null) => fire("host:game", { tour }),
   start: () => call("host:start"),
   end() {

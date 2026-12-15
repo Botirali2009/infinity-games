@@ -11,6 +11,7 @@ export interface OnlineSession {
   role: "host" | "guest";
   game: MiniGameId;
   difficulty: Difficulty;
+  bots?: boolean;
   tour: TourCfg | null;
   /** o'yinchilar tartibi: 0 — host (P1), keyin xonadagi joy bo'yicha */
   humans: CharacterId[];

@@ -54,6 +54,7 @@ export default function OnlinePlay() {
       role: room.hostId === you ? "host" : "guest",
       game: match.game,
       difficulty: match.difficulty,
+      bots: match.bots,
       tour: match.tour,
       humans: ordered.map((p) => p.character),
       cosmetics: Object.fromEntries(ordered.map((p) => [p.character, p.equipment])),

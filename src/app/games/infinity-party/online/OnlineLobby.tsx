@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { getCoins } from "@/games/infinity-party/core/coins";
+import styles from "../lobby.module.css";
 import { Icon } from "@/components/ui";
 import { CHARACTERS, type CharacterId } from "@/games/infinity-party/config/characters";
 import { MINI_GAMES, getMiniGame, type MiniGameId } from "@/games/infinity-party/config/minigames";
@@ -77,9 +79,9 @@ export default function OnlineLobby() {
   const needName = s.status === "online" && s.me && (!savedName() || s.me.name === "O'yinchi");
 
   return (
-    <div className="ol">
+    <div className={`ol ${styles.shell}`}>
       <header className="ol-top">
-        <Link className="btn sm" href="/games/infinity-party"><Icon name="back" /> Orqaga</Link>
+        <Link className={styles.back} href="/games/infinity-party" aria-label="Orqaga"><Icon name="back" /></Link>
         <div className="ol-title">
           <h1>Onlayn xona</h1>
           <span className={`ol-net ${s.status}`}>
@@ -104,10 +106,10 @@ export default function OnlineLobby() {
           <button className="btn sm" onClick={() => connect()}><Icon name="refresh" /> Qayta urinish</button>
         </div>
       ) : (
-        <div className={`ol-grid ${panel ? "panel-open" : ""}`}>
+        <div className={`ol-grid ${styles.onlineGrid} ${panel ? "panel-open" : ""}`}>
           <main className="ol-main">
             {s.match && s.room?.phase === "playing" && <BackToMatch />}
-            {s.room ? <Room /> : <Home />}
+            {s.room ? <Room onInvite={() => setPanel(true)} /> : <Home />}
           </main>
           <aside className="ol-side">
             <FriendsPanel onClose={() => setPanel(false)} />
@@ -272,7 +274,7 @@ function Home() {
 
 /* ---------------- xona ---------------- */
 
-function Room() {
+function Room({ onInvite }: { onInvite: () => void }) {
   const s = useNet();
   const room = s.room!;
   const me = room.players.find((p) => p.id === s.you);
@@ -292,6 +294,7 @@ function Room() {
   const link = typeof window !== "undefined" ? `${window.location.origin}/games/infinity-party/online?join=${room.code}` : "";
   const slots = Array.from({ length: room.maxPlayers }, (_, i) => room.players.find((p) => p.slot === i) ?? null);
   const game = getMiniGame(room.game);
+  const [changing, setChanging] = useState(false);
 
   const share = async () => {
     if (navigator.share) {
@@ -306,23 +309,22 @@ function Room() {
   };
 
   return (
-    <div className="ol-room">
-      <div className="ol-roombar">
+    <div className={`ol-room ${styles.room}`}>
+      <div className={styles.seats}>
+      <div className={`ol-roombar ${styles.code}`}>
         <div className="ol-code">
           <small>Xona kodi</small>
           <b>{room.code}</b>
         </div>
-        <button className="ta-ic" onClick={() => copy(room.code, "Kod nusxalandi")} aria-label="Kodni nusxalash" title="Kodni nusxalash"><Icon name="copy" /></button>
-        <button className="ta-ic" onClick={share} aria-label="Havolani ulashish" title="Havolani ulashish"><Icon name="share" /></button>
-        <span className="grow" />
-        <span className="ol-count"><Icon name="users" /> {room.players.length}/{room.maxPlayers}</span>
+        <button className="ta-ic" onClick={() => copy(room.code, "Kod nusxalandi")} aria-label="Kodni nusxalash"><Icon name="copy" /> Nusxa</button>
+        <button className="ta-ic" onClick={share} aria-label="Havolani ulashish"><Icon name="share" /> Ulashish</button>
+
         <button className="ta-ic danger" onClick={() => net.leave()} aria-label="Xonadan chiqish" title="Xonadan chiqish"><Icon name="exit" /></button>
       </div>
 
-      <div className="ol-stage">
-        <div className="ol-stage-bg" style={{ backgroundImage: `url(${thumb(room.game)})` }} />
-        <div className="ol-pads">
-          {slots.map((p, i) => (p ? <Pad key={p.id} p={p} host={p.id === room.hostId} you={p.id === s.you} canKick={isHost && p.id !== s.you} /> : <EmptyPad key={`e${i}`} />))}
+      <div className={styles.playerStage}>
+        <div className={styles.players}>
+          {slots.map((p, i) => (p ? <Pad key={p.id} p={p} host={p.id === room.hostId} you={p.id === s.you} canKick={isHost && p.id !== s.you} /> : <EmptyPad key={`e${i}`} onInvite={onInvite} />))}
         </div>
         <div className="ol-emotes">
           {EMOTES.map((t, i) => (
@@ -331,9 +333,8 @@ function Room() {
         </div>
       </div>
 
-      <div className="ol-lower">
-        <section className="ol-card">
-          <h3>Personaj</h3>
+      <details className={styles.character}><summary>Personaj</summary>
+        <section>
           <div className="ol-chars">
             {CHARACTERS.map((c) => {
               const taken = room.players.some((p) => p.character === c.id && p.id !== s.you);
@@ -362,8 +363,17 @@ function Room() {
             })}
           </div>
         </section>
-
-        <section className="ol-card ol-gamebox">
+      </details>
+      </div>
+      <section className={styles.gamePanel}>
+        <div className={styles.wallet}><span className={styles.coin} aria-hidden="true" />{getCoins().toLocaleString("uz")}</div>
+        <div className={styles.gameCover}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={thumb(room.game)} alt="" /><strong>{game.title}</strong>
+        </div>
+        {isHost && <button className={styles.soft} aria-expanded={changing} onClick={() => setChanging(!changing)}><Icon name="grid" /> O‘yinni almashtirish</button>}
+        <label className={styles.switchRow}>Bo‘sh joylarga bot <input type="checkbox" role="switch" checked={room.players.length < 2 || (room.bots ?? true)} disabled={!isHost || room.players.length < 2 || typeof room.bots !== "boolean"} onChange={(e) => net.bots(e.target.checked)} /></label>
+        {changing && isHost && <div className={styles.gameOptions}>
           <div className="ol-gamehead">
             <h3>O&apos;yin</h3>
             <div className="ol-seg" role="radiogroup" aria-label="Qiyinlik">
@@ -395,8 +405,8 @@ function Room() {
           )}
           {isHost && !tour && (
             <div className="ol-games">
-              {MINI_GAMES.map((g) => (
-                <button key={g.id} className={`ol-game ${room.game === g.id ? "on" : ""}`} onClick={() => net.game(g.id)} title={g.summary}>
+              {pickable.map((g) => (
+                <button key={g.id} className={`ol-game ${room.game === g.id ? "on" : ""}`} onClick={() => { net.game(g.id); setChanging(false); }} title={g.summary}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={thumb(g.id)} alt="" loading="lazy" />
                   <span>{g.title}</span>
@@ -423,21 +433,9 @@ function Room() {
             </>
           )}
           {tour && (tour.mode === "random" || !isHost) && <TourInfo tour={tour} />}
-          {!isHost && !tour && (
-            <div className="ol-picked">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={thumb(room.game)} alt="" />
-              <div>
-                <b>{game.title}</b>
-                <p className="muted">{game.summary}</p>
-                <small className="muted">O&apos;yinni xona egasi tanlaydi</small>
-              </div>
-            </div>
-          )}
-        </section>
-      </div>
-
-      <div className="ol-go">
+        </div>}
+        {tour && !changing && <TourInfo tour={tour} />}
+        <div className={styles.gameFooter}>
         {isHost ? (
           <>
             <span className="muted">
@@ -450,7 +448,7 @@ function Room() {
                   )}
             </span>
             <button
-              className="btn pri ol-big"
+              className={styles.cta}
               disabled={tourIncomplete}
               onClick={async () => {
                 const r = await net.start();
@@ -463,12 +461,13 @@ function Room() {
         ) : (
           <>
             <span className="muted">{me?.ready ? "Xona egasi boshlashini kuting" : "Tayyorligingizni bildiring"}</span>
-            <button className={`btn ol-big ${me?.ready ? "ol-ready" : "pri"}`} onClick={() => net.ready(!me?.ready)}>
+            <button className={me?.ready ? styles.soft : styles.cta} onClick={() => net.ready(!me?.ready)}>
               <Icon name={me?.ready ? "x" : "check"} /> {me?.ready ? "Bekor qilish" : "Tayyor"}
             </button>
           </>
         )}
-      </div>
+        </div>
+      </section>
     </div>
   );
 }
@@ -478,11 +477,11 @@ function Pad({ p, host, you, canKick }: { p: LobbyPlayer; host: boolean; you: bo
   const emote = emotes.find((e) => e.id === p.id);
   const color = charColor(p.character);
   return (
-    <div className={`ol-pad ${p.ready || host ? "ready" : ""} ${you ? "you" : ""}`} style={{ ["--c" as string]: color }}>
+    <div className={styles.player} style={{ ["--c" as string]: color }}>
+      <span className={styles.seatIndex}>{p.slot + 1}P</span>
       {emote && <div className="ol-bubble" key={emote.at}>{EMOTES[emote.e]}</div>}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="ol-hero-img" src={lobbyImg(p.character)} alt={p.character} />
-      <div className="ol-disc" />
       <div className="ol-tag">
         {host && <span className="ol-crown" title="Xona egasi"><Icon name="crown" /></span>}
         <b>{p.name}</b>
@@ -496,23 +495,10 @@ function Pad({ p, host, you, canKick }: { p: LobbyPlayer; host: boolean; you: bo
   );
 }
 
-function EmptyPad() {
-  return (
-    <div className="ol-pad empty">
-      <button
-        className="ol-invite-slot"
-        onClick={() => {
-          document.querySelector(".ol-grid")?.classList.add("panel-open");
-          document.getElementById("ol-friend-list")?.scrollIntoView({ behavior: "smooth" });
-        }}
-        aria-label="Do'st chaqirish"
-      >
-        <Icon name="userplus" />
-      </button>
-      <div className="ol-disc" />
-      <div className="ol-tag"><small>Bo&apos;sh joy</small></div>
-    </div>
-  );
+function EmptyPad({ onInvite }: { onInvite: () => void }) {
+  return <button className={styles.emptyPlayer} onClick={onInvite} aria-label="Do‘st chaqirish">
+    <Icon name="userplus" /><span>Kutilmoqda…</span>
+  </button>;
 }
 
 /* ---------------- do'stlar ---------------- */

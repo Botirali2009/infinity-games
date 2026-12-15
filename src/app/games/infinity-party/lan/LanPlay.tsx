@@ -2,14 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import styles from "../lobby.module.css";
 import { Icon } from "@/components/ui";
 import { CHARACTERS, type CharacterId } from "@/games/infinity-party/config/characters";
-import { MINI_GAMES, type MiniGameId } from "@/games/infinity-party/config/minigames";
+import { getMiniGame, MINI_GAMES, type MiniGameId } from "@/games/infinity-party/config/minigames";
 import { lan, useLan, type LanMatch } from "@/games/infinity-party/online/lan";
 import { onlineSession } from "@/games/infinity-party/online/session";
 import type { Difficulty } from "@/games/infinity-party/core/match";
 
-const CHAR_COLOR = Object.fromEntries(CHARACTERS.map((c) => [c.id, c.color])) as Record<string, string>;
 const thumb = (id: MiniGameId) => `/party/thumbs/${id}.jpg`;
 const DIFFS: { id: Difficulty; t: string }[] = [
   { id: "easy", t: "Oson" },
@@ -50,6 +50,7 @@ export default function LanPlay() {
   const [diff, setDiff] = useState<Difficulty>("medium");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [changing, setChanging] = useState(false);
 
   useEffect(() => {
     setName(readLs("ig_name") ?? "");
@@ -66,7 +67,7 @@ export default function LanPlay() {
   const count = st.players.length;
   const prevCount = useRef(count);
   useEffect(() => {
-    if (st.role === "host" && count > prevCount.current && step.s === "invite") setStep({ s: "lobby" });
+    if (st.role === "host" && prevCount.current > 0 && count > prevCount.current && step.s === "invite") setStep({ s: "lobby" });
     prevCount.current = count;
   }, [count, st.role, step.s]);
 
@@ -91,13 +92,13 @@ export default function LanPlay() {
 
   const openRoom = () => {
     lan.host(me(), char);
-    setStep({ s: "lobby" });
+    void invite();
   };
   const invite = () =>
     run(async () => {
       setStep({ s: "invite", code: null, scan: false });
       const code = await lan.invite();
-      setStep({ s: "invite", code, scan: false });
+      setStep((current) => current.s === "invite" ? { ...current, code } : current);
     });
   const accept = (code: string) =>
     run(async () => {
@@ -120,25 +121,32 @@ export default function LanPlay() {
   const isHost = st.role === "host";
   const pickable = MINI_GAMES.filter((g) => g.status === "ready" && g.players.max >= Math.max(1, st.players.length));
 
+  const selected = pickable.some((item) => item.id === game) ? game : pickable[0].id;
+  const joinMode = step.s === "join-scan" || step.s === "join-answer" || st.role === "guest";
+  const canChangeMode = step.s !== "join-answer" && !busy;
   return (
-    <div className="lan">
-      <div className="pbar">
-        <div className="row">
-          <button className="btn" onClick={() => (step.s === "menu" ? router.push("/games/infinity-party") : back())}>
-            <Icon name="back" /> Orqaga
-          </button>
-          <div>
-            <div className="ttl">Internetsiz o&apos;yin</div>
-            <div className="muted" style={{ fontSize: 13, fontWeight: 600 }}>Bitta Wi-Fi yoki tochka</div>
+    <div className={`lan ${styles.shell}`}>
+      <header className={styles.lanHeader}>
+        <button className={styles.back} aria-label="Orqaga" onClick={() => step.s === "menu" ? router.push("/games/infinity-party") : back()}><Icon name="back" /></button>
+        <h1>Bitta Wi-Fi</h1>
+      </header>
+      {(err || st.error) && <p className="lan-err" role="alert">{err || st.error}</p>}
+      <div className={styles.lanGrid}>
+        <section className={`${styles.lanPanel} ${styles.connectPanel}`}>
+          <div className={styles.modeTabs}>
+            <button aria-pressed={!joinMode} disabled={!canChangeMode} onClick={() => {
+              if (st.role === "host" && (step.s === "invite" || count >= 4)) return;
+              if (st.role === "host") void invite();
+              else openRoom();
+            }}>Xona ochish</button>
+            <button aria-pressed={joinMode} disabled={!canChangeMode} onClick={() => {
+              if (joinMode) return;
+              lan.leave();
+              setErr(null);
+              setStep({ s: "join-scan" });
+            }}>Skaner qilish</button>
           </div>
-        </div>
-      </div>
-
-      {err && <p className="lan-err">{err}</p>}
-      {st.error && <p className="lan-err">{st.error}</p>}
-
-      {step.s === "menu" && (
-        <section className="lan-card">
+          {step.s === "menu" && <div className={styles.lanIdentity}>
           <label className="lan-name">
             <span>Ism</span>
             <input value={name} maxLength={16} placeholder="O'yinchi" onChange={(e) => setName(e.target.value)} />
@@ -151,109 +159,66 @@ export default function LanPlay() {
               </button>
             ))}
           </div>
-          <div className="lan-two">
-            <button className="lan-big" onClick={openRoom}>
-              <Icon name="wifi" />
-              <b>Xona ochish</b>
-              <small>Tochkani yoqing</small>
-            </button>
-            <button className="lan-big" onClick={() => (setErr(null), setStep({ s: "join-scan" }))}>
-              <Icon name="camera" />
-              <b>Qo&apos;shilish</b>
-              <small>Tochkaga ulaning</small>
-            </button>
-          </div>
-        </section>
-      )}
 
-      {step.s === "lobby" && (
-        <section className="lan-card">
-          <h3>O&apos;yinchilar {st.players.length}/4</h3>
-          <div className="lan-roster">
-            {st.players.map((p) => (
-              <div key={p.id} className="lan-p" style={{ borderColor: CHAR_COLOR[p.char] }}>
+          </div>}
+          {step.s === "invite" && (
+            <div className={styles.qrStep}>
+              {step.scan ? <>
+                <Scanner onCode={accept} busy={busy} />
+                <button className={styles.soft} onClick={() => setStep({ ...step, scan: false })}>Kodni ko‘rsatish</button>
+              </> : <>
+                {step.code ? <QrBox code={step.code} /> : <div className="lan-qr lan-qr-wait" role="status"><span className="spin" /></div>}
+                <strong>Do‘stingiz shu kodni skaner qilsin</strong>
+                <button className={styles.soft} disabled={!step.code} onClick={() => setStep({ ...step, scan: true })}><Icon name="camera" /> Javobni skanerlash</button>
+              </>}
+              <button className={styles.soft} onClick={() => setStep({ s: "lobby" })}>Bekor qilish</button>
+            </div>
+          )}
+          {step.s === "join-scan" && <div className={styles.qrStep}><Scanner onCode={join} busy={busy} /></div>}
+          {step.s === "join-answer" && <div className={styles.qrStep}><QrBox code={step.code} /><strong>Xona egasi shu kodni skaner qilsin</strong></div>}
+          {step.s === "lobby" && isHost && count < 4 && <button className={styles.soft} disabled={busy} onClick={invite}><Icon name="qr" /> O‘yinchi qo‘shish</button>}
+          {step.s === "lobby" && !isHost && <p role="status">Xonaga ulandingiz</p>}
+        </section>
+
+        <section className={styles.lanPanel}>
+          <h2>O‘yinchilar <small>{count} / 4</small></h2>
+          <div className={styles.roster}>
+            {Array.from({ length: 4 }, (_, i) => {
+              const p = st.players[i];
+              return p ? <div key={p.id} className={styles.rosterPlayer}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/party/lobby/${p.char}.png`} alt="" />
-                <b style={{ color: CHAR_COLOR[p.char] }}>{p.name}</b>
-                {p.host && <span className="lan-tag"><Icon name="crown" /></span>}
-                {isHost && !p.host && (
-                  <button className="sbtn" onClick={() => lan.kick(p.id)} aria-label="Chiqarish" title="Chiqarish"><Icon name="x" /></button>
-                )}
-              </div>
-            ))}
-            {isHost && st.players.length < 4 && (
-              <button className="lan-p lan-add" onClick={invite} disabled={busy}>
-                <Icon name="userplus" />
-                <b>Qo&apos;shish</b>
-              </button>
-            )}
+                <div><b>{p.name}</b><small>{p.host ? (isHost ? "Siz · xona egasi" : "Xona egasi") : "Ulandi"}</small></div>
+                {isHost && !p.host ? <button className="sbtn" onClick={() => lan.kick(p.id)} aria-label="Chiqarish"><Icon name="x" /></button> : <i />}
+              </div> : <div key={i} className={`${styles.rosterPlayer} ${styles.emptyRoster}`}><span><Icon name="users" /></span><b>Bo‘sh joy</b></div>;
+            })}
           </div>
-          {isHost ? (
-            <>
+          {isHost ? <div className={styles.gameFooter}>
+            <div className={styles.lanGame}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={thumb(selected)} alt="" />
+              <div><small>O‘YIN</small><b>{getMiniGame(selected).title}</b></div>
+              <button className={styles.soft} aria-expanded={changing} onClick={() => setChanging(!changing)}>Almashtirish</button>
+            </div>
+            {changing && <div className={styles.gameOptions}>
               <div className="ol-games">
-                {pickable.map((g) => (
-                  <button key={g.id} className={`ol-game ${game === g.id ? "on" : ""}`} onClick={() => setGame(g.id)} title={g.summary}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={thumb(g.id)} alt="" loading="lazy" />
-                    <span>{g.title}</span>
-                  </button>
-                ))}
+                {pickable.map((g) => <button key={g.id} className={`ol-game ${selected === g.id ? "on" : ""}`} onClick={() => { setGame(g.id); setChanging(false); }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={thumb(g.id)} alt="" /><span>{g.title}</span>
+                </button>)}
               </div>
-              <div className="lan-go">
-                <div className="ol-seg" role="radiogroup" aria-label="Botlar">
-                  {DIFFS.map((d) => (
-                    <button key={d.id} role="radio" aria-checked={diff === d.id} className={diff === d.id ? "on" : ""} onClick={() => setDiff(d.id)}>{d.t}</button>
-                  ))}
-                </div>
-                <button className="btn pri" onClick={() => lan.start(game, diff)}><Icon name="play" /> Boshlash</button>
+              <div className="ol-seg" role="radiogroup" aria-label="Botlar">
+                {DIFFS.map((d) => <button key={d.id} role="radio" aria-checked={diff === d.id} className={diff === d.id ? "on" : ""} onClick={() => setDiff(d.id)}>{d.t}</button>)}
               </div>
-            </>
-          ) : (
-            <p className="muted lan-wait">O&apos;yinni xona egasi boshlaydi</p>
-          )}
+            </div>}
+            <button className={styles.cta} onClick={() => lan.start(selected, diff)}><Icon name="play" /> Boshlash</button>
+          </div> : st.connected && <p role="status">O‘yinni xona egasi boshlaydi</p>}
         </section>
-      )}
-
-      {step.s === "invite" && (
-        <section className="lan-card lan-qr-step">
-          {!step.scan ? (
-            <>
-              <h3><span className="lan-n">1</span> Mehmon shu kodni skanerlasin</h3>
-              {step.code ? <QrBox code={step.code} /> : <div className="lan-qr lan-qr-wait"><span className="spin" /></div>}
-              <button className="btn pri" disabled={!step.code} onClick={() => setStep({ ...step, scan: true })}>
-                <Icon name="camera" /> Keyingi: javobni skanerlash
-              </button>
-            </>
-          ) : (
-            <>
-              <h3><span className="lan-n">2</span> Mehmon ekranidagi kodni skanerlang</h3>
-              <Scanner onCode={accept} busy={busy} />
-              <button className="btn" onClick={() => setStep({ ...step, scan: false })}><Icon name="qr" /> Kodni qayta ko&apos;rsatish</button>
-            </>
-          )}
-          <button className="btn" onClick={() => setStep({ s: "lobby" })}>Bekor qilish</button>
-        </section>
-      )}
-
-      {step.s === "join-scan" && (
-        <section className="lan-card lan-qr-step">
-          <h3><span className="lan-n">1</span> Xona egasi ekranidagi kodni skanerlang</h3>
-          <Scanner onCode={join} busy={busy} />
-        </section>
-      )}
-
-      {step.s === "join-answer" && (
-        <section className="lan-card lan-qr-step">
-          <h3><span className="lan-n">2</span> Endi xona egasi shu kodni skanerlasin</h3>
-          <QrBox code={step.code} />
-          <p className="muted lan-wait"><span className="spin" /> Ulanish kutilmoqda</p>
-        </section>
-      )}
+      </div>
     </div>
   );
 }
 
-/** QR kod va nusxa olish (kamerasiz qurilmalar uchun) */
 function QrBox({ code }: { code: string }) {
   const [src, setSrc] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -361,7 +326,7 @@ function Scanner({ onCode, busy }: { onCode: (code: string) => void; busy: boole
       </div>
       <div className="lan-paste">
         <input value={text} placeholder="yoki kodni qo'ying" onChange={(e) => setText(e.target.value)} />
-        <button className="btn sm" disabled={!text.trim() || busy} onClick={() => onCode(text.trim())}><Icon name="check" /></button>
+        <button className="btn sm" aria-label="Ulanish kodini tasdiqlash" disabled={!text.trim() || busy} onClick={() => onCode(text.trim())}><Icon name="check" /></button>
       </div>
     </div>
   );

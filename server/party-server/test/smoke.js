@@ -54,13 +54,25 @@ if ((await emit(a, "invite:send", { uid: sc.uid })).ok) fail("begonaga taklif ke
 // C kod bilan kiradi
 if (!(await emit(c, "room:join", { code: created.state.code.toLowerCase() })).ok) fail("C kirolmadi");
 
+if (created.state.bots !== true) fail("botlarning standart holati");
+const botUpdate = new Promise((resolve) => {
+  const onState = (room) => {
+    if (room.bots !== false) return;
+    b.off("room:state", onState);
+    resolve(room);
+  };
+  b.on("room:state", onState);
+});
+a.emit("host:game", { bots: false });
+if ((await botUpdate).bots !== false) fail("botlar sozlamasi xonaga uzatilmadi");
+b.emit("host:game", { bots: true });
 b.emit("player:ready", { ready: true });
 c.emit("player:ready", { ready: true });
 await new Promise((r) => setTimeout(r, 200));
 const gotStart = once(b, "match:start");
 const started = await emit(a, "host:start", {});
 if (!started.ok) fail(`boshlanmadi: ${started.error}`);
-await gotStart;
+if ((await gotStart).bots !== false) fail("botlar sozlamasi o‘yinga uzatilmadi");
 
 const gotInput = once(a, "input");
 b.emit("input", { seq: 1, x: 1, y: 0, a: true });

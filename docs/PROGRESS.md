@@ -1,8 +1,8 @@
 # Infinity Party — ish holati
 
-bajarildi: UI 8/10 — sozlamalar, kunlik bonus va omad g‘ildiragi
+bajarildi: UI 9/10 — onlayn xona va bitta Wi-Fi
 
-keyingisi: UI 9/10 — onlayn xona va bitta Wi-Fi
+keyingisi: UI 10/10 — barcha ekranlarni yakuniy tekshirish
 
 ## UI 1/10 hisoboti
 
@@ -121,3 +121,17 @@ Tekshiruvlar o‘tdi — lint, typecheck, production build va 4 ta mavjud Playwr
 | Omad g‘ildiragi | [Skrinshot](design/party-ui/reports/stage-08-wheel-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-08-wheel-844x390.jpg) |
 
 Tekshiruvlar o‘tdi — lint, typecheck, production build va 4 ta mavjud Playwright testi. 1280×720 hamda 844×390 o‘lchamlarda bonusni takroran olish, ovoz, bot darajasi, tebranish sozlamasi, tasdiqni bekor qilish, to‘liq ekran va g‘ildirak tekshirildi. Desktopda oflayn aylanish paytida oynani yopib qayta ochganda mukofot saqlandi. Telefon o‘lchamida tebranish sozlamasining saqlanishi tekshirildi.
+
+
+## UI 9/10 hisoboti
+
+- Onlayn xonada kod, Nusxa va Ulashish, to‘rtta o‘rin va o‘yin paneli bor. Xona egasi o‘yin, turnir yoki botlar sozlamasini tanlay oladi. Botlar sozlamasi yangi Party serverida xonaga va o‘yinga uzatiladi. Bitta o‘yinchida o‘yinning mavjud qoidasi bo‘yicha botlar ishlaydi.
+- Bitta Wi-Fi ekranida Xona ochish va Skaner qilish, oq fondagi QR hamda to‘rt o‘rinli ro‘yxat yonma-yon turadi. Mavjud taklif va javob kodlari ishlatiladi. O‘yin tanlash va Boshlash o‘ng panelda.
+- Asosiy fayllar `online/OnlineLobby.tsx`, `lan/LanPlay.tsx`, `lobby.module.css` va `server/party-server/src/index.js`.
+
+| Ekran | Desktop 1280×720 | Gorizontal 844×390 |
+| --- | --- | --- |
+| Onlayn xona | [Skrinshot](design/party-ui/reports/stage-09-online-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-09-online-844x390.jpg) |
+| Bitta Wi-Fi | [Skrinshot](design/party-ui/reports/stage-09-lan-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-09-lan-844x390.jpg) |
+
+Tekshiruvlar — lint, typecheck, production build va Party server smoke testi. Ikki brauzerda xona kodi, nusxalash, havola orqali kirish, tayyorlik, o‘yinni almashtirish, bot tugmasi va ikkala o‘yin sahifasiga o‘tish sinovdan o‘tdi. LAN’da taklif va javob QR’lari, kodni qo‘yish, o‘yin tanlash va egada o‘yinni ochish tekshirildi. Sinov muhitida WebRTC ICE nomzodlari yaratilmagani sabab ikki qurilmadagi LAN o‘yini va telefon kamerasi tekshirilmadi. Bot tugmasi ishlashi uchun mijoz va Party serveri birga yangilanishi kerak.

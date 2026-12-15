@@ -152,7 +152,7 @@ const online = new Map();
 /**
  * @typedef {{ id: string, uid: string, name: string, character: string, equipment: Record<string, string>, ready: boolean, slot: number }} Player
  * @typedef {{ size: 3|5|7, mode: "random"|"manual", games: string[] }} TourCfg
- * @typedef {{ code: string, hostId: string, game: string, difficulty: string, tour: TourCfg|null, phase: "lobby"|"playing", players: Map<string, Player>, createdAt: number }} Room
+ * @typedef {{ code: string, hostId: string, game: string, difficulty: string, bots: boolean, tour: TourCfg|null, phase: "lobby"|"playing", players: Map<string, Player>, createdAt: number }} Room
  */
 /** @type {Map<string, Room>} */
 const rooms = new Map();
@@ -163,6 +163,7 @@ function publicState(room) {
     hostId: room.hostId,
     game: room.game,
     difficulty: room.difficulty,
+    bots: room.bots,
     phase: room.phase,
     tour: room.tour,
     maxPlayers: MAX_PLAYERS,
@@ -563,6 +564,7 @@ io.on("connection", (socket) => {
       hostId: socket.id,
       game: GAMES.includes(p?.game) ? p.game : GAMES[0],
       difficulty: DIFFICULTIES.includes(p?.difficulty) ? p.difficulty : "medium",
+      bots: true,
       tour: null,
       phase: "lobby",
       players: new Map(),
@@ -630,6 +632,7 @@ io.on("connection", (socket) => {
     if (!room || room.hostId !== socket.id || room.phase !== "lobby") return;
     if (GAMES.includes(p?.game)) room.game = p.game;
     if (DIFFICULTIES.includes(p?.difficulty)) room.difficulty = p.difficulty;
+    if (typeof p?.bots === "boolean") room.bots = p.bots;
     if (p && "tour" in p) room.tour = cleanTour(p.tour);
     for (const pl of room.players.values()) if (pl.id !== room.hostId) pl.ready = false;
     broadcast(room);
@@ -642,7 +645,7 @@ io.on("connection", (socket) => {
     if (room.tour?.mode === "manual" && room.tour.games.length !== room.tour.size) return ack(cb, { ok: false, error: "TOUR_PICK" });
     room.phase = "playing";
     const seed = randomInt(1, 2 ** 31);
-    room.match = { seed, game: room.game, difficulty: room.difficulty, tour: room.tour };
+    room.match = { seed, game: room.game, difficulty: room.difficulty, bots: room.bots, tour: room.tour };
     io.to(room.code).emit("match:start", { ...room.match, state: publicState(room) });
     broadcast(room);
     ack(cb, { ok: true });
