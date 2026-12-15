@@ -1,8 +1,8 @@
 # Infinity Party — ish holati
 
-bajarildi: UI 3/10 — o‘yin tanlash, o‘yinchilar soni va botlar savoli
+bajarildi: UI 4/10 — Profil, Reyting va Statistika
 
-keyingisi: UI 4/10 — StatsScene Profil, Reyting va Statistika tablari
+keyingisi: UI 5/10 — ShopScene ko‘rinishi
 
 ## UI 1/10 hisoboti
 
@@ -44,3 +44,19 @@ Tekshiruvlar o‘tdi — lint, typecheck, production build va 5 ta Playwright te
 | Botlar savoli | [Skrinshot](design/party-ui/reports/stage-03-bots-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-03-bots-844x390.jpg) |
 
 Tekshiruvlar o‘tdi — lint, typecheck, production build va 4 ta Playwright regressiya testi. Chromium’da 1280×720 va 844×390 o‘lchamlarda ro‘yxat, toifalar, qulflar va bot tanlovi tekshirildi. Desktopda oflayn ishga tushirish va tank xaritasiga o‘tish ham tekshirildi.
+
+
+## UI 4/10 hisoboti
+
+- Profil personajning o‘z rangini va kiyilgan shapkasini ko‘rsatadi. Ism, daraja, XP, tanga, sevimli o‘yin va yutuqlar mavjud ma’lumotdan olinadi. Ro‘yxatdan o‘tgan Party hisobi tasdiqlanganda hisob belgisi chiqadi.
+- Reytingda uch o‘rinli podium va to‘rtta personajning jadvali bor. Davr filtri barcha saqlangan natijalar yoki oxirgi yetti kunni ko‘rsatadi.
+- Statistika ichida besh filtr bor. Umumiy ko‘rinishda sakkiz ko‘rsatkich va oxirgi besh o‘yin bor. Tozalash tasdiqlash oynasi bilan Sozlamalarga ko‘chdi.
+- Asosiy fayllar `scenes/StatsScene.ts`, `ui/settings.ts`, `core/stats.ts` va `core/coins.ts`. Eski saqlangan tarix yozuvida tanga qiymati yo‘q bo‘lsa, uning o‘rnida chiziq chiqadi. Profil halqasi jami o‘yin va g‘alabalar sonidan birinchi va qolgan o‘rinlarni ko‘rsatadi.
+
+| Ekran | Desktop 1280×720 | Gorizontal 844×390 |
+| --- | --- | --- |
+| Profil | [Skrinshot](design/party-ui/reports/stage-04-profile-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-04-profile-844x390.jpg) |
+| Reyting | [Skrinshot](design/party-ui/reports/stage-04-ranking-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-04-ranking-844x390.jpg) |
+| Statistika | [Skrinshot](design/party-ui/reports/stage-04-statistics-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-04-statistics-844x390.jpg) |
+
+Tekshiruvlar o‘tdi — lint, typecheck, production build va 4 ta Playwright regressiya testi. 1280×720 va 844×390 o‘lchamlarda ism tahriri, personaj tanlash, sevimli o‘yinni ochish, reyting davri, besh filtr, tanga tarixi va tozalashni tasdiqlash tekshirildi. Desktopda bu oqim oflayn sinovdan o‘tdi.

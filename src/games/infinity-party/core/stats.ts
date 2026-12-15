@@ -1,4 +1,5 @@
 import { CHARACTERS, type CharacterId } from "../config/characters";
+import { roundCoins } from "./coins";
 
 /**
  * Infinity Party statistikasi (Stickman Party'dagidek). Shu qurilmada saqlanadi, internetsiz ham ishlaydi.
@@ -27,6 +28,7 @@ export interface HistoryItem {
   order: [CharacterId, number][];
   /** sizning o'rningiz (1..4), qatnashmagan bo'lsangiz 0 */
   me: number;
+  coins?: number;
   online: boolean;
   tour: boolean;
 }
@@ -237,7 +239,12 @@ function applyMatch(s: PartyStats, ev: Extract<StatEv, { k: "m" }>) {
       });
     }
   }
-  s.history.unshift({ at: ev.at, game, order: rows.map((r) => [r.c, r.h]), me: myIdx >= 0 ? place(myIdx) : 0, online: ev.on, tour: ev.tr });
+  s.history.unshift({
+    at: ev.at, game, order: rows.map((r) => [r.c, r.h]),
+    me: myIdx >= 0 ? place(myIdx) : 0,
+    coins: roundCoins(game, rows.length, rows.flatMap((r, i) => r.h ? [place(i)] : []), { online: ev.on, tour: ev.tr }),
+    online: ev.on, tour: ev.tr,
+  });
   s.history.length = Math.min(s.history.length, HISTORY);
 }
 

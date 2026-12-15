@@ -11,7 +11,7 @@ const tabs: ReadonlyArray<[Tab, string]> = [
   ["home", "Asosiy"], ["games", "O‘yinlar"], ["tour", "Turnir"], ["shop", "Do‘kon"],
 ];
 
-export function topNav(scene: Phaser.Scene, active: Tab, actions: Navigation, canOpen: () => boolean) {
+export function topNav(scene: Phaser.Scene, active: Tab | null, actions: Navigation, canOpen: () => boolean) {
   const nav = scene.add.container(0, 0).setName("TOP_NAV");
   nav.add(glassPanel(scene, 449, 40, 368, 46, 23));
   const tabButtons = tabs.map(([id, label], index) => {

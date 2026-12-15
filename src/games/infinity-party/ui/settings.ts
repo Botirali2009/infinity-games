@@ -3,7 +3,9 @@ import * as Phaser from "phaser";
 import { getDifficulty, setDifficulty } from "../core/quick";
 import type { Difficulty } from "../core/match";
 import { sfx } from "../core/sfx";
+import { resetStats } from "../core/stats";
 import { FONT } from "./button";
+import { ctaButton, ghostButton, modal } from "./kit";
 import { volumeSliders } from "./volumeSliders";
 
 const DIFFS: { id: Difficulty; label: string }[] = [
@@ -29,7 +31,7 @@ export function openSettings(scene: Phaser.Scene) {
   const blocker = scene.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.78).setOrigin(0).setDepth(499).setInteractive();
   const ov = scene.add.container(0, 0).setDepth(500);
   ov.once("destroy", () => blocker.destroy());
-  ov.add(arcadePanel(scene, 640, 360, 650, 468, arcade.navy, 0x5c78ad));
+  ov.add(arcadePanel(scene, 640, 360, 650, 504, arcade.navy, 0x5c78ad));
   ov.add(scene.add.image(396, 175, "ui-gear").setDisplaySize(48, 48));
   ov.add(scene.add.text(435, 175, "SOZLAMALAR", { fontFamily: FONT, fontSize: "34px", fontStyle: "900", color: "#eef4ff" }).setOrigin(0, 0.5));
   volumeSliders(scene, ov);
@@ -66,10 +68,34 @@ export function openSettings(scene: Phaser.Scene) {
   cx.lineStyle(5, 0xffffff).beginPath().moveTo(-8, -8).lineTo(8, 8).moveTo(8, -8).lineTo(-8, 8).strokePath();
   close.add([cb, cx]);
   ov.add(close);
+  let confirmation: Phaser.GameObjects.Container | undefined;
   const shut = () => ov.destroy();
+  const escape = () => {
+    if (confirmation) confirmation.destroy();
+    else shut();
+  };
   cb.on("pointerup", shut);
   const kb = scene.input.keyboard;
-  kb?.once("keydown-ESC", shut);
-  ov.once("destroy", () => kb?.off("keydown-ESC", shut));
+  kb?.on("keydown-ESC", escape);
+  ov.once("destroy", () => {
+    confirmation?.destroy();
+    kb?.off("keydown-ESC", escape);
+  });
+
+  const reset = ghostButton(scene, 640, 571, 306, 38, "Statistikani tozalash", () => {
+    const cancel = () => confirmation?.destroy();
+    confirmation = modal(scene, 496, 188, "Statistika tozalansinmi?", cancel).setDepth(501);
+    confirmation.once("destroy", () => { confirmation = undefined; });
+    confirmation.add([
+      ghostButton(scene, -104, 35, 175, 48, "Bekor", cancel),
+      ctaButton(scene, 104, 35, 175, 48, "Tozalash", () => {
+        resetStats();
+        shut();
+        scene.events.emit("stats:reset");
+      }, { fontSize: 19 }),
+    ]);
+  });
+  reset.getAt<Phaser.GameObjects.Text>(1).setColor("#ff8899");
+  ov.add(reset);
 
 }

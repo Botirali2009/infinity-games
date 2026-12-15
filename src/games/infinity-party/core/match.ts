@@ -2,7 +2,7 @@ import { gamePlate } from "../ui/gamePlate";
 import { attachHat, equippedVictory } from "./cosmetics";
 import * as Phaser from "phaser";
 import { music, sfx } from "./sfx";
-import { addCoins, coinsFor } from "./coins";
+import { addCoins, roundCoins } from "./coins";
 import { musicButton, muteButton } from "../ui/mute";
 import { humanTag, playerNames } from "./names";
 import type { CharacterDef, CharacterId } from "../config/characters";
@@ -495,11 +495,7 @@ export function showResults(scene: Phaser.Scene, rows: ResultRow[], cfg: Pick<Ma
   });
 
   // o'rtada: tanga, qayta o'ynash, menyu (ikonkali dumaloq tugmalar)
-  let coins = 0;
-  if (!cfg.online)
-    rows.forEach((r, i) => {
-      if (r.human) coins += coinsFor(cfg.game, rowPlace(r, i), rows.length);
-    });
+  const coins = roundCoins(cfg.game, rows.length, rows.flatMap((r, i) => r.human ? [rowPlace(r, i)] : []), cfg);
   if (coins > 0) {
     addCoins(coins);
     const cbg = gamePlate(scene, 640, 250, 300, 84, 0x41405b, 0xd5a761);

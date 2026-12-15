@@ -63,3 +63,9 @@ export function coinsFor(game: string, place: number, players: number) {
   const k = players <= 1 ? 1 : 1 - ((place - 1) / (players - 1)) * 0.8;
   return Math.max(1, Math.round(base * k));
 }
+
+/** Hamyonga shu raund uchun tushadigan jami tanga. Turnir va onlayn raundlar alohida. */
+export function roundCoins(game: string, seats: number, humanPlaces: readonly number[], flags: { online?: boolean; tour?: boolean }) {
+  if (flags.online || flags.tour) return 0;
+  return humanPlaces.reduce((sum, place) => sum + coinsFor(game, place, seats), 0);
+}
