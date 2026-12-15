@@ -6,6 +6,7 @@ import { FONT } from "../ui/button";
 import { cardArt } from "../ui/gamePlate";
 import { glassPanel, pillTabs, sceneBackdrop } from "../ui/kit";
 import { topNav } from "../ui/topNav";
+import { menuModalOpen } from "../ui/kit";
 
 const WIDTH = 296;
 const HEIGHT = 180;
@@ -130,9 +131,10 @@ export class MenuScene extends Phaser.Scene {
       SPACE: () => this.open(this.selected),
       ESC: toTitle,
     };
-    for (const [key, action] of Object.entries(bindings)) keyboard?.on(`keydown-${key}`, action);
+    const shortcuts = Object.entries(bindings).map(([key, action]) => [key, () => { if (!menuModalOpen(this)) action(); }] as const);
+    for (const [key, action] of shortcuts) keyboard?.on(`keydown-${key}`, action);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      for (const [key, action] of Object.entries(bindings)) keyboard?.off(`keydown-${key}`, action);
+      for (const [key, action] of shortcuts) keyboard?.off(`keydown-${key}`, action);
       this.input.off("pointerdown", down).off("pointermove", move).off("pointerup", up).off("pointerupoutside", up).off("wheel", wheel);
     });
   }

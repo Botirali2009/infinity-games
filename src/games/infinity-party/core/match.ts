@@ -15,6 +15,7 @@ import { RichLabel } from "./icons";
 import { matchXp } from "./stats";
 import { ctaButton, ghostButton, glassPanel, iconButton, sceneBackdrop } from "../ui/kit";
 import { placeBadge, tourPlay, tourText } from "../ui/tourUi";
+import { partyVibrate } from "../ui/haptics";
 import { markHostUi, markNoSync, remoteInput } from "../online/session";
 
 /** Har bir mini-o'yinga menyudan keladigan sozlama. */
@@ -493,7 +494,11 @@ export function showResults(scene: Phaser.Scene, rows: ResultRow[], cfg: MatchCo
   ]);
 
   const primary = rows.findIndex((row) => row.human === 1);
-  if (primary >= 0) (rowPlace(rows[primary], primary) === 1 ? sfx.win : sfx.lose)();
+  if (primary >= 0) {
+    const won = rowPlace(rows[primary], primary) === 1;
+    (won ? sfx.win : sfx.lose)();
+    partyVibrate(won ? 50 : 25);
+  }
   const winners = rows.filter((r, i) => rowPlace(r, i) === 1);
   const draw = winners.length === rows.length && rows.length > 1;
   ov.add(tourText(scene, 640, 64, draw ? "DURANG" : "G‘OLIB!", 67, "#ffd23f", "italic 900"));

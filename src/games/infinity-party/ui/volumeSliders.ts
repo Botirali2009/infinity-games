@@ -8,7 +8,7 @@ export function volumeSliders(scene: Phaser.Scene, modal: Phaser.GameObjects.Con
   const controls = document.createElement("div");
   controls.className = "party-volume";
   const channels = [
-    { label: "O‘yin ovozi", icon: "speaker", get: soundVolume, set: setSoundVolume, toggle: () => setMuted(!isMuted()) },
+    { label: "Ovoz", icon: "speaker", get: soundVolume, set: setSoundVolume, toggle: () => setMuted(!isMuted()) },
     { label: "Musiqa", icon: "music", get: musicVolume, set: setMusicVolume, toggle: () => music.setOff(!music.isOff()) },
   ];
   for (const channel of channels) {
@@ -52,8 +52,8 @@ export function volumeSliders(scene: Phaser.Scene, modal: Phaser.GameObjects.Con
     const bounds = canvas.getBoundingClientRect();
     const parent = host.getBoundingClientRect();
     const scale = bounds.width / 1280;
-    controls.style.left = `${bounds.left - parent.left + 350 * scale}px`;
-    controls.style.top = `${bounds.top - parent.top + 235 * scale}px`;
+    controls.style.left = `${bounds.left - parent.left + 358 * scale}px`;
+    controls.style.top = `${bounds.top - parent.top + 212 * scale}px`;
     controls.style.transform = `scale(${scale})`;
   };
   const observer = new ResizeObserver(sync);
@@ -67,4 +67,5 @@ export function volumeSliders(scene: Phaser.Scene, modal: Phaser.GameObjects.Con
     controls.remove();
   };
   modal.once("destroy", cleanup);
+  return controls;
 }

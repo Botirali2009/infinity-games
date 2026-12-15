@@ -15,7 +15,7 @@ export const partyUi = {
   enabled: 0x2fd36b,
 } as const;
 
-type Backdrop = "art" | "blur" | "dark";
+type Backdrop = "art" | "blur" | "dark" | "modal-art";
 type Icon = Draw | string;
 
 export function sceneBackdrop(scene: Phaser.Scene, kind: Backdrop) {
@@ -27,13 +27,13 @@ export function sceneBackdrop(scene: Phaser.Scene, kind: Backdrop) {
   if (!scene.textures.exists(key)) {
     const texture = scene.textures.createCanvas(key, width, height)!;
     const context = texture.context;
-    if (kind === "blur") {
+    if (kind === "blur" || kind === "modal-art") {
       context.filter = "blur(18px)";
       context.drawImage(scene.textures.get("title").getSourceImage() as HTMLImageElement, -44, -44, width + 88, height + 88);
       context.filter = "none";
       const tint = context.createLinearGradient(0, 0, 0, height);
-      tint.addColorStop(0, "rgba(20,18,51,.72)");
-      tint.addColorStop(1, "rgba(20,18,51,.90)");
+      tint.addColorStop(0, kind === "modal-art" ? "rgba(20,18,51,.38)" : "rgba(20,18,51,.72)");
+      tint.addColorStop(1, kind === "modal-art" ? "rgba(20,18,51,.52)" : "rgba(20,18,51,.90)");
       context.fillStyle = tint;
     } else {
       const tint = context.createRadialGradient(width / 2, height * .4, 0, width / 2, height * .4, width * .62);
@@ -168,6 +168,16 @@ export function modal(scene: Phaser.Scene, w: number, h: number, title: string, 
   return scene.add.container(scene.scale.width / 2, scene.scale.height / 2,
     [blocker, panel, text(scene, 0, -h / 2 + 38, title.toLocaleUpperCase("uz"), partyUi.text, 26, "italic 900"), close]).setDepth(100);
 }
+
+export function menuModal(scene: Phaser.Scene, name: string, w: number, h: number, close: () => void) {
+  const panel = modal(scene, w, h, "", close).setName(name).setDepth(600);
+  const backdrop = sceneBackdrop(scene, "modal-art").setPosition(-640, -360);
+  panel.addAt(backdrop, 1);
+  return panel;
+}
+
+export const menuModalOpen = (scene: Phaser.Scene) =>
+  scene.children.list.some((child) => "depth" in child && Number(child.depth) >= 600);
 
 export function toggle(scene: Phaser.Scene, x: number, y: number, on: boolean, onChange: (next: boolean) => void) {
   const track = scene.add.graphics();

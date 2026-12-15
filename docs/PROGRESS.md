@@ -1,8 +1,8 @@
 # Infinity Party — ish holati
 
-bajarildi: UI 7/10 — o‘yin natijasi va tank xaritasi tanlovi
+bajarildi: UI 8/10 — sozlamalar, kunlik bonus va omad g‘ildiragi
 
-keyingisi: UI 8/10 — sozlamalar, kunlik bonus va omad g‘ildiragi
+keyingisi: UI 9/10 — onlayn xona va bitta Wi-Fi
 
 ## UI 1/10 hisoboti
 
@@ -105,3 +105,19 @@ Tekshiruvlar o‘tdi — lint, typecheck, production build va 4 ta mavjud Playwr
 | O‘yin natijasi | [Skrinshot](design/party-ui/reports/stage-07-results-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-07-results-844x390.jpg) |
 
 Tekshiruvlar o‘tdi — lint, typecheck, production build va 4 ta mavjud Playwright testi. 1280×720 va 844×390 o‘lchamlarida tasodifiy hamda qo‘lda xarita tanlash, xulosa, jangni boshlash, sinov natijalari orqali tanga va XP, durang, Yana, boshqa o‘yin va uy tekshirildi. Desktopdagi oqim oflayn sinovdan o‘tdi.
+
+
+## UI 8/10 hisoboti
+
+- Sozlamalarda ovoz va musiqa slayderlari, bot darajasi, telefon tebranishi, to‘liq ekran va statistikani tozalash tasdig‘i bor. Tebranish sozlamasi bonus, g‘ildirak va raund natijasi signallariga qo‘llanadi.
+- Kunlik bonusda beshta kun ko‘rinadi. Olingan kun belgilangan, joriy kun ajratilgan, kelgusi kunlar qulflangan. Beshinchi kun sovg‘a bilan ko‘rsatiladi.
+- G‘ildirakda oltin gardish, bo‘lak ichidagi yorug‘lik, sobit ko‘rsatkich va aylanadigan disk bor. Sovrin va kutish vaqti animatsiya boshlanishidan oldin saqlanadi. Mavjud sovrinlar va 5 soatlik kutish ishlatiladi.
+- Asosiy fayllar `ui/settings.ts`, `ui/rewards.ts`, `ui/volumeSliders.ts` va `ui/haptics.ts`.
+
+| Ekran | Desktop 1280×720 | Gorizontal 844×390 |
+| --- | --- | --- |
+| Sozlamalar | [Skrinshot](design/party-ui/reports/stage-08-settings-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-08-settings-844x390.jpg) |
+| Kunlik bonus | [Skrinshot](design/party-ui/reports/stage-08-daily-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-08-daily-844x390.jpg) |
+| Omad g‘ildiragi | [Skrinshot](design/party-ui/reports/stage-08-wheel-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-08-wheel-844x390.jpg) |
+
+Tekshiruvlar o‘tdi — lint, typecheck, production build va 4 ta mavjud Playwright testi. 1280×720 hamda 844×390 o‘lchamlarda bonusni takroran olish, ovoz, bot darajasi, tebranish sozlamasi, tasdiqni bekor qilish, to‘liq ekran va g‘ildirak tekshirildi. Desktopda oflayn aylanish paytida oynani yopib qayta ochganda mukofot saqlandi. Telefon o‘lchamida tebranish sozlamasining saqlanishi tekshirildi.
