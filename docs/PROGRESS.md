@@ -1,8 +1,8 @@
 # Infinity Party — ish holati
 
-bajarildi: UI 4/10 — Profil, Reyting va Statistika
+bajarildi: UI 5/10 — ShopScene ko‘rinishi
 
-keyingisi: UI 5/10 — ShopScene ko‘rinishi
+keyingisi: UI 6/10 — turnir ekranlari
 
 ## UI 1/10 hisoboti
 
@@ -60,3 +60,18 @@ Tekshiruvlar o‘tdi — lint, typecheck, production build va 4 ta Playwright re
 | Statistika | [Skrinshot](design/party-ui/reports/stage-04-statistics-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-04-statistics-844x390.jpg) |
 
 Tekshiruvlar o‘tdi — lint, typecheck, production build va 4 ta Playwright regressiya testi. 1280×720 va 844×390 o‘lchamlarda ism tahriri, personaj tanlash, sevimli o‘yinni ochish, reyting davri, besh filtr, tanga tarixi va tozalashni tasdiqlash tekshirildi. Desktopda bu oqim oflayn sinovdan o‘tdi.
+
+
+## UI 5/10 hisoboti
+
+- Chapda tanlangan personaj va buyum, o‘ngda 3×2 kartalar. Shapka xariddan oldin personaj boshida ko‘rinadi. Beshta berilgan PNG do‘kon ko‘rinishi uchun yuklanadi va oflayn to‘plamga kiradi.
+- Mavjud shapkalar, tanklar, mashinalar va g‘alaba effektlarini xarid qilish, kiyish va yechish saqlangan. Kartada noyoblik, tanlov, kiyilgan holat va kunlik chegirma ko‘rinadi. Yurish izlari alohida do‘kon tizimi bosqichida.
+- Asosiy fayllar `scenes/ShopScene.ts`, `scenes/PreloadScene.ts` va `tests/shop.spec.ts`.
+
+| Ekran | Desktop 1280×720 | Gorizontal 844×390 |
+| --- | --- | --- |
+| Shapkalar | [Skrinshot](design/party-ui/reports/stage-05-hats-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-05-hats-844x390.jpg) |
+| Tanklar | [Skrinshot](design/party-ui/reports/stage-05-tanks-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-05-tanks-844x390.jpg) |
+| Xarid tasdig‘i | [Skrinshot](design/party-ui/reports/stage-05-purchase-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-05-purchase-844x390.jpg) |
+
+Tekshiruvlar o‘tdi — lint, typecheck, production build va 4 ta Playwright testi. Xaridni ko‘rish, bekor qilish, tasdiqlash, sahifalash va bo‘limlar 1280×720 hamda 844×390 o‘lchamlarda sinovdan o‘tdi. Desktopda do‘kon oflayn ochildi. Berilgan PNG’larning ayrimlarida manbadagi xira fon izi ko‘rinadi.

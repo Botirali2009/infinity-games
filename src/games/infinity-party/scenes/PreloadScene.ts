@@ -102,7 +102,9 @@ export class PreloadScene extends Phaser.Scene {
     for (const [dir, names] of Object.entries(NEW)) for (const n of names) this.load.image(`${dir}-${n}`, `/party/${dir}/${n}.png`);
     for (const [k, url] of NEW_BG) this.load.image(k, url);
     for (const c of CHARACTERS) this.load.image(`lobby-${c.id}`, `/party/lobby/${c.id}.png`);
-    this.load.image("shop-workshop", "/party/shop/workshop.webp");
+    for (const id of ["hat_cap", "hat_headphones", "hat_viking", "hat_wizard", "hat_astronaut"]) {
+      this.load.image(`shop-preview-${id}`, `/party/shop/preview/${id}.png`);
+    }
     for (const item of SHOP_ITEMS) {
       this.load.image(item.texture, `/party/shop/${item.id}.png`);
       if (item.inGame) this.load.image(item.inGame, `/party/shop/${item.id}_${item.slot === "car" ? "top" : "hull"}.png`);

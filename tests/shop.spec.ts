@@ -56,17 +56,16 @@ test("shop UI purchases a hat and matches render equipped skins at standard size
   };
   await press(957, 40);
   await active("Shop");
-  await press(438, 54);
-  const rail = () => page.evaluate(() => {
+  const pageNumber = () => page.evaluate(() => {
     const game = (window as unknown as { __party: Phaser.Game }).__party;
-    return (game.scene.getScene("Shop") as unknown as { scroll: number }).scroll;
+    return (game.scene.getScene("Shop") as unknown as { page: number }).page;
   });
-  await press(1211, 563);
-  await expect.poll(rail).toBeGreaterThan(0);
-  await press(69, 563);
-  await expect.poll(rail).toBe(0);
-  await press(997, 332);
-  await press(704, 471);
+  await press(896, 688);
+  await expect.poll(pageNumber).toBe(1);
+  await press(756, 688);
+  await expect.poll(pageNumber).toBe(0);
+  await press(197, 636);
+  await press(731, 478);
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("ip_shop_v1") ?? "{}").equipped?.bolt?.hat))
     .toBe("hat_cap");
 
