@@ -1,8 +1,8 @@
 # Infinity Party — ish holati
 
-bajarildi: UI 9/10 — onlayn xona va bitta Wi-Fi
+bajarildi: UI 10/10 — barcha ekranlarni yakuniy tekshirish
 
-keyingisi: UI 10/10 — barcha ekranlarni yakuniy tekshirish
+keyingisi: Do‘kon tizimi — docs/design/shop/README.md dagi birinchi bosqich
 
 ## UI 1/10 hisoboti
 
@@ -135,3 +135,21 @@ Tekshiruvlar o‘tdi — lint, typecheck, production build va 4 ta mavjud Playwr
 | Bitta Wi-Fi | [Skrinshot](design/party-ui/reports/stage-09-lan-1280x720.jpg) | [Skrinshot](design/party-ui/reports/stage-09-lan-844x390.jpg) |
 
 Tekshiruvlar — lint, typecheck, production build va Party server smoke testi. Ikki brauzerda xona kodi, nusxalash, havola orqali kirish, tayyorlik, o‘yinni almashtirish, bot tugmasi va ikkala o‘yin sahifasiga o‘tish sinovdan o‘tdi. LAN’da taklif va javob QR’lari, kodni qo‘yish, o‘yin tanlash va egada o‘yinni ochish tekshirildi. Sinov muhitida WebRTC ICE nomzodlari yaratilmagani sabab ikki qurilmadagi LAN o‘yini va telefon kamerasi tekshirilmadi. Bot tugmasi ishlashi uchun mijoz va Party serveri birga yangilanishi kerak.
+
+## UI 10/10 hisoboti
+
+Playwright yordamida 20 ta ekran 1280×720 va 844×390 o‘lchamlarida qayta olindi. Quyidagi rasmlarda namuna, desktop va gorizontal telefon ko‘rinishi yonma-yon joylashgan.
+
+| Ekranlar | Solishtirish |
+| --- | --- |
+| 01–05 · Bosh menyu, o‘yin va o‘yinchi tanlash, botlar, profil | [Skrinshotlar](design/party-ui/reports/stage-10-comparison-1.jpg) |
+| 06–10 · Reyting, statistika, do‘kon, BIRGA va onlayn xona | [Skrinshotlar](design/party-ui/reports/stage-10-comparison-2.jpg) |
+| 11–15 · Bitta Wi-Fi, kubok, baraban, raund va turnir yakuni | [Skrinshotlar](design/party-ui/reports/stage-10-comparison-3.jpg) |
+| 16–20 · Natija, tank, sozlamalar, bonus va g‘ildirak | [Skrinshotlar](design/party-ui/reports/stage-10-comparison-4.jpg) |
+
+- Infinity Party yuklab olinib, desktopda internet o‘chirilgan holda ochildi. Menyular, profil, do‘kon, turnir, tank tanlovi va bonus oynalari shu rejimda ishlatildi.
+- Gorizontal o‘lchamda React xonalarining pastki boshqaruvlariga sahifani surib yetib boriladi. Phaser ekranlarida o‘yin nisbatini saqlash uchun yon qirralar ko‘rinadi.
+- Reytingda personajlar natijalari, statistikada mavjud o‘yin ma’lumotlari, do‘konda amaldagi bo‘limlar ko‘rsatildi. G‘ildirak uchun oltin gardishli ko‘rinish ishlatildi.
+- Onlayn sinovda ikkita brauzer haqiqiy mahalliy Party serveriga ulanib, bir xonadan o‘yin sahifasiga o‘tdi. LAN’da taklif va javob QR kodlari chiqdi. Brauzerlar WebRTC ICE nomzodlarini hosil qilmagani sabab ikki haqiqiy qurilma o‘yini va kamera skaneri ochiq tekshiruv bo‘lib qoldi.
+- Bitta Wi-Fi sahifasi va xona egasining taklif QR kodi alohida oflayn sinovda ham ochildi.
+- Ovoz va mukofot testlari yangi yorliq va oyna holatiga moslandi. G‘ildirak oynasi yopilib qayta ochilganda ikkinchi mukofot qo‘shilmasligi tekshirildi. Lint, typecheck, production build, 10 ta Playwright testi va Party server sinovi o‘tdi.

@@ -12,15 +12,15 @@ test("sound and music have independent levels and resume their last non-zero lev
   await canvas.scrollIntoViewIfNeeded();
   const box = (await canvas.boundingBox())!;
   await page.mouse.click(box.x + box.width * 1177 / 1280, box.y + box.height * 40 / 720);
-  const sound = page.getByRole("slider", { name: "O‘yin ovozi" });
+  const sound = page.getByRole("slider", { name: "Ovoz" });
   const music = page.getByRole("slider", { name: "Musiqa" });
   await expect(sound).toBeVisible();
   await sound.fill("42");
   await music.fill("67");
-  await page.getByRole("button", { name: "O‘yin ovozi: o‘chirish" }).click();
+  await page.getByRole("button", { name: "Ovoz: o‘chirish" }).click();
   await expect(sound).toHaveValue("0");
   await expect(music).toHaveValue("67");
-  await page.getByRole("button", { name: "O‘yin ovozi: yoqish" }).click();
+  await page.getByRole("button", { name: "Ovoz: yoqish" }).click();
   await expect(sound).toHaveValue("42");
   await music.fill("0");
   await page.getByRole("button", { name: "Musiqa: yoqish" }).click();
@@ -58,13 +58,21 @@ test("the three main actions, daily claim and wheel remain usable", async ({ pag
   const initialBalance = await coins();
   await click(640, 520);
   await expect.poll(coins).toBe(initialBalance + 20);
+  await page.keyboard.press("Escape");
   await modal(false);
   await click(1119, 40);
   await modal(true);
-  await click(844, 449);
+  await click(845, 458);
   await expect.poll(coins).toBeGreaterThan(initialBalance + 20);
   expect([10, 50, 20, 100, 15, 30, 25, 200]).toContain(await coins() - initialBalance - 20);
   expect(await page.evaluate(() => Number(localStorage.getItem("ip_wheel")))).toBeGreaterThan(0);
+  const balance = await coins();
+  await page.keyboard.press("Escape");
+  await modal(false);
+  await click(1119, 40);
+  await modal(true);
+  await click(845, 458);
+  expect(await coins()).toBe(balance);
 });
 
 test("BIRGA opens the room selector and routes to each play mode", async ({ page }) => {
