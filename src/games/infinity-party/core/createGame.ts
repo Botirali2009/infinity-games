@@ -1,4 +1,9 @@
+import { SpeedTapScene } from "../minigames/speed-tap/SpeedTapScene";
+import { MagnetsScene } from "../minigames/magnets/MagnetsScene";
+import { ColorClaimScene } from "../minigames/color-claim/ColorClaimScene";
 import * as Phaser from "phaser";
+import { addCoins } from "./coins";
+import { buy, equip, getShop, resetShop } from "./shop";
 import { music } from "./sfx";
 import { fixContainerInput } from "./inputfix";
 import { BootScene } from "../scenes/BootScene";
@@ -38,6 +43,7 @@ import { LavaRiseScene } from "../minigames/lava-rise/LavaRiseScene";
 import { SnowBrawlScene } from "../minigames/snow-brawl/SnowBrawlScene";
 import { HostSync, MirrorScene } from "../online/sync";
 import { OnlineWaitScene } from "../online/wait";
+import { ShopScene } from "../scenes/ShopScene";
 import { TitleScene } from "../scenes/TitleScene";
 import { StatsScene } from "../scenes/StatsScene";
 import { PlayersScene } from "../scenes/PlayersScene";
@@ -67,11 +73,11 @@ export function mount(parent: HTMLElement, mode?: "local", onReady?: () => void)
     physics: { default: "arcade", arcade: { gravity: { x: 0, y: 1800 }, debug: false } },
     render: { antialias: true, pixelArt: false },
     input: { keyboard: true, gamepad: false, activePointers: 5 },
-    scene: [BootScene, new PreloadScene(mode, onReady), MenuScene, SetupScene, CrazyRunScene, BounceArenaScene, ChickenCatchScene, TankBattleScene, ColorRushScene, SumoPushScene, BombTagScene, MicroRallyScene, MiniFootballScene, FloorFallScene, MeteorRainScene, SnakeArenaScene, LavaRiseScene, SnowBrawlScene, LaserTrapScene, GoldRushScene, HotFloorScene, ZombieChaseScene, AirHockeyScene, TreasureHuntScene, ShrinkingArenaScene, FallingBlocksScene, PirateIslandScene, FishingScene, BalloonPopScene, WhackAMoleScene, RocketRushScene, BasketballScene, TourSetupScene, TourIntroScene, TourResultsScene, MirrorScene, OnlineWaitScene, TitleScene, StatsScene, PlayersScene, TourCupScene, TankPickScene, TourSpinScene, TourStepScene],
+    scene: [BootScene, new PreloadScene(mode, onReady), MenuScene, SetupScene, CrazyRunScene, BounceArenaScene, ChickenCatchScene, TankBattleScene, ColorRushScene, SumoPushScene, BombTagScene, MicroRallyScene, MiniFootballScene, FloorFallScene, MeteorRainScene, SnakeArenaScene, LavaRiseScene, SnowBrawlScene, LaserTrapScene, GoldRushScene, HotFloorScene, ZombieChaseScene, AirHockeyScene, TreasureHuntScene, ShrinkingArenaScene, FallingBlocksScene, PirateIslandScene, FishingScene, BalloonPopScene, WhackAMoleScene, RocketRushScene, BasketballScene, SpeedTapScene, MagnetsScene, ColorClaimScene, TourSetupScene, TourIntroScene, TourResultsScene, MirrorScene, OnlineWaitScene, TitleScene, ShopScene, StatsScene, PlayersScene, TourCupScene, TankPickScene, TourSpinScene, TourStepScene],
     banner: false,
   });
   // sinov uchun: ?debug bilan ochilganda konsoldan o'yin holatini ko'rish mumkin
-  if (typeof window !== "undefined" && window.location.search.includes("debug")) (window as unknown as { __party?: Phaser.Game }).__party = game;
+  if (typeof window !== "undefined" && window.location.search.includes("debug")) (window as unknown as { __party?: Phaser.Game }).__party = Object.assign(game, { addCoins, shop: getShop, resetShop, buy, equip });
   // onlayn xona egasi: ekran holatini mehmonlarga uzatadi
   const sync = onlineSession.get()?.role === "host" ? new HostSync(game) : null;
   // To'liq ekranga o'tish/burish paytida joy o'lchami o'zgaradi, lekin Phaser buni har doim sezmaydi:

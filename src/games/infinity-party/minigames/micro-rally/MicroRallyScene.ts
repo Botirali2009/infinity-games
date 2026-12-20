@@ -1,3 +1,4 @@
+import { vehicleSkin } from "../../core/cosmetics";
 import * as Phaser from "phaser";
 import { humanTag } from "../../core/names";
 import { botSkill } from "../../core/match";
@@ -74,8 +75,9 @@ export class MicroRallyScene extends MatchScene {
       this.physics.add.existing(zone);
       const body = zone.body as Phaser.Physics.Arcade.Body;
       body.setCircle(20).setCollideWorldBounds(true).setBounce(0.4);
-      const img = this.add.image(x, y, `td-rally-kart_${COLOR_OF[seat.def.id]}`).setDepth(20);
-      img.setScale(60 / img.height);
+      const skin = seat.human ? vehicleSkin(this, seat.def.id, "car") : undefined;
+      const img = this.add.image(x, y, skin ?? `td-rally-kart_${COLOR_OF[seat.def.id]}`)
+        .setDisplaySize(48, 60).setRotation(Math.PI / 2).setDepth(20);
       const tag = seat.human ? humanTag(seat.human) : seat.def.name;
       const label = this.add.text(x, y, tag, { fontFamily: FONT, fontSize: "13px", fontStyle: "900", color: "#ffffff", stroke: seat.def.color, strokeThickness: 5 }).setOrigin(0.5, 1).setDepth(40);
       const k: Kart = { seat, zone, body, img, label, heading: Math.PI, speed: 0, idx: N - 1, lap: -1, finishedAt: null, spinUntil: 0, boostUntil: 0 };

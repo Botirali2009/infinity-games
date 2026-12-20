@@ -152,6 +152,6 @@ export class TourSetupScene extends Phaser.Scene {
   }
 
   private back() {
-    this.scene.start("TourCup", { count: this.count, bots: this.bots });
+    this.scene.start("TourCup", { count: this.count, bots: this.bots, cup: this.cup, size: this.size });
   }
 }

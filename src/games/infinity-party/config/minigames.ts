@@ -28,7 +28,10 @@ export type MiniGameId =
   | "balloon-pop"
   | "whack-a-mole"
   | "rocket-rush"
-  | "basketball";
+  | "basketball"
+  | "speed-tap"
+  | "magnets"
+  | "color-claim";
 export type View = "side" | "top-down";
 export type MiniGameStatus = "planned" | "in-progress" | "ready";
 
@@ -72,6 +75,9 @@ export const MINI_GAMES: readonly MiniGameDef[] = [
   { id: "whack-a-mole", order: 26, title: "WHACK-A-MOLE", view: "top-down", players: { min: 1, max: 4 }, summary: "Chuqurdan chiqqan ko'rsichqonning ustiga yugurib bor. Oltin ko'rsichqon 4 ochko. Bombadan uzoq tur.", status: "ready" },
   { id: "rocket-rush", order: 27, title: "ROCKET RUSH", view: "top-down", players: { min: 1, max: 4 }, summary: "Raketada asteroidlar orasidan uchib, yulduz yig'. Asteroidga urilsang chiqasan.", status: "ready" },
   { id: "basketball", order: 28, title: "BASKETBALL", view: "side", players: { min: 1, max: 2 }, summary: "Basketbol: to'pni olib halqaga ot, sakrasang o'zi otadi. Uzoqdan otilgan to'p 3 ochko.", status: "ready" },
+  { id: "speed-tap", order: 29, title: "SPEED TAP", view: "side", players: { min: 1, max: 4 }, summary: "Harakat tugmasini takror bosib tezlaning va marraga birinchi yeting. Bosib turish tezlik bermaydi.", status: "ready" },
+  { id: "magnets", order: 30, title: "MAGNETS", view: "top-down", players: { min: 1, max: 4 }, summary: "Magnit maydoniga metall sharlarni torting. Kattaroq shar ko‘proq ochko beradi, tikanli mina esa ochkoni olib qo‘yadi.", status: "ready" },
+  { id: "color-claim", order: 31, title: "COLOR CLAIM", view: "top-down", players: { min: 1, max: 4 }, summary: "Hududingizdan chiqib iz qoldiring va o‘z rangingizga qaytib maydonni egallang. Raqib izini kesing, tezlik, muzlatish, sekinlatish va qalqon bonuslarini oling.", status: "ready" },
 ] as const;
 
 export const getMiniGame = (id: MiniGameId) => MINI_GAMES.find((g) => g.id === id)!;

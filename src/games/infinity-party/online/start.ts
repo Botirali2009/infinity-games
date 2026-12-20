@@ -26,7 +26,7 @@ export function startOnline(scene: Phaser.Scene): boolean {
 export function launchHost(scene: Phaser.Scene) {
   const s = onlineSession.get();
   if (!s) return;
-  const base = { ...makeConfig(s.game, s.humans, s.difficulty), online: true };
+  const base = { ...makeConfig(s.game, s.humans, s.difficulty, s.bots ?? true), online: true };
   if (s.tour) {
     const games = s.tour.mode === "manual" && s.tour.games.length === s.tour.size ? s.tour.games : pickRandom(s.tour.size, s.humans.length);
     scene.scene.start("TourIntro", { ...base, game: games[0], tour: newTour(games, s.tour.size, s.tour.mode) });

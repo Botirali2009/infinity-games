@@ -1,3 +1,17 @@
+@font-face {
+  font-family: Rubik;
+  src: url('/fonts/rubik-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 500 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Rubik;
+  src: url('/fonts/rubik-latin-italic.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 500 900;
+  font-display: swap;
+}
 /* Direction: "two sides of the screen". Player 1 = electric blue, Player 2 = violet. Condensed poster type, cinematic covers, glass rail. */
 :root{
   --bg:#08111F; --bg2:#101C30; --surface:#132339; --surface2:#1B304A; --line:#25354d; --line2:#354966;
@@ -383,6 +397,11 @@ body.still *{animation:none!important;transition:none!important}
 .stage-ctl .sbtn{width:40px;height:40px;padding:0;justify-content:center}
 .stage-ctl .sbtn svg{width:18px;height:18px}
 .stage-ctl.on{display:flex}
+.party-stage-title:fullscreen .stage-ctl,.party-stage:fullscreen:has(canvas[data-party-menu]) .stage-ctl{top:auto;bottom:10px}
+.party-stage:fullscreen:has(canvas[data-party-tour]) .stage-ctl{left:10px;right:auto}
+.party-stage:fullscreen:has(canvas[data-party-tour="step"]) .stage-ctl{top:auto;bottom:10px;left:calc(50% - 44px)}
+.party-stage:fullscreen:has(canvas[data-party-tank-pick]) .stage-ctl{top:10px;right:184px}
+.party-stage:fullscreen:has(canvas[data-party-result]) .stage-ctl{top:10px;bottom:auto}
 .stage-w .stage-tl{top:14px}
 
 /* tashqi pleyerning tepa boshqaruv paneli ko'rinmasin: iframe yuqoriga suriladi */
@@ -827,6 +846,10 @@ body.still .ol-hero-img{animation:none}
 .lan-paste input{flex:1;min-width:0;font-size:13px}
 @media (max-width:560px){.lan-card{margin:10px 8px;padding:16px}}
 
+@media (orientation:landscape) and (pointer:coarse){
+  body:has(canvas[data-party-shop]) .bnav{display:none}
+}
+
 .member-card{
   display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
   padding:clamp(18px,3vw,34px);border-radius:22px;border:1px solid #465c86;
@@ -837,3 +860,35 @@ body.still .ol-hero-img{animation:none}
 .library-list .li{text-decoration:none;color:inherit;padding:12px 16px}
 .library-list .li small{display:block}
 .library-list .li>.i{color:#9abaff}
+
+/* Native audio controls positioned against the Infinity Party canvas. */
+.party-volume {
+  position: absolute; z-index: 5; width: 564px; display: grid; gap: 17px;
+  transform-origin: top left; color: #f4f7ff; font: 700 15px Rubik, system-ui, sans-serif;
+}
+.party-volume[hidden] { display: none; }
+.party-volume-row {
+  --level: 100%; display: grid; grid-template-columns: 44px minmax(0, 1fr) 40px;
+  align-items: center; gap: 14px; min-height: 44px;
+}
+.party-volume-mute {
+  display: grid; place-items: center; width: 44px; height: 44px;
+  border: 0; border-radius: 14px; background: #ffffff18; cursor: pointer;
+}
+.party-volume-mute img { width: 25px; height: 25px; object-fit: contain; }
+.party-volume-mute[aria-pressed="true"] img { opacity: .48; }
+.party-volume-row label { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 14px; align-items: center; }
+.party-volume-row output { justify-self: end; color: #c6c4dd; font-variant-numeric: tabular-nums; }
+.party-volume-row input {
+  appearance: none; width: 100%; height: 9px; margin: 0;
+  border-radius: 10px; cursor: pointer;
+  background: linear-gradient(90deg, #a88df7 0, #ffda75 var(--level), #ffffff29 var(--level));
+}
+.party-volume-row input::-webkit-slider-thumb {
+  appearance: none; width: 23px; height: 23px; border: 0;
+  border-radius: 50%; background: #fff;
+}
+.party-volume-row input::-moz-range-thumb {
+  width: 23px; height: 23px; border: 0; border-radius: 50%; background: #fff;
+}
+.party-volume :focus-visible { outline: 3px solid #ffd995; outline-offset: 3px; }

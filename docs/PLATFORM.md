@@ -5,6 +5,7 @@
 - Mehmon istalgan o‘yinni ochadi. Sevimlilar, tarix, o‘yin vaqti va offline yuklamalar shu brauzerda ishlaydi.
 - Google orqali kirgan a’zo ilova ochilgan qurilmalardagi o‘yin vaqtini Profil va Mening o‘yinlarim sahifalarida ko‘radi. Shu brauzerdagi tarix birinchi sinxronlashda hisobga qo‘shiladi.
 - Infinity Party login/paroli onlayn do‘stlar va Party statistikasi uchun mavjud. Google hisobi sayt kutubxonasi bilan ishlaydi.
+- Micro Rally do‘konida Alanga ralli, Binafsha drift va Tog‘ kezari bor.
 - 2048 uchun Davom etish faqat brauzerda yakunlanmagan partiya bo‘lsa ko‘rinadi.
 
 ## O‘rganilgan platformalar

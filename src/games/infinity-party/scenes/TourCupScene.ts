@@ -1,106 +1,109 @@
 import * as Phaser from "phaser";
+import { botCount } from "../core/match";
+import { playerChars } from "../core/quick";
 import { music, sfx } from "../core/sfx";
 import { CUP_NAMES, TOUR_SIZES, type TourCup } from "../core/tournament";
-import { FONT } from "../ui/button";
-import { backdrop } from "./MenuScene";
-import { backButton } from "./PlayersScene";
+import { control, ctaButton, glassPanel, pillTabs, sceneBackdrop, toggle } from "../ui/kit";
+import { topNav } from "../ui/topNav";
+import { keepTourNavClear, tourCard, tourPlay, tourText } from "../ui/tourUi";
 
-const CUPS: { id: TourCup; img: string; glow: number; info: string }[] = [
-  { id: "random", img: "ui-cup-random", glow: 0xb06cff, info: "3 O'YIN" },
-  { id: "champ", img: "ui-cup-champ", glow: 0xffc93c, info: "5 · 7 · 9" },
-  { id: "teams", img: "ui-cup-teams", glow: 0xff6b6b, info: "3 O'YIN" },
-  { id: "tank", img: "ui-cup-tank", glow: 0x3fd07f, info: "3 O'YIN" },
-];
-const SIZE_COLORS = [0xf04452, 0x1fb6ff, 0x22cc4d];
+const CUPS = [
+  { id: "random", color: 0x3b6dff, name: "TASODIFIY", info: "3 ta tasodifiy o‘yin" },
+  { id: "champ", color: 0xcb8b16, name: "CHEMPIONAT", info: "5, 7 yoki 9 o‘yin" },
+  { id: "teams", color: 0xa05dd9, name: "2 × 2", info: "Jamoa o‘yinlari" },
+  { id: "tank", color: 0x2bb86b, name: "TANK", info: "3 ta tank jangi" },
+] as const;
 
-/**
- * Turnir kuboklari. Tasodifiy va Tank — slot-mashinada 3 ta o'yin aylanib tanlanadi va darhol boshlanadi.
- * Chempionat — 5/7/9 o'yin, keyin o'yinlar tanlanadi. 2x2 — 3 ta jamoaviy o'yin tanlanadi.
- */
 export class TourCupScene extends Phaser.Scene {
   private count = 1;
   private bots = true;
-  private step: Phaser.GameObjects.Container | null = null;
+  private cup: TourCup = "random";
+  private size = 5;
+  private body!: Phaser.GameObjects.Container;
 
-  constructor() {
-    super("TourCup");
-  }
+  constructor() { super("TourCup"); }
 
-  init(data: { count?: number; bots?: boolean; humans?: unknown[] } = {}) {
-    this.count = data.count ?? data.humans?.length ?? 1;
+  init(data: { count?: number; bots?: boolean; humans?: unknown[]; cup?: TourCup; size?: number } = {}) {
+    this.count = Phaser.Math.Clamp(data.count ?? data.humans?.length ?? 1, 1, 4);
     this.bots = data.bots ?? true;
-    this.step = null;
+    this.cup = data.cup ?? "random";
+    this.size = data.size ?? 5;
   }
 
   create() {
     music.play("menu");
-    backdrop(this);
-    this.add.text(640, 70, "KUBOKNI TANLANG", { fontFamily: FONT, fontSize: "50px", fontStyle: "900", color: "#ffc93c", stroke: "#3d2280", strokeThickness: 12 }).setOrigin(0.5);
-    const back = () => (this.step ? this.closeStep() : this.scene.start("Players", { tour: true }));
-    backButton(this, back);
-    CUPS.forEach((c, i) => this.cup(c, 640 + (i - 1.5) * 290, 390, i));
-    const kb = this.input.keyboard!;
-    ["ONE", "TWO", "THREE", "FOUR"].forEach((k, i) => kb.on(`keydown-${k}`, () => !this.step && this.pick(CUPS[i].id)));
-    kb.on("keydown-ESC", back);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
-  }
-
-  private cup(c: (typeof CUPS)[number], x: number, y: number, i: number) {
-    const box = this.add.container(x, y);
-    // yorug'lik: kubok ortida aylanib turadi
-    const glow = this.add.graphics();
-    glow.fillStyle(c.glow, 0.16);
-    for (let k = 0; k < 10; k++) {
-      const a = (k / 10) * Math.PI * 2;
-      glow.fillTriangle(0, 0, Math.cos(a) * 150, Math.sin(a) * 150, Math.cos(a + 0.25) * 150, Math.sin(a + 0.25) * 150);
-    }
-    glow.y = -40;
-    this.tweens.add({ targets: glow, angle: 360, duration: 16000 + i * 2000, repeat: -1 });
-    const plate = this.add.ellipse(0, 108, 200, 40, 0x000000, 0.35);
-    const img = this.add.image(0, -30, c.img);
-    img.setScale(250 / img.height);
-    const name = this.add.text(0, 140, CUP_NAMES[c.id], { fontFamily: FONT, fontSize: "26px", fontStyle: "900", color: "#ffffff", stroke: "#1a1033", strokeThickness: 7 }).setOrigin(0.5);
-    const chip = this.add.rectangle(0, 180, 130, 32, 0x1a1033, 0.92).setStrokeStyle(3, c.glow);
-    const info = this.add.text(0, 180, c.info, { fontFamily: FONT, fontSize: "16px", fontStyle: "900", color: "#ffffff" }).setOrigin(0.5);
-    const hit = this.add.rectangle(0, 20, 250, 360, 0, 0.001).setInteractive({ useHandCursor: true });
-    box.add([glow, plate, img, name, chip, info, hit]);
-    hit.on("pointerover", () => box.setScale(1.06));
-    hit.on("pointerout", () => box.setScale(1));
-    hit.on("pointerup", () => !this.step && this.pick(c.id));
-    box.setAlpha(0).setY(y + 40);
-    this.tweens.add({ targets: box, alpha: 1, y, duration: 320, delay: i * 80, ease: "Back.out" });
-    this.tweens.add({ targets: img, y: -40, duration: 1400 + i * 120, yoyo: true, repeat: -1, ease: "Sine.inOut" });
-  }
-
-  private pick(cup: TourCup) {
-    sfx.click();
-    const base = { count: this.count, bots: this.bots };
-    if (cup === "random" || cup === "tank") return this.scene.start("TourSpin", { ...base, cup });
-    if (cup === "teams") return this.scene.start("TourSetup", { ...base, cup, size: 3 });
-    // chempionat: nechta o'yin
-    const s = this.add.container(0, 0).setDepth(50);
-    s.add(this.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.86).setOrigin(0).setInteractive());
-    const im = this.add.image(640, 190, "ui-cup-champ");
-    im.setScale(160 / im.height);
-    s.add(im);
-    s.add(this.add.text(640, 300, "NECHTA O'YIN?", { fontFamily: FONT, fontSize: "44px", fontStyle: "900", color: "#ffffff", stroke: "#3d2280", strokeThickness: 10 }).setOrigin(0.5));
-    TOUR_SIZES.forEach((n, i) => {
-      const c = this.add.container(640 + (i - 1) * 200, 450);
-      const bg = this.add.rectangle(0, 0, 160, 140, SIZE_COLORS[i]).setStrokeStyle(6, 0x1a1033).setInteractive({ useHandCursor: true });
-      const t = this.add.text(0, 0, `x${n}`, { fontFamily: FONT, fontSize: "58px", fontStyle: "900", color: "#ffffff", stroke: "#1a1033", strokeThickness: 9 }).setOrigin(0.5);
-      c.add([bg, t]).setAngle(i % 2 ? 2 : -2);
-      bg.on("pointerover", () => c.setScale(1.07)).on("pointerout", () => c.setScale(1));
-      bg.on("pointerup", () => this.scene.start("TourSetup", { ...base, cup: "champ", size: n }));
-      s.add(c);
+    keepTourNavClear(this, "cup");
+    sceneBackdrop(this, "blur");
+    const home = () => this.scene.start("Title");
+    topNav(this, "tour", {
+      home,
+      games: () => this.scene.start("Menu"),
+      tour: () => {},
+      shop: () => this.scene.start("Shop"),
+      profile: () => this.scene.start("Stats", { tab: "PROFIL" }),
+    }, () => false);
+    tourText(this, 20, 118, "TURNIR", 36, "#ffffff", "italic 900", 0);
+    this.body = this.add.container();
+    this.render();
+    const unlocked = (action: () => void) => () => {
+      const overlay = this.children.list.some((object) => "depth" in object && Number(object.depth) >= 499);
+      if (!overlay) action();
+    };
+    const bindings = {
+      ESC: unlocked(home),
+      ENTER: unlocked(() => this.start()),
+    };
+    const keyboard = this.input.keyboard;
+    for (const [key, run] of Object.entries(bindings)) keyboard?.on(`keydown-${key}`, run);
+    this.events.once("shutdown", () => {
+      for (const [key, run] of Object.entries(bindings)) keyboard?.off(`keydown-${key}`, run);
     });
-    const kb = this.input.keyboard!;
-    const keys = { FIVE: 5, SEVEN: 7, NINE: 9 } as const;
-    (Object.keys(keys) as (keyof typeof keys)[]).forEach((k) => kb.once(`keydown-${k}`, () => this.step === s && this.scene.start("TourSetup", { ...base, cup: "champ", size: keys[k] })));
-    this.step = s;
   }
 
-  private closeStep() {
-    this.step?.destroy();
-    this.step = null;
+  private render() {
+    this.body.removeAll(true);
+    const locked = this.count === 1 || this.count === 4 || this.cup === "teams";
+    const botEnabled = this.count < 4 && (locked || this.bots);
+    this.body.add([
+      tourText(this, 746, 118, "O‘YINCHILAR", 12, "#bcbdd4", "700", 0).setLetterSpacing(1.4),
+      pillTabs(this, 988, 118, ["1P", "2P", "3P", "4P"], this.count - 1, (i) => { this.count = i + 1; this.render(); }, 55),
+      glassPanel(this, 1195, 118, 128, 58, 18),
+      tourText(this, 1169, 118, "Botlar", 14),
+      locked
+        ? this.add.container(1222, 118, [
+          this.add.graphics().fillStyle(botEnabled ? 0x2fd36b : 0x393653).fillRoundedRect(-21, -12, 42, 24, 12),
+          this.add.circle(botEnabled ? 10 : -10, 0, 8, 0xffffff),
+        ]).setAlpha(.65)
+        : toggle(this, 1222, 118, botEnabled, (next) => { this.bots = next; this.render(); }).setScale(.84),
+    ]);
+
+    CUPS.forEach(({ id, color, name, info }, i) => {
+      const x = 168 + 315 * i;
+      const selected = this.cup === id;
+      const art = this.add.image(0, -79, `ui-cup-${id}`);
+      art.setScale(220 / Math.max(art.width, art.height));
+      const y = id === "champ" ? 91 : 141;
+      const card = control(this, x, 379, 296, 410, () => { sfx.click(); this.cup = id; this.render(); }, [
+        tourCard(this, 0, 0, 296, 410, color, .22, selected), art,
+        tourText(this, 0, y, name, 29, "#ffffff", "italic 900"),
+        tourText(this, 0, y + 31, info, 14, "#c5c5dc"),
+      ]);
+      this.body.add(card);
+      if (id === "champ") this.body.add(pillTabs(this, x, 537, TOUR_SIZES.map(String), TOUR_SIZES.findIndex((n) => n === this.size), (i) => {
+        this.cup = "champ";
+        this.size = TOUR_SIZES[i];
+        this.render();
+      }, 43));
+    });
+    const bots = botCount({ humans: playerChars(this.count), bots: this.cup === "teams" || this.bots });
+    const games = this.cup === "champ" ? this.size : 3;
+    this.body.add(tourText(this, 20, 668, `${CUP_NAMES[this.cup]} · ${games} o‘yin · ${this.count} o‘yinchi${bots ? ` + ${bots} bot` : ""}`, 15, "#c5c5dc", "700", 0));
+    this.body.add(ctaButton(this, 1136, 666, 224, 59, "Boshlash", () => this.start(), { icon: tourPlay, fontSize: 22, iconX: -67 }));
+  }
+
+  private start() {
+    sfx.click();
+    const data = { count: this.count, bots: this.bots, cup: this.cup, size: this.cup === "champ" ? this.size : 3 };
+    this.scene.start(this.cup === "random" || this.cup === "tank" ? "TourSpin" : "TourSetup", data);
   }
 }

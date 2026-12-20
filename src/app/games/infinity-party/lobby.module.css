@@ -1,0 +1,142 @@
+.shell {
+  --party-glass: #111230b8;
+  --party-edge: #c5c6ff26;
+  position: relative;
+  isolation: isolate;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: clamp(12px, 1.5vw, 20px);
+  border-radius: 26px;
+  overflow: clip;
+  background: #141233;
+  color: #fff;
+  font-family: Rubik, sans-serif;
+}
+.shell::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -28px;
+  background: linear-gradient(#141233b8, #141233ee), url("/party/preview/title.jpg") center / cover;
+  filter: blur(20px);
+}
+.shell h1 { margin: 0; color: #fff; font: italic 900 clamp(21px, 3vw, 34px) Rubik, sans-serif; text-transform: uppercase; }
+.back { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none; border: 1px solid var(--party-edge); border-radius: 50%; background: var(--party-glass); color: #fff; }
+.back svg { width: 18px; height: 18px; }
+.onlineGrid:global(.ol-grid) { grid-template-columns: minmax(0, 1fr); }
+.onlineGrid :global(.ol-side) { display: none; }
+.onlineGrid:global(.panel-open) :global(.ol-side) { display: block; position: fixed; z-index: 55; top: 76px; right: 16px; bottom: auto; left: auto; width: min(360px, calc(100vw - 32px)); max-height: calc(100dvh - 92px); overflow: auto; padding: 0; }
+.room:global(.ol-room), .lanGrid { display: grid; grid-template-columns: minmax(0, 2.18fr) minmax(250px, 1fr); gap: clamp(12px, 2vw, 26px); align-items: stretch; }
+.seats, .playerStage { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.playerStage { flex: 1; }
+.code:global(.ol-roombar), .gamePanel, .lanPanel {
+  padding: clamp(12px, 1.5vw, 20px);
+  border: 1px solid var(--party-edge);
+  border-radius: 24px;
+  background: var(--party-glass);
+}
+.code :global(.ol-code) { margin-right: auto; }
+.code :global(.ol-code b) { font-size: clamp(22px, 4vw, 42px); color: #fff; }
+.code button { width: auto; padding-inline: 12px; min-height: 40px; gap: 8px; color: #fff; background: #ffffff12; }
+.code button:nth-of-type(2) { background: #fff; color: #141233; }
+.players { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(8px, 1.25vw, 15px); flex: 1; }
+.player, .emptyPlayer {
+  position: relative;
+  min-height: clamp(190px, 31vw, 425px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 22px;
+  border: 1px solid var(--party-edge);
+  overflow: hidden;
+}
+.player { justify-content: end; padding: 9px; background: linear-gradient(155deg, var(--seat-color, #3b6dff), #141233 92%); }
+.player:nth-child(2) { --seat-color: #ff4d5e; }
+.player:nth-child(3) { --seat-color: #d39113; }
+.player:nth-child(4) { --seat-color: #22a960; }
+.player :global(.ol-hero-img) { position: static; animation: none; margin-bottom: 0; width: 100%; height: auto; max-height: 180px; object-fit: contain; }
+.player :global(.ol-tag) { position: static; border: 0; padding: 0; background: none; max-width: 100%; }
+.player :global(.ol-tag b) { color: #fff; }
+.player :global(.ol-state) { position: static; }
+.player :global(.ol-kick) { opacity: 1; }
+.seatIndex { position: absolute; top: 10px; left: 10px; border-radius: 16px; padding: 3px 9px; background: #10122f80; font-size: 12px; }
+.emptyPlayer { justify-content: center; gap: 10px; background: #11123037; border: 2px dashed #c7c6ea42; color: #c1bed9; font-weight: 700; }
+.emptyPlayer svg, .rosterPlayer > span { width: 42px; height: 42px; padding: 10px; border-radius: 50%; background: #ffffff13; }
+.character { padding: 9px 0; color: #d3cdea; }
+.character summary { cursor: pointer; }
+.gamePanel, .lanPanel, .gameFooter { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.wallet { align-self: end; display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 20px; background: #0e102c; font-weight: 700; }
+.coin { width: 23px; height: 23px; background: url("/party/assets/coin.png") center / contain no-repeat; }
+.gameCover { position: relative; aspect-ratio: 2 / 1; overflow: hidden; border-radius: 16px; }
+.gameCover img { width: 100%; height: 100%; object-fit: cover; }
+.gameCover strong { position: absolute; inset: auto 0 0; padding: 20px 11px 9px; background: linear-gradient(transparent, #0e102cdd); font: italic 900 clamp(15px, 2vw, 24px) Rubik, sans-serif; }
+.soft, .cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 12px; min-height: 40px; border: 0; border-radius: 14px; color: #fff; background: #ffffff12; font: 700 14px Rubik, sans-serif; }
+.soft svg, .cta svg { width: 16px; height: 16px; }
+.cta { width: 100%; min-height: 52px; background: linear-gradient(#ffe46e, #ffb51a); color: #141233; font: italic 900 21px Rubik, sans-serif; text-transform: uppercase; box-shadow: 0 3px 0 #98651f, 0 9px 20px #ffb51a44; }
+.shell button:disabled { opacity: .55; cursor: default; }
+.gameFooter { margin-top: auto; }
+.switchRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 700; }
+.switchRow input { appearance: none; width: 44px; height: 25px; flex: none; padding: 3px; border-radius: 20px; background: #474365; }
+.switchRow input:checked { background: #2fd36b; }
+.switchRow input::before { content: ""; display: block; width: 19px; height: 19px; border-radius: 50%; background: #fff; }
+.switchRow input:checked::before { margin-left: auto; }
+.gameOptions { max-height: 300px; overflow: auto; display: grid; gap: 8px; }
+.lanHeader { display: flex; align-items: center; gap: 14px; margin-bottom: 15px; }
+.lanGrid { grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr); }
+.lanPanel { min-height: clamp(335px, 46vw, 590px); }
+.connectPanel { text-align: center; }
+.modeTabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; border-radius: 24px; padding: 4px; background: #ffffff11; }
+.modeTabs button { padding: 9px; min-height: 39px; border: 0; border-radius: inherit; background: transparent; color: #fff; font-weight: 700; }
+.modeTabs button[aria-pressed="true"] { background: #fff; color: #141233; }
+.lanIdentity, .qrStep { display: grid; justify-items: center; gap: 10px; padding-block: 10px; }
+.qrStep :global(.lan-qr) { width: clamp(140px, 25vw, 282px); display: block; margin: 0 auto 8px; }
+.qrStep :global(.lan-qr-wait) { display: grid; background: #fff; }
+.lanPanel h2 { display: flex; justify-content: space-between; align-items: center; font-size: 19px; margin: 0; }
+.lanPanel small { color: #c1bed9; }
+.roster { display: grid; gap: 9px; }
+.rosterPlayer, .lanGame { display: flex; align-items: center; gap: 12px; padding: 8px 11px; min-height: 51px; border-radius: 16px; background: #ffffff10; }
+.rosterPlayer > div, .lanGame > div { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rosterPlayer img { width: 42px; height: 42px; object-fit: contain; border-radius: 11px; background: #363661; }
+.rosterPlayer i { width: 10px; height: 10px; border-radius: 50%; background: #2fd36b; box-shadow: 0 0 0 4px #2fd36b33; }
+.emptyRoster { border: 2px dashed #c7c6ea42; background: transparent; }
+.emptyRoster > span { display: grid; place-items: center; border-radius: 11px; }
+.lanGame img { width: 78px; height: 49px; object-fit: cover; border-radius: 11px; }
+@media (max-width: 650px) and (orientation: portrait) {
+  .room:global(.ol-room), .lanGrid { grid-template-columns: minmax(0, 1fr); }
+  .lanPanel { min-height: auto; }
+  .players { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .code:global(.ol-roombar) { flex-wrap: wrap; }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  .player, .emptyPlayer { min-height: 150px; }
+  .player :global(.ol-hero-img) { max-height: 85px; }
+  .lanPanel { min-height: 280px; }
+}
+.shell :global(.ol-title h1) { font: italic 900 clamp(21px, 3vw, 34px) Rubik, sans-serif; }
+.code button { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+@media (min-width: 901px) {
+  .player, .emptyPlayer { min-height: clamp(290px, 27vw, 370px); }
+  .lanPanel { min-height: clamp(375px, 41vw, 550px); }
+}
+.shell:global(.lan) { max-width: 1280px; }
+@media (max-height: 460px) and (orientation: landscape) {
+  :global(body):has(.shell) :global(.bnav) { display: none; }
+  .shell { padding: 9px 12px; border-radius: 18px; }
+  .shell :global(.ol-top), .lanHeader { gap: 9px; margin-bottom: 8px; }
+  .shell .back { width: 34px; height: 34px; }
+  .code:global(.ol-roombar), .gamePanel, .lanPanel { padding: 8px 10px; border-radius: 17px; }
+  .room:global(.ol-room), .lanGrid { gap: 12px; }
+  .code button { min-height: 32px; }
+  .gameCover { max-height: 112px; }
+  .gamePanel, .lanPanel, .gameFooter { gap: 6px; }
+  .soft, .cta { min-height: 33px; padding-block: 6px; }
+  .cta { font-size: 16px; }
+  .roster { gap: 4px; }
+  .rosterPlayer { min-height: 35px; padding-block: 4px; }
+  .rosterPlayer img, .rosterPlayer > span { width: 29px; height: 29px; }
+  .rosterPlayer > span { padding: 6px; }
+  .qrStep { gap: 5px; padding-block: 4px; }
+  .qrStep :global(.lan-qr) { width: 140px; margin-bottom: 4px; }
+  .lanGame img { width: 48px; height: 32px; }
+  .lanGame { min-height: 36px; padding-block: 4px; }
+}

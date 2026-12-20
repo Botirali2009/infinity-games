@@ -1,3 +1,4 @@
+import { lobbyPortrait } from "../core/cosmetics";
 import * as Phaser from "phaser";
 import { music, sfx } from "../core/sfx";
 import { CHARACTERS } from "../config/characters";
@@ -44,8 +45,7 @@ export class TourIntroScene extends Phaser.Scene {
       const team = tour.teamOf?.[c.id];
       const ring = team !== undefined ? TEAM_TINT[team] : c.tint;
       this.add.circle(x, 196, 36, 0x1a1033, 0.9).setStrokeStyle(4, ring);
-      const img = this.add.image(x, 196, `lobby-${c.id}`);
-      img.setScale(64 / img.height);
+      lobbyPortrait(this, x, 196, c.id, 64);
       const k = humans.indexOf(c.id);
       this.add
         .text(x, 246, k >= 0 ? humanTag(k + 1) : `${c.name} · bot`, { fontFamily: FONT, fontSize: "15px", fontStyle: "900", color: team !== undefined ? TEAM_HEX[team] : c.color })

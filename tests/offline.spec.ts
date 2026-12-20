@@ -82,6 +82,19 @@ test("Infinity Party starts a playable round after reopening offline", async ({ 
   await page.goto(`${href}?debug=1`, { waitUntil: "domcontentloaded" });
 
   await activeScene(page, "Title");
+  await page.keyboard.press("b");
+  await activeScene(page, "Shop");
+  const texturesReady = await page.evaluate(() => {
+    const game = (window as unknown as { __party: Phaser.Game }).__party;
+    const tanks = ["arctic", "desert", "forest", "gold", "lava", "neon"]
+      .flatMap((id) => [`shop-tank_${id}`, `shop-tank_${id}-hull`]);
+    const effects = ["confetti", "fireworks", "lightning", "stars"].map((id) => `shop-win_${id}`);
+    const cars = ["sunbug", "tidecutter", "nightfang"].flatMap((id) => [`shop-car_${id}`, `shop-car_${id}-top`]);
+    return ["shop-hat_crown", ...tanks, ...effects, ...cars].every((key) => game.textures.exists(key));
+  });
+  expect(texturesReady).toBe(true);
+  await page.keyboard.press("Escape");
+  await activeScene(page, "Title");
   await page.keyboard.press("Enter");
   await activeScene(page, "Menu");
   await page.keyboard.press("Enter");

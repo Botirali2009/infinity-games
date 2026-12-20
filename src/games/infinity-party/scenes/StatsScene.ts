@@ -1,244 +1,346 @@
-import { gamePlate } from "../ui/gamePlate";
 import * as Phaser from "phaser";
-import { music } from "../core/sfx";
 import { CHARACTERS, getCharacter, type CharacterId } from "../config/characters";
 import { getMiniGame, type MiniGameId } from "../config/minigames";
+import { lobbyPortrait } from "../core/cosmetics";
+import { getCoins, onCoins } from "../core/coins";
 import type { MatchConfig } from "../core/match";
-import { highScores, levelOf, loadStats, localChar, localName, resetStats, setLocalChar, setLocalName, xpOf, type PartyStats } from "../core/stats";
-import { button, FONT } from "../ui/button";
+import { music } from "../core/sfx";
+import { highScores, levelOf, loadStats, localChar, localName, setLocalChar, setLocalName, xpOf, type PartyStats } from "../core/stats";
+import { hasIdentity, netState } from "../online/net";
+import { FONT } from "../ui/button";
 import { ICON_CHART, ICON_CUP, ICON_FLAME, ICON_GLOBE, ICON_MEDAL, ICON_PERCENT, ICON_PLAY, ICON_TARGET, ICON_USERS, type Draw } from "../ui/drawicons";
-import { StripeBar } from "../ui/stripebar";
-import { backdrop } from "./MenuScene";
+import { cardArt } from "../ui/gamePlate";
+import { control, ctaButton, glassPanel, iconButton, sceneBackdrop } from "../ui/kit";
+import { topNav } from "../ui/topNav";
 
-const TABS = ["PROFIL", "REYTING", "UMUMIY", "PERSONAJLAR", "O'YINLAR", "TURNIR", "ONLAYN"] as const;
-type Tab = (typeof TABS)[number];
+const TABS = ["Profil", "Reyting", "Statistika"] as const;
+const FILTERS = ["Umumiy", "Personajlar", "O‘yinlar", "Turnir", "Onlayn"] as const;
 const PER_PAGE = 10;
-
+const MUTED = "#bcbdd4";
+const PLACE_COLORS = [0x565971, 0xffd23f, 0xd7dbe6, 0xe8964f];
+const PLAYER_COLORS = { bolt: "#3b6dff", ray: "#ff4d5e", blaze: "#ffb800", mint: "#22c55e" };
+const INK = "#141233";
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
-const title = (id: string) => {
-  try {
-    return getMiniGame(id as MiniGameId).title;
-  } catch {
-    return id.toUpperCase();
-  }
+const title = (id: string) => getMiniGame(id as MiniGameId)?.title ?? id;
+const number = (value: number) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+const txt = (size: number, color = "#ffffff", weight = "700") => ({ fontFamily: FONT, fontSize: size, fontStyle: weight, color });
+const chevron = (dir: number): Draw => (g, c) => {
+  g.lineStyle(2.5, c).beginPath().moveTo(-dir * 3, -6).lineTo(dir * 3, 0).lineTo(-dir * 3, 6).strokePath();
 };
-const txt = (size: number, color = "#ffffff", weight = "900") => ({ fontFamily: FONT, fontSize: `${size}px`, fontStyle: weight, color });
+const pencil: Draw = (g, c) => {
+  g.lineStyle(2, c).beginPath().moveTo(-7, 7).lineTo(-6, 2).lineTo(3, -7).lineTo(7, -3).lineTo(-2, 6).closePath().strokePath();
+  g.beginPath().moveTo(1, -5).lineTo(5, -1).strokePath();
+};
 
-/**
- * Statistika (Stickman Party'dagidek): umumiy natijalar, personajlar (botlar ham), mini-o'yinlar, turnirlar va onlayn.
- * Ma'lumot shu qurilmada (core/stats.ts).
- */
 export class StatsScene extends Phaser.Scene {
   private last?: MatchConfig;
-  private tab: Tab = "PROFIL";
+  private tab = 0;
+  private filter = 0;
   private page = 0;
+  private rankWeek = false;
   private body!: Phaser.GameObjects.Container;
-  private tabBtns: { tab: Tab; active: Phaser.GameObjects.Graphics; t: Phaser.GameObjects.Text }[] = [];
+  private avatar?: Phaser.GameObjects.Image;
   private s!: PartyStats;
   private nameInput?: HTMLInputElement;
-  private head!: Phaser.GameObjects.Text;
 
   constructor() {
     super("Stats");
   }
 
-  init(data?: Partial<MatchConfig> & { tab?: Tab }) {
+  init(data?: Partial<MatchConfig> & { tab?: "PROFIL" }) {
     if (data?.humans) this.last = data as MatchConfig;
-    if (data?.tab) this.tab = data.tab;
+    this.tab = this.filter = this.page = 0;
+    this.rankWeek = false;
   }
 
   create() {
     music.play("menu");
-    this.s = loadStats();
-    this.tabBtns = [];
-    backdrop(this);
-
-    // orqaga
-    const back = this.add.container(64, 54);
-    const bbg = this.add.circle(0, 0, 28, 0x1a1033, 0.92).setStrokeStyle(3, 0x9b5cff).setInteractive({ useHandCursor: true });
-    const arr = this.add.graphics();
-    arr.lineStyle(5, 0xffffff).beginPath().moveTo(10, 0).lineTo(-8, 0).moveTo(-1, -8).lineTo(-9, 0).lineTo(-1, 8).strokePath();
-    back.add([bbg, arr]);
-    const toTitle = () => this.scene.start("Title", this.last);
-    bbg.on("pointerover", () => back.setScale(1.08)).on("pointerout", () => back.setScale(1)).on("pointerup", toTitle);
-
-    const headIc = this.add.graphics({ x: 488, y: 56 });
-    ICON_CHART(headIc, 0xffc93c);
-    this.head = this.add.text(520, 56, "", txt(40, "#ffc93c")).setOrigin(0, 0.5).setStroke("#1a1033", 10);
-
-    // bo'limlar
-    const widths = [130, 140, 130, 180, 140, 120, 130];
-    const gap = 10;
-    let x = 640 - (widths.reduce((a, b) => a + b, 0) + gap * (widths.length - 1)) / 2;
-    TABS.forEach((tab, i) => {
-      const w = widths[i];
-      gamePlate(this, x + w / 2, 118, w, 44, 0x263552, 0x50668f);
-      const active = gamePlate(this, x + w / 2, 118, w, 44, 0xffc365, 0xc68647);
-      const bg = this.add.rectangle(x + w / 2, 118, w, 44).setInteractive({ useHandCursor: true });
-      const t = this.add.text(x + w / 2, 118, tab, txt(18)).setOrigin(0.5);
-      bg.on("pointerup", () => this.show(tab));
-      this.tabBtns.push({ tab, active, t });
-      x += w + gap;
-    });
-
+    const canvas = this.game.canvas;
+    canvas.dataset.partyMenu = "";
+    sceneBackdrop(this, "blur");
     this.body = this.add.container(0, 0);
+    const toTitle = () => this.scene.start("Title", this.last);
+    const [,,, profile] = topNav(this, null, {
+      home: toTitle,
+      games: () => this.scene.start("Menu", this.last),
+      tour: () => this.scene.start("TourCup"),
+      shop: () => this.scene.start("Shop", this.last),
+      profile: () => this.show(0),
+    }, () => false);
+    this.avatar = profile.list.find((child): child is Phaser.GameObjects.Image => child instanceof Phaser.GameObjects.Image);
     this.show(this.tab);
+    const refresh = () => this.show(this.tab);
+    this.events.on("stats:reset", refresh);
 
-    const kb = this.input.keyboard!;
-    kb.on("keydown-ESC", toTitle);
-    kb.on("keydown-RIGHT", () => this.show(TABS[(TABS.indexOf(this.tab) + 1) % TABS.length]));
-    kb.on("keydown-LEFT", () => this.show(TABS[(TABS.indexOf(this.tab) + TABS.length - 1) % TABS.length]));
+    const hasModal = () => this.children.list.some((child) => "depth" in child && Number(child.depth) >= 499);
+    const change = (dir: number) => {
+      if (!hasModal()) this.show((this.tab + dir + TABS.length) % TABS.length);
+    };
+    const bindings = {
+      ESC: () => { if (!hasModal()) toTitle(); },
+      RIGHT: () => change(1),
+      LEFT: () => change(-1),
+    };
+    const kb = this.input.keyboard;
+    for (const [key, action] of Object.entries(bindings)) kb?.on(`keydown-${key}`, action);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      kb.removeAllListeners();
-      this.nameInput?.remove();
+      for (const [key, action] of Object.entries(bindings)) kb?.off(`keydown-${key}`, action);
+      this.events.off("stats:reset", refresh);
+      delete canvas.dataset.partyMenu;
+      this.closeName();
     });
   }
 
-  private show(tab: Tab) {
-    if (tab !== this.tab) this.page = 0;
+  private show(tab: number) {
+    this.closeName();
     this.tab = tab;
-    for (const b of this.tabBtns) {
-      const on = b.tab === tab;
-      b.active.setVisible(on);
-      b.t.setColor(on ? "#1a1033" : "#ffffff");
-    }
+    this.s = loadStats();
     this.body.removeAll(true);
-    this.nameInput?.remove();
-    this.nameInput = undefined;
-    this.head.setText(tab === "PROFIL" ? "PROFIL" : "STATISTIKA");
-    if (tab === "PROFIL") this.profile();
-    else if (tab === "REYTING") this.ranking();
-    else if (tab === "UMUMIY") this.overview();
-    else if (tab === "PERSONAJLAR") this.characters();
-    else if (tab === "O'YINLAR") this.games();
-    else if (tab === "TURNIR") this.tours();
-    else this.online();
+    const cx = tab === 0 ? 590 : 1114;
+    this.tabs(cx, 106, TABS, tab, 96, (next) => this.show(next));
+    if (tab === 0) {
+      this.profile();
+      return;
+    }
+
+    this.label(20, 106, TABS[tab].toUpperCase(), 34, "#ffffff", "italic 900");
+    if (tab === 1) this.ranking();
+    else {
+      this.tabs(276, 168, FILTERS, this.filter, 102, (next) => {
+        this.filter = next;
+        this.page = 0;
+        this.show(2);
+      });
+      [this.overview, this.characters, this.games, this.tours, this.online][this.filter].call(this);
+    }
   }
 
-  /* ---------- yordamchilar ---------- */
+  private closeName() {
+    const input = this.nameInput;
+    this.nameInput = undefined;
+    input?.remove();
+  }
 
   private add2<T extends Phaser.GameObjects.GameObject>(o: T): T {
     this.body.add(o);
     return o;
   }
 
-  private panel(x: number, y: number, w: number, h: number, stroke = 0x4a4470) {
-    return this.add2(gamePlate(this, x, y, w, h, 0x253450, stroke));
+  private label(x: number, y: number, value: string, size = 18, color = "#ffffff", weight = "700", anchor = 0) {
+    return this.add2(this.add.text(x, y, value, txt(size, color, weight)).setOrigin(anchor, .5));
   }
 
-  /** Raqamli kartochka: ikonka, katta raqam, kichik izoh */
-  private tile(x: number, y: number, icon: Draw, color: number, value: string, label: string, w = 270, h = 120) {
-    this.panel(x, y, w, h);
-    const ic = this.add2(this.add.graphics({ x: x - w / 2 + 44, y: y - 8 }));
-    this.add2(this.add.circle(x - w / 2 + 44, y - 8, 28, color, 0.18));
-    icon(ic, color);
-    this.body.bringToTop(ic);
-    this.add2(this.add.text(x - w / 2 + 88, y - 22, value, txt(40)).setOrigin(0, 0.5));
-    this.add2(this.add.text(x - w / 2 + 88, y + 20, label, txt(15, "#b9b3e6", "800")).setOrigin(0, 0.5));
+  private panel(x: number, y: number, w: number, h: number, radius = 24) {
+    return this.add2(glassPanel(this, x, y, w, h, radius));
+  }
+
+  private tabs(x: number, y: number, labels: readonly string[], active: number, width: number, onChange: (index: number) => void) {
+    this.panel(x, y, width * labels.length + 6, 46);
+    labels.forEach((label, index) => {
+      const on = index === active;
+      const face = this.add.graphics();
+      if (on) face.fillStyle(0xffffff).fillRoundedRect(-width / 2 + 4, -18, width - 8, 36, 18);
+      const t = this.add.text(0, 0, label, txt(15, on ? INK : MUTED)).setOrigin(.5);
+      this.add2(control(this, x + (index - (labels.length - 1) / 2) * width, y, width, 42, () => onChange(index), [face, t]));
+    });
+  }
+
+  private tile(x: number, y: number, icon: Draw, color: number, value: string, label: string, w: number, h = 76) {
+    this.panel(x, y, w, h, 20);
+    const left = x - w / 2;
+    this.add2(this.add.graphics().fillStyle(color, .18).fillRoundedRect(left + 15, y - 23, 46, 46, 14));
+    icon(this.add2(this.add.graphics({ x: left + 38, y }).setScale(.72)), color);
+    this.label(left + 73, y - 8, value, 26, "#ffffff", "800");
+    this.label(left + 73, y + 17, label, 13, MUTED);
   }
 
   private bar(x: number, y: number, w: number, h: number, v: number, color: number) {
-    const b = new StripeBar(this, x, y, w, h, color).setValue(v);
-    this.body.add(b);
-    return b;
+    const g = this.add2(this.add.graphics());
+    g.fillStyle(0xffffff, .15).fillRoundedRect(x - w / 2, y - h / 2, w, h, h / 2);
+    const width = w * Phaser.Math.Clamp(v, 0, 1);
+    if (width > 0) g.fillStyle(color).fillRoundedRect(x - w / 2, y - h / 2, width, h, Math.min(width, h) / 2);
   }
 
   private dot(x: number, y: number, id: CharacterId, r = 11) {
-    return this.add2(this.add.circle(x, y, r, getCharacter(id).tint).setStrokeStyle(3, 0x1a1033));
+    return this.add2(this.add.circle(x, y, r, getCharacter(id).tint));
   }
 
-  private empty(msg = "Hali o'yin o'ynalmagan. Bir o'yin o'ynang — natijalar shu yerda chiqadi.") {
-    this.add2(this.add.text(640, 380, msg, txt(22, "#d8d4ff", "800")).setOrigin(0.5).setWordWrapWidth(760).setAlign("center"));
+  private empty(msg = "Hali o‘yin yo‘q") {
+    this.panel(640, 425, 1240, 490);
+    this.label(640, 425, msg, 19, MUTED, "700", .5);
   }
 
-  /* ---------- bo'limlar ---------- */
+  private portraitCard(id: CharacterId) {
+    const key = `party-profile-panel-${id}`;
+    if (!this.textures.exists(key)) {
+      const texture = this.textures.createCanvas(key, 405, 615)!;
+      const ctx = texture.context;
+      const base = PLAYER_COLORS[id];
+      const gradient = ctx.createLinearGradient(0, 0, 230, 615);
+      gradient.addColorStop(0, base);
+      gradient.addColorStop(.56, base);
+      gradient.addColorStop(1, "#151634");
+      ctx.beginPath();
+      ctx.roundRect(.5, .5, 404, 614, 27);
+      ctx.fillStyle = gradient;
+      ctx.fill();
+      ctx.save();
+      ctx.clip();
+      const light = ctx.createRadialGradient(110, 80, 5, 150, 110, 420);
+      light.addColorStop(0, "rgba(255,255,255,.25)");
+      light.addColorStop(1, "rgba(12,14,55,.35)");
+      ctx.fillStyle = light;
+      ctx.fillRect(0, 0, 405, 615);
+      ctx.translate(202, 443);
+      ctx.scale(1, .19);
+      const shadow = ctx.createRadialGradient(0, 0, 25, 0, 0, 137);
+      shadow.addColorStop(0, "rgba(9,14,51,.47)");
+      shadow.addColorStop(1, "rgba(9,14,51,0)");
+      ctx.fillStyle = shadow;
+      ctx.fillRect(-137, -137, 274, 274);
+      ctx.restore();
+      ctx.strokeStyle = "rgba(255,255,255,.16)";
+      ctx.stroke();
+      texture.refresh();
+    }
+    this.add2(this.add.image(20, 83, key).setOrigin(0));
+  }
 
   private profile() {
     const s = this.s;
     const me = getCharacter(localChar());
+    const current = CHARACTERS.indexOf(me);
     const lv = levelOf(xpOf(s));
-
-    // chap: personaj, ism, daraja
-    this.panel(330, 410, 560, 520, me.tint);
-    const img = this.add2(this.add.image(330, 300, `lobby-${me.id}`));
-    img.setScale(Math.min(230 / img.width, 230 / img.height));
-    this.tweens.add({ targets: img, y: 290, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-    const arrow = (x: number, dir: number) => {
-      const b = this.add2(this.add.circle(x, 300, 26, 0x1a1033).setStrokeStyle(3, 0x9b5cff).setInteractive({ useHandCursor: true }));
-      const g = this.add2(this.add.graphics({ x, y: 300 }));
-      g.fillStyle(0xffffff).fillTriangle(dir * 9, 0, -dir * 6, -10, -dir * 6, 10);
-      b.on("pointerup", () => {
-        const i = CHARACTERS.findIndex((c) => c.id === me.id);
-        setLocalChar(CHARACTERS[(i + dir + CHARACTERS.length) % CHARACTERS.length].id);
-        this.show("PROFIL");
-      });
+    this.portraitCard(me.id);
+    this.add2(lobbyPortrait(this, 222, 313, me.id, 306));
+    [0, 1, 2, 3].forEach((i) => {
+      const w = i === current ? 21 : 8;
+      const offset = 16 * i + (i > current ? 7 : i < current ? -7 : 0);
+      this.add2(this.add.graphics().fillStyle(0xffffff, i === current ? 1 : .4).fillRoundedRect(198 + offset - w / 2, 119, w, 8, 4));
+    });
+    const change = (dir: number) => {
+      const id = CHARACTERS[(current + dir + CHARACTERS.length) % CHARACTERS.length].id;
+      setLocalChar(id);
+      this.avatar?.setTexture(`lobby-${id}`);
+      if (this.avatar) this.avatar.setScale(44 / Math.max(this.avatar.width, this.avatar.height));
+      this.show(0);
     };
-    arrow(120, -1);
-    arrow(540, 1);
-    this.add2(this.add.text(330, 428, me.name, txt(16, me.color, "900")).setOrigin(0.5));
+    this.add2(iconButton(this, 61, 123, chevron(-1), () => change(-1)));
+    this.add2(iconButton(this, 384, 123, chevron(1), () => change(1)));
 
-    const name = localName() || "MEHMON";
-    const nameT = this.add2(this.add.text(330, 470, name.toUpperCase(), txt(38)).setOrigin(0.5).setStroke("#1a1033", 8));
-    const pen = this.add2(this.add.container(330 + nameT.width / 2 + 34, 470));
-    const pbg = this.add.circle(0, 0, 20, 0xffc93c).setStrokeStyle(3, 0x1a1033).setInteractive({ useHandCursor: true });
-    const pg = this.add.graphics();
-    pg.fillStyle(0x1a1033).fillTriangle(-9, 9, -9, 3, -3, 9).fillRect(-6, -2, 12, 6).setRotation(-Math.PI / 4);
-    pen.add([pbg, pg]);
-    pbg.on("pointerup", () => this.editName(330, 470, name === "MEHMON" ? "" : name));
+    this.panel(222, 621, 370, 116, 20);
+    this.label(55, 585, me.name, 13, MUTED).setLetterSpacing(1.5);
+    const name = localName();
+    const nameText = this.label(55, 612, name || "Mehmon", 30, "#ffffff", "italic 900");
+    nameText.setScale(Math.min(1, 280 / nameText.width));
+    this.add2(iconButton(this, 367, 608, pencil, () => this.editName(name)));
+    this.add2(this.add.graphics().fillStyle(0x9265f4).fillRoundedRect(56, 641, 75, 24, 12));
+    this.label(93, 653, `LVL ${lv.level}`, 13, "#ffffff", "800", .5);
+    this.bar(229, 653, 174, 8, (lv.xp - lv.from) / (lv.next - lv.from), 0xffd23f);
+    this.label(390, 653, `${lv.xp - lv.from}/${lv.next - lv.from} XP`, 12, MUTED, "700", 1);
 
-    // daraja
-    this.add2(this.add.circle(160, 556, 34, 0x9b5cff).setStrokeStyle(4, 0x1a1033));
-    this.add2(this.add.text(160, 548, `${lv.level}`, txt(28)).setOrigin(0.5));
-    this.add2(this.add.text(160, 572, "DARAJA", txt(10, "#ffffff", "900")).setOrigin(0.5));
-    this.bar(370, 548, 340, 22, lv.next ? (lv.xp - lv.from) / (lv.next - lv.from) : 1, 0x9b5cff);
-    this.add2(this.add.text(204, 584, `${lv.xp - lv.from} / ${lv.next - lv.from} XP`, txt(15, "#d8d4ff", "800")).setOrigin(0, 0.5));
-    this.add2(this.add.text(540, 584, `Jami ${lv.xp} XP`, txt(15, "#b9b3e6", "800")).setOrigin(1, 0.5));
-    this.add2(this.add.text(330, 608, "G'alaba 40 XP · boshqa o'rin 15 XP · kubok 100 XP", txt(13, "#8f88b8", "700")).setOrigin(0.5));
-    // hisob (login/parol) sayt profilida: telefon va kompyuterda bitta profil
-    const acc = button(this, 330, 646, "HISOB", () => window.dispatchEvent(new CustomEvent("party:nav", { detail: "/profile" })), { w: 220, h: 40, color: 0x1769ff });
-    this.body.add(acc);
-
-    // o'ng: qisqa natijalar
-    this.tile(746, 214, ICON_PLAY, 0x4388ff, `${s.myMatches}`, "O'YINLAR", 250);
-    this.tile(1016, 214, ICON_MEDAL, 0xffc93c, `${s.myWins}`, "G'ALABALAR", 250);
-    const fav = Object.entries(s.games).sort((a, b) => b[1].played - a[1].played)[0];
-    const best = Object.entries(s.games).sort((a, b) => b[1].myWins - a[1].myWins)[0];
-    const gameCard = (y: number, label: string, id: string | undefined, sub: string) => {
-      this.panel(881, y, 520, 92);
-      this.add2(this.add.text(642, y - 28, label, txt(13, "#b9b3e6", "800")).setOrigin(0, 0.5));
-      if (!id) return void this.add2(this.add.text(642, y + 8, "Hali yo'q", txt(20, "#8f88b8")).setOrigin(0, 0.5));
-      if (this.textures.exists(`thumb-${id}`)) this.add2(this.add.image(686, y + 10, `thumb-${id}`).setDisplaySize(88, 54));
-      this.add2(this.add.text(744, y - 2, title(id), txt(22)).setOrigin(0, 0.5));
-      this.add2(this.add.text(744, y + 24, sub, txt(14, "#b9b3e6", "800")).setOrigin(0, 0.5));
+    const accountCaption = this.add.text(7, 0, "Hisob", txt(13)).setOrigin(.5);
+    const accountDot = this.add.circle(-52, 0, 4, 0x2fd36b);
+    const account = this.add2(control(this, 1190, 106, 140, 34, () => {
+      window.dispatchEvent(new CustomEvent("party:nav", { detail: "/profile" }));
+    }, [glassPanel(this, 0, 0, 140, 34, 17), accountDot, accountCaption]));
+    const paintAccount = () => {
+      const linked = hasIdentity() && !!netState().me?.login;
+      accountDot.setVisible(linked);
+      accountCaption.setText(linked ? "Hisob ulangan" : "Hisob").setX(linked ? 7 : 0);
     };
-    gameCard(330, "SEVIMLI O'YIN", fav?.[0], fav ? `${fav[1].played} marta o'ynalgan` : "");
-    gameCard(434, "ENG KO'P YUTGAN O'YIN", best && best[1].myWins ? best[0] : undefined, best ? `${best[1].myWins} marta yutgansiz` : "");
+    paintAccount();
+    const statusTimer = this.time.addEvent({ delay: 500, loop: true, callback: paintAccount });
+    account.once("destroy", () => statusTimer.remove());
 
-    // yutuqlar
-    this.add2(this.add.text(622, 512, "YUTUQLAR", txt(18, "#ffc93c")).setOrigin(0, 0.5));
-    const played = Object.keys(s.games).length;
-    const ach: [Draw, number, string, boolean][] = [
-      [ICON_MEDAL, 0xffc93c, "Birinchi g'alaba", s.myWins >= 1],
-      [ICON_MEDAL, 0xff7a1a, "10 g'alaba", s.myWins >= 10],
-      [ICON_FLAME, 0xff7a1a, "5 ketma-ket", s.bestStreak >= 5],
-      [ICON_CUP, 0xffc93c, "Turnir chempioni", s.tours.myChamps >= 1],
-      [ICON_GLOBE, 0x1769ff, "Onlayn g'alaba", s.online.wins >= 1],
-      [ICON_TARGET, 0x22cc4d, "10 xil o'yin", played >= 10],
-      [ICON_PLAY, 0x4388ff, "100 o'yin", s.myMatches >= 100],
+    const metrics = [
+      [number(s.myMatches), "O‘YINLAR", ICON_PLAY, 0x6d9cff],
+      [number(s.myWins), "G‘ALABA", ICON_MEDAL, 0xffcc49],
+      [number(s.tours.myChamps), "KUBOK", "ui-cup-champ", 0xffcc49],
+      [number(getCoins()), "TANGA", "a-coin", 0xffcc49],
+    ] as const;
+    metrics.forEach(([value, label, icon, color], i) => {
+      const x = 444 + i * 208;
+      this.panel(x + 96, 199, 192, 116);
+      this.add2(this.add.graphics().fillStyle(color, .19).fillRoundedRect(x + 16, 156, 44, 36, 15));
+      if (typeof icon === "string") this.add2(this.add.image(x + 38, 174, icon).setDisplaySize(32, 32));
+      else icon(this.add2(this.add.graphics({ x: x + 38, y: 174 }).setScale(.72)), color);
+      const count = this.label(x + 16, 208, value, 28, "#ffffff", "800");
+      count.setScale(Math.min(1, 160 / count.width));
+      if (label === "TANGA") {
+        count.once("destroy", onCoins((coins) => {
+          count.setText(number(coins));
+          count.setScale(Math.min(1, 160 / count.width));
+        }));
+      }
+      this.label(x + 16, 233, label, 12, MUTED).setLetterSpacing(1.5);
+    });
+
+    this.favourite();
+    this.panel(1059, 368, 400, 190);
+    this.label(877, 295, "G‘ALABA ULUSHI", 13, MUTED).setLetterSpacing(1.3);
+    const ratio = s.myMatches ? s.myWins / s.myMatches : 0;
+    const ring = this.add2(this.add.graphics({ x: 930, y: 382 }));
+    ring.lineStyle(11, 0xffffff, .12).strokeCircle(0, 0, 43);
+    if (ratio > 0) {
+      const angle = -Math.PI / 2 + ratio * Math.PI * 2;
+      ring.lineStyle(11, 0x2fd36b).beginPath().arc(0, 0, 43, -Math.PI / 2, angle).strokePath();
+      ring.fillStyle(0x2fd36b).fillCircle(0, -43, 5.5).fillCircle(Math.cos(angle) * 43, Math.sin(angle) * 43, 5.5);
+    }
+    this.label(930, 382, `${pct(s.myWins, s.myMatches)}%`, 23, "#ffffff", "800", .5);
+    this.label(1000, 363, "1-o‘rin", 14, MUTED);
+    this.label(1241, 363, number(s.myWins), 15, "#ffffff", "800", 1);
+    this.label(1000, 397, "Qolgan o‘rinlar", 14, MUTED);
+    this.label(1241, 397, number(s.myMatches - s.myWins), 15, "#ffffff", "800", 1);
+    this.achievements();
+  }
+
+  private favourite() {
+    this.panel(644, 368, 400, 190);
+    const fav = Object.entries(this.s.games)
+      .filter(([id]) => getMiniGame(id as MiniGameId))
+      .sort((a, b) => b[1].played - a[1].played)[0];
+    if (fav && this.textures.exists(`thumb-${fav[0]}`)) {
+      this.add2(cardArt(this, 644, 368, `thumb-${fav[0]}`, 398, 188, { radius: 23, shade: true }));
+    }
+    this.label(462, 295, "SEVIMLI O‘YIN", 13).setLetterSpacing(1.4);
+    if (!fav) {
+      this.label(644, 370, "Hali o‘yin yo‘q", 18, MUTED, "700", .5);
+      return;
+    }
+    const heading = this.label(462, 413, title(fav[0]).toUpperCase(), 26, "#ffffff", "italic 900");
+    heading.setScale(Math.min(1, 302 / heading.width));
+    this.label(462, 438, `${fav[1].played} o‘yin · ${fav[1].myWins} g‘alaba`, 13, "#e5e5f6");
+    const play: Draw = (g, c) => { g.fillStyle(c).fillTriangle(-4, -6, -4, 6, 6, 0); };
+    this.add2(ctaButton(this, 802, 423, 44, 44, "", () => this.scene.start("Players", { game: fav[0] }), { icon: play, iconX: 0 }));
+  }
+
+  private achievements() {
+    const s = this.s;
+    const items: [Draw, number, string, boolean][] = [
+      [ICON_MEDAL, 0xffae24, "Birinchi g‘alaba", s.myWins >= 1],
+      [ICON_MEDAL, 0xf75da4, "10 g‘alaba", s.myWins >= 10],
+      [ICON_FLAME, 0xff744e, "5 ketma-ket", s.bestStreak >= 5],
+      [ICON_CUP, 0xffd23f, "Turnir chempioni", s.tours.myChamps >= 1],
+      [ICON_GLOBE, 0x66caff, "Onlayn g‘alaba", s.online.wins >= 1],
+      [ICON_TARGET, 0x39d894, "10 xil o‘yin", Object.keys(s.games).length >= 10],
+      [ICON_PLAY, 0x6d9cff, "100 o‘yin", s.myMatches >= 100],
     ];
-    ach.forEach(([ic, c, label, on], i) => {
-      const x = 660 + i * 76;
-      this.add2(this.add.circle(x, 570, 30, on ? c : 0x2a2545, on ? 0.25 : 1).setStrokeStyle(3, on ? c : 0x4a4470));
-      const g = this.add2(this.add.graphics({ x, y: 570 }));
-      ic(g, on ? c : 0x5d5880);
-      const t = this.add2(this.add.text(x, 618, label, txt(11, on ? "#ffffff" : "#6b6680", "800")).setOrigin(0.5, 0).setAlign("center").setWordWrapWidth(72));
-      void t;
+    this.panel(852, 588, 816, 220);
+    this.label(462, 505, "Yutuqlar", 18);
+    this.label(1240, 505, `${items.filter(([, , , on]) => on).length} / ${items.length}`, 13, MUTED, "700", 1);
+    items.forEach(([icon, color, name, on], i) => {
+      const x = 462 + i * 113;
+      this.add2(this.add.graphics().fillStyle(0xffffff, on ? .09 : .025).fillRoundedRect(x, 527, 106, 86, 17));
+      this.add2(this.add.circle(x + 53, 559, 21, on ? color : 0x9294b4, on ? 1 : .14));
+      icon(this.add2(this.add.graphics({ x: x + 53, y: 559 }).setScale(.63)), on ? 0xffffff : 0x9193a9);
+      this.label(x + 53, 596, name, 11, on ? "#ffffff" : MUTED, "700", .5);
     });
   }
 
   /** Ism o'zgartirish: kanvas ustida oddiy matn maydoni (telefon klaviaturasi ham chiqadi). */
-  private editName(x: number, y: number, current: string) {
-    this.nameInput?.remove();
+  private editName(current: string) {
+    this.closeName();
     const canvas = this.game.canvas;
     const host = canvas.parentElement;
     if (!host) return;
@@ -252,27 +354,27 @@ export class StatsScene extends Phaser.Scene {
     inp.setAttribute("aria-label", "Ism");
     Object.assign(inp.style, {
       position: "absolute",
-      left: `${r.left - hr.left + (x - 190) * k}px`,
-      top: `${r.top - hr.top + (y - 30) * k}px`,
-      width: `${380 * k}px`,
-      height: `${60 * k}px`,
+      left: `${r.left - hr.left + 54 * k}px`,
+      top: `${r.top - hr.top + 591 * k}px`,
+      width: `${281 * k}px`,
+      height: `${42 * k}px`,
       zIndex: "20",
-      font: `900 ${Math.round(30 * k)}px "Big Shoulders Display", sans-serif`,
-      textAlign: "center",
-      textTransform: "uppercase",
+      font: `700 ${Math.max(16, Math.round(23 * k))}px ${FONT}`,
+      boxSizing: "border-box",
+      padding: "0 8px",
       color: "#1a1033",
       background: "#ffffff",
-      border: "4px solid #ffc93c",
+      border: "2px solid #9265f4",
       borderRadius: "14px",
       outline: "none",
     } as CSSStyleDeclaration);
     const done = (save: boolean) => {
-      if (!this.nameInput) return;
+      if (this.nameInput !== inp) return;
       const v = inp.value.replace(/\s+/g, " ").trim().slice(0, 16);
       this.nameInput = undefined;
       inp.remove();
       if (save && v.length >= 2) setLocalName(v);
-      this.show("PROFIL");
+      this.show(0);
     };
     inp.addEventListener("keydown", (e) => {
       e.stopPropagation();
@@ -288,82 +390,91 @@ export class StatsScene extends Phaser.Scene {
 
   private overview() {
     const s = this.s;
-    if (!s.matches) return this.empty();
     const avg = s.myMatches ? (s.myPlaces / s.myMatches).toFixed(1) : "—";
-    const row1 = [
-      [ICON_PLAY, 0x4388ff, `${s.myMatches}`, "O'YINLAR"],
-      [ICON_MEDAL, 0xffc93c, `${s.myWins}`, "G'ALABALAR"],
-      [ICON_PERCENT, 0x22cc4d, `${pct(s.myWins, s.myMatches)}%`, "G'ALABA FOIZI"],
-      [ICON_FLAME, 0xff7a1a, `${s.bestStreak}`, "ENG UZUN SERIYA"],
+    const metrics = [
+      [ICON_PLAY, 0x6d9cff, number(s.myMatches), "O‘yinlar"],
+      [ICON_MEDAL, 0xffc93c, number(s.myWins), "G‘alabalar"],
+      [ICON_PERCENT, 0x39d894, `${pct(s.myWins, s.myMatches)}%`, "G‘alaba foizi"],
+      [ICON_FLAME, 0xff883c, number(s.bestStreak), "Eng uzun seriya"],
+      [ICON_CUP, 0xffc93c, number(s.tours.myChamps), "Turnir kuboklari"],
+      [ICON_CHART, 0xb191ff, number(s.tours.played), "Turnirlar"],
+      [ICON_GLOBE, 0x57cbeb, number(s.online.wins), "Onlayn g‘alaba"],
+      [ICON_TARGET, 0xf66f9b, avg, "O‘rtacha o‘rin"],
     ] as const;
-    const row2 = [
-      [ICON_CUP, 0xffc93c, `${s.tours.myChamps}`, "TURNIR KUBOKLARI"],
-      [ICON_TARGET, 0xf04452, avg, "O'RTACHA O'RIN"],
-      [ICON_CHART, 0x9b5cff, `${s.tours.played}`, "TURNIRLAR"],
-      [ICON_GLOBE, 0x1769ff, `${s.online.wins}`, "ONLAYN G'ALABA"],
-    ] as const;
-    row1.forEach(([ic, c, v, l], i) => this.tile(199 + i * 294, 214, ic, c, v, l));
-    row2.forEach(([ic, c, v, l], i) => this.tile(199 + i * 294, 346, ic, c, v, l));
-
-    // oxirgi o'yinlar
-    this.add2(this.add.text(66, 430, "OXIRGI O'YINLAR", txt(20, "#ffc93c")).setOrigin(0, 0.5));
-    this.add2(this.add.text(1214, 430, "Sariq ramka — siz yutgan o'yin", txt(14, "#b9b3e6", "700")).setOrigin(1, 0.5));
-    s.history.slice(0, 5).forEach((h, i) => {
-      const y = 476 + i * 44;
-      this.panel(640, y, 1148, 38, h.me === 1 ? 0xffc93c : 0x4a4470);
-      this.add2(this.add.text(84, y, title(h.game), txt(18)).setOrigin(0, 0.5));
-      const tags = [h.tour ? "turnir" : "", h.online ? "onlayn" : ""].filter(Boolean).join(" · ");
-      if (tags) this.add2(this.add.text(370, y, tags, txt(14, "#b9b3e6", "800")).setOrigin(0, 0.5));
-      h.order.forEach(([c, hu], k) => {
-        const x = 560 + k * 120;
-        this.add2(this.add.text(x - 18, y, `${k + 1}`, txt(16, "#b9b3e6")).setOrigin(0.5));
-        this.dot(x, y, c, 9);
-        this.add2(this.add.text(x + 14, y, hu ? `P${hu}` : "bot", txt(14, hu ? "#ffffff" : "#8f88b8", "800")).setOrigin(0, 0.5));
-      });
-      this.add2(this.add.text(1196, y, h.me ? `${h.me}-o'rin` : "—", txt(18, h.me === 1 ? "#ffc93c" : "#ffffff")).setOrigin(1, 0.5));
+    metrics.forEach(([icon, color, value, label], i) => {
+      this.tile(208 + i % 2 * 389, 245 + Math.floor(i / 2) * 89, icon, color, value, label, 376);
     });
 
-    // tozalash
-    const clear = button(this, 1150, 56, "TOZALASH", () => this.confirmReset(), { w: 170, h: 44, color: 0x6b6680 });
-    this.body.add(clear);
+    this.panel(1042, 453, 435, 490);
+    this.label(843, 233, "Oxirgi o‘yinlar", 18);
+    const recent = s.history.filter((h) => h.me > 0).slice(0, 5);
+    if (!recent.length) this.label(1042, 446, "Hali o‘yin yo‘q", 17, MUTED, "700", .5);
+    recent.forEach((h, i) => {
+      const y = 285 + i * 65;
+      this.add2(this.add.graphics().fillStyle(0xffffff, .048).fillRoundedRect(842, y - 28, 402, 56, 16));
+      if (this.textures.exists(`thumb-${h.game}`)) {
+        this.add2(cardArt(this, 884, y, `thumb-${h.game}`, 64, 42));
+      } else {
+        ICON_PLAY(this.add2(this.add.graphics({ x: 884, y }).setScale(.62)), 0x6d9cff);
+      }
+      const name = this.label(928, y, title(h.game), 15);
+      name.setScale(Math.min(1, 195 / name.width));
+      const placeColor = PLACE_COLORS[h.me] ?? PLACE_COLORS[0];
+      this.add2(this.add.circle(1151, y, 16, placeColor));
+      this.label(1151, y, String(h.me), 15, h.me <= 3 ? INK : "#ffffff", "800", .5);
+      if (h.coins !== undefined) {
+        this.add2(this.add.image(1191, y, "a-coin").setDisplaySize(18, 18));
+        this.label(1232, y, h.coins ? `+${h.coins}` : "0", 14, "#ffd23f", "800", 1);
+      } else this.label(1232, y, "—", 14, MUTED, "700", 1);
+    });
   }
 
-  /** Reyting: o'rin, personaj boshi, ism va jami ochko (rangli chiziq bilan). Barcha vaqt / shu hafta. */
-  private rankWeek = false;
   private ranking() {
-    const since = this.rankWeek ? Date.now() - 7 * 864e5 : 0;
-    const hs = highScores(since);
-    const rows = CHARACTERS.map((c) => ({ c, ...hs[c.id] })).sort((a, b) => b.pts - a.pts || b.wins - a.wins);
-    // barcha vaqt / hafta
-    [false, true].forEach((wk, i) => {
-      const x = 560 + i * 170;
-      const on = this.rankWeek === wk;
-      this.add2(gamePlate(this, x, 178, 160, 40, on ? 0x674aa0 : 0x263552, on ? 0x9e7bda : 0x50668f));
-      const bg = this.add2(this.add.rectangle(x, 178, 160, 40).setInteractive({ useHandCursor: true }));
-      this.add2(this.add.text(x, 178, wk ? "SHU HAFTA" : "BARCHA VAQT", txt(16)).setOrigin(0.5));
-      bg.on("pointerup", () => {
-        this.rankWeek = wk;
-        this.show("REYTING");
-      });
+    this.tabs(829, 106, ["Barcha vaqt", "Shu hafta"], Number(this.rankWeek), 119, (i) => {
+      this.rankWeek = i === 1;
+      this.show(1);
     });
-    const max = Math.max(1, ...rows.map((r) => r.pts));
+    const hs = highScores(this.rankWeek ? Date.now() - 7 * 864e5 : 0);
+    const rows = CHARACTERS.map((c) => ({ c, ...hs[c.id] }))
+      .filter((r) => r.games > 0 || r.pts > 0)
+      .sort((a, b) => b.pts - a.pts || b.wins - a.wins);
+    this.panel(241, 423, 442, 548);
+    this.panel(871, 423, 776, 548);
+    const headings = [[515, "#"], [614, "PERSONAJ"], [1026, "O‘YIN"], [1133, "G‘ALABA"], [1226, "OCHKO"]] as const;
+    headings.forEach(([x, label], i) => this.label(x, 173, label, 13, MUTED, "700", i > 1 ? 1 : 0).setLetterSpacing(1.3));
+    if (!rows.length) {
+      this.label(241, 423, "Hali natija yo‘q", 18, MUTED, "700", .5);
+      this.label(871, 423, "Hali natija yo‘q", 18, MUTED, "700", .5);
+    }
     const me = localChar();
     rows.forEach((r, i) => {
-      const y = 262 + i * 104;
-      const w = 860;
-      // rangli chiziq: ochkoga qarab to'ladi
-      this.add2(this.add.rectangle(640, y, w, 84, 0x1a1033, 0.92).setStrokeStyle(3, r.c.id === me ? 0xffc93c : 0x4a4470));
-      const fill = this.add2(this.add.rectangle(640 - w / 2, y, 2, 84, r.c.tint, 0.55).setOrigin(0, 0.5));
-      this.tweens.add({ targets: fill, width: Math.max(2, (w * r.pts) / max), duration: 700, delay: 120 + i * 90, ease: "Cubic.out" });
-      this.add2(this.add.text(640 - w / 2 + 34, y, `${i + 1}`, txt(40, i === 0 ? "#ffc93c" : "#ffffff")).setOrigin(0.5).setStroke("#1a1033", 6));
-      this.add2(this.add.circle(640 - w / 2 + 110, y, 34, 0x0b0620).setStrokeStyle(4, r.c.tint));
-      const img = this.add2(this.add.image(640 - w / 2 + 110, y, `lobby-${r.c.id}`));
-      img.setScale(Math.min(60 / img.width, 60 / img.height));
-      this.add2(this.add.text(640 - w / 2 + 160, y - 12, r.c.name, txt(28, "#ffffff")).setOrigin(0, 0.5).setStroke("#1a1033", 6));
-      this.add2(this.add.text(640 - w / 2 + 160, y + 20, `${r.wins} g'alaba · ${r.games} o'yin`, txt(14, "#d8d4ff", "800")).setOrigin(0, 0.5));
-      if (r.c.id === me) this.add2(this.add.text(640 - w / 2 + 160 + 150, y - 12, "SEN", txt(14, "#1a1033")).setOrigin(0, 0.5).setBackgroundColor("#ffc93c").setPadding(6, 2, 6, 2));
-      const ptsT = this.add2(this.add.text(640 + w / 2 - 24, y, "0", txt(40, "#ffffff")).setOrigin(1, 0.5).setStroke("#1a1033", 7));
-      this.tweens.addCounter({ from: 0, to: r.pts, duration: 700, delay: 120 + i * 90, onUpdate: (tw) => ptsT.setText(String(Math.round(tw.getValue() ?? r.pts))) });
+      const y = 224 + i * 71;
+      const selected = r.c.id === me;
+      const face = this.add2(this.add.graphics());
+      face.fillStyle(selected ? 0x4f8bff : 0xffffff, selected ? .22 : .055).fillRoundedRect(500, y - 32, 743, 63, 17);
+      if (selected) face.lineStyle(1, 0x4f8bff, .65).strokeRoundedRect(500, y - 32, 743, 63, 17);
+      this.label(521, y, String(i + 1), 17, MUTED, "800", .5);
+      this.add2(this.add.graphics().fillStyle(r.c.tint, .5).fillRoundedRect(558, y - 21, 43, 42, 13));
+      this.add2(lobbyPortrait(this, 579, y, r.c.id, 40));
+      this.label(614, y, r.c.name, 16);
+      this.label(1026, y, number(r.games), 16, MUTED, "700", 1);
+      this.label(1133, y, number(r.wins), 16, MUTED, "700", 1);
+      this.label(1226, y, number(r.pts), 18, "#ffffff", "800", 1);
+
+      if (i >= 3) return;
+      const x = [242, 104, 379][i];
+      const top = [482, 522, 552][i];
+      const w = i === 0 ? 134 : 125;
+      const color = PLACE_COLORS[i + 1];
+      const step = this.add2(this.add.graphics());
+      step.fillStyle(color, .24).fillRoundedRect(x - w / 2, top, w, 696 - top, { tl: 17, tr: 17, bl: 5, br: 5 });
+      step.lineStyle(1, color, .5).strokeRoundedRect(x - w / 2, top, w, 696 - top, { tl: 17, tr: 17, bl: 5, br: 5 });
+      this.add2(lobbyPortrait(this, x, top - 80, r.c.id, i === 0 ? 130 : 110));
+      this.label(x, top - 17, r.c.name, 16, "#ffffff", "700", .5);
+      this.add2(this.add.circle(x, top + 34, 20, color));
+      this.label(x, top + 34, String(i + 1), 19, INK, "900", .5);
+      this.label(x, top + 74, number(r.pts), 23, "#ffffff", "800", .5);
+      this.label(x, top + 97, "OCHKO", 11, MUTED, "700", .5).setLetterSpacing(1.5);
     });
   }
 
@@ -375,14 +486,13 @@ export class StatsScene extends Phaser.Scene {
       const st = s.chars[c.id];
       const x = 190 + i * 300;
       const leader = st.wins === maxW && st.wins > 0;
-      this.panel(x, 420, 276, 500, leader ? 0xffc93c : c.tint);
-      const img = this.add2(this.add.image(x, 268, `lobby-${c.id}`));
-      img.setScale(Math.min(170 / img.width, 170 / img.height));
+      this.panel(x, 448, 276, 480);
+      this.add2(lobbyPortrait(this, x, 314, c.id, 146));
       if (leader) {
-        const cr = this.add2(this.add.graphics({ x, y: 176 }));
+        const cr = this.add2(this.add.graphics({ x, y: 233 }));
         cr.fillStyle(0xffc93c).fillTriangle(-26, 10, -26, -10, -10, 2).fillTriangle(26, 10, 26, -10, 10, 2).fillTriangle(-14, 10, 14, 10, 0, -16).fillRect(-26, 6, 52, 10);
       }
-      this.add2(this.add.text(x, 372, c.name, txt(30, c.color)).setOrigin(0.5).setStroke("#1a1033", 6));
+      this.add2(this.add.text(x, 399, c.name, txt(30, c.color)).setOrigin(0.5).setStroke("#1a1033", 6));
       const line = (y: number, label: string, value: string) => {
         this.add2(this.add.text(x - 114, y, label, txt(16, "#b9b3e6", "800")).setOrigin(0, 0.5));
         this.add2(this.add.text(x + 114, y, value, txt(20)).setOrigin(1, 0.5));
@@ -407,9 +517,9 @@ export class StatsScene extends Phaser.Scene {
       const col = i % 2;
       const row = Math.floor(i / 2);
       const x = 352 + col * 576;
-      const y = 196 + row * 86;
-      this.panel(x, y, 556, 76);
-      if (this.textures.exists(`thumb-${id}`)) this.add2(this.add.image(x - 228, y, `thumb-${id}`).setDisplaySize(96, 58));
+      const y = 246 + row * 75;
+      this.panel(x, y, 556, 66);
+      if (this.textures.exists(`thumb-${id}`)) this.add2(this.add.image(x - 228, y, `thumb-${id}`).setDisplaySize(91, 51));
       this.add2(this.add.text(x - 168, y - 16, title(id), txt(19)).setOrigin(0, 0.5));
       this.add2(this.add.text(x - 168, y + 16, `${g.played} marta`, txt(14, "#b9b3e6", "800")).setOrigin(0, 0.5));
       const top = (Object.entries(g.wins) as [CharacterId, number][]).sort((a, b) => b[1] - a[1])[0];
@@ -429,7 +539,7 @@ export class StatsScene extends Phaser.Scene {
         g.fillStyle(0xffffff).fillTriangle(dir * 9, 0, -dir * 6, -9, -dir * 6, 9);
         b.on("pointerup", () => {
           this.page = (this.page + dir + pages) % pages;
-          this.show(this.tab);
+          this.show(2);
         });
       };
       mk(560, -1);
@@ -441,9 +551,9 @@ export class StatsScene extends Phaser.Scene {
 
   private tours() {
     const t = this.s.tours;
-    if (!t.played) return this.empty("Hali turnir o'ynalmagan. Bosh sahifadagi TURNIR tugmasi bilan boshlang.");
-    this.tile(352, 214, ICON_CHART, 0x9b5cff, `${t.played}`, "O'YNALGAN TURNIRLAR", 556);
-    this.tile(928, 214, ICON_CUP, 0xffc93c, `${t.myChamps}`, "SIZNING KUBOKLARINGIZ", 556);
+    if (!t.played) return this.empty("Hali turnir yo‘q");
+    this.tile(352, 258, ICON_CHART, 0x9b5cff, `${t.played}`, "O'YNALGAN TURNIRLAR", 556);
+    this.tile(928, 258, ICON_CUP, 0xffc93c, `${t.myChamps}`, "SIZNING KUBOKLARINGIZ", 556);
     this.add2(this.add.text(66, 312, "KIM KO'P CHEMPION BO'LGAN", txt(20, "#ffc93c")).setOrigin(0, 0.5));
     const max = Math.max(1, ...CHARACTERS.map((c) => (t.champs[c.id]?.human ?? 0) + (t.champs[c.id]?.bot ?? 0)));
     CHARACTERS.forEach((c, i) => {
@@ -462,10 +572,10 @@ export class StatsScene extends Phaser.Scene {
 
   private online() {
     const o = this.s.online;
-    if (!o.matches) return this.empty("Hali onlayn o'ynalmagan. Do'stingiz bilan onlayn xonada o'ynang.");
-    this.tile(240, 214, ICON_GLOBE, 0x1769ff, `${o.matches}`, "ONLAYN O'YINLAR", 360);
-    this.tile(640, 214, ICON_MEDAL, 0xffc93c, `${o.wins}`, "G'ALABALAR", 360);
-    this.tile(1040, 214, ICON_PERCENT, 0x22cc4d, `${pct(o.wins, o.matches)}%`, "G'ALABA FOIZI", 360);
+    if (!o.matches) return this.empty("Hali onlayn o‘yin yo‘q");
+    this.tile(240, 258, ICON_GLOBE, 0x1769ff, `${o.matches}`, "ONLAYN O'YINLAR", 360);
+    this.tile(640, 258, ICON_MEDAL, 0xffc93c, `${o.wins}`, "G'ALABALAR", 360);
+    this.tile(1040, 258, ICON_PERCENT, 0x22cc4d, `${pct(o.wins, o.matches)}%`, "G'ALABA FOIZI", 360);
     this.add2(this.add.text(66, 312, "DO'STLAR BILAN", txt(20, "#ffc93c")).setOrigin(0, 0.5));
     const vs = Object.entries(o.vs).sort((a, b) => b[1].w + b[1].l - (a[1].w + a[1].l)).slice(0, 5);
     if (!vs.length) this.add2(this.add.text(66, 360, "Boshqa o'yinchilar bilan hali o'ynalmagan", txt(16, "#b9b3e6", "800")).setOrigin(0, 0.5));
@@ -480,20 +590,4 @@ export class StatsScene extends Phaser.Scene {
     });
   }
 
-  private confirmReset() {
-    const ov = this.add.container(0, 0).setDepth(500);
-    ov.add(this.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.75).setOrigin(0).setInteractive());
-    ov.add(gamePlate(this, 640, 360, 560, 250, 0x452b46, 0xb35e80));
-    ov.add(this.add.text(640, 290, "Statistika tozalansinmi?", txt(28)).setOrigin(0.5));
-    ov.add(this.add.text(640, 334, "Barcha natijalar o'chadi, qaytarib bo'lmaydi", txt(16, "#b9b3e6", "700")).setOrigin(0.5));
-    ov.add(
-      button(this, 520, 410, "TOZALASH", () => {
-        resetStats();
-        this.s = loadStats();
-        ov.destroy();
-        this.show("UMUMIY");
-      }, { w: 210, h: 54, color: 0xf04452 }),
-    );
-    ov.add(button(this, 760, 410, "BEKOR", () => ov.destroy(), { w: 210, h: 54, color: 0x6b6680 }));
-  }
 }

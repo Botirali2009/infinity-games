@@ -30,7 +30,7 @@ const MAX_FRIENDS = 200;
 const MAX_REQUESTS = 50;
 
 const CHARACTERS = ["bolt", "ray", "blaze", "mint"];
-const GAMES = ["crazy-run", "bounce-arena", "chicken-catch", "tank-battle", "mini-football", "micro-rally", "color-rush", "sumo-push", "bomb-tag", "floor-fall", "meteor-rain", "snake-arena", "lava-rise", "snow-brawl", "laser-trap", "gold-rush", "hot-floor", "zombie-chase", "air-hockey", "treasure-hunt", "shrinking-arena", "falling-blocks", "pirate-island", "fishing", "balloon-pop", "whack-a-mole", "rocket-rush", "basketball"];
+const GAMES = ["crazy-run", "bounce-arena", "chicken-catch", "tank-battle", "mini-football", "micro-rally", "color-rush", "sumo-push", "bomb-tag", "floor-fall", "meteor-rain", "snake-arena", "lava-rise", "snow-brawl", "laser-trap", "gold-rush", "hot-floor", "zombie-chase", "air-hockey", "treasure-hunt", "shrinking-arena", "falling-blocks", "pirate-island", "fishing", "balloon-pop", "whack-a-mole", "rocket-rush", "basketball", "speed-tap", "magnets", "color-claim"];
 const DIFFICULTIES = ["easy", "medium", "hard"];
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // 0/O, 1/I/L chalkashmasin
 const CODE_LEN = 6;
@@ -150,9 +150,9 @@ const online = new Map();
 /* ---------------- xonalar ---------------- */
 
 /**
- * @typedef {{ id: string, uid: string, name: string, character: string, ready: boolean, slot: number }} Player
+ * @typedef {{ id: string, uid: string, name: string, character: string, equipment: Record<string, string>, ready: boolean, slot: number }} Player
  * @typedef {{ size: 3|5|7, mode: "random"|"manual", games: string[] }} TourCfg
- * @typedef {{ code: string, hostId: string, game: string, difficulty: string, tour: TourCfg|null, phase: "lobby"|"playing", players: Map<string, Player>, createdAt: number }} Room
+ * @typedef {{ code: string, hostId: string, game: string, difficulty: string, bots: boolean, tour: TourCfg|null, phase: "lobby"|"playing", players: Map<string, Player>, createdAt: number }} Room
  */
 /** @type {Map<string, Room>} */
 const rooms = new Map();
@@ -163,6 +163,7 @@ function publicState(room) {
     hostId: room.hostId,
     game: room.game,
     difficulty: room.difficulty,
+    bots: room.bots,
     phase: room.phase,
     tour: room.tour,
     maxPlayers: MAX_PLAYERS,
@@ -273,7 +274,20 @@ function removePlayer(code, id, uid, reason = "left") {
   broadcast(room);
 }
 
-function joinRoom(socket, room, character) {
+const EQUIPMENT = {
+  hat: new Set(["hat_cap", "hat_beanie", "hat_cowboy", "hat_headphones", "hat_viking", "hat_wizard", "hat_astronaut", "hat_crown"]),
+  tank: new Set(["tank_desert", "tank_forest", "tank_arctic", "tank_lava", "tank_neon", "tank_gold"]),
+  car: new Set(["car_sunbug", "car_tidecutter", "car_nightfang"]),
+  victory: new Set(["win_confetti", "win_fireworks", "win_stars", "win_lightning"]),
+};
+function equipmentFor(wardrobe, char) {
+  const offered = wardrobe?.[char];
+  return Object.fromEntries(Object.entries(EQUIPMENT).flatMap(([slot, allowed]) => (
+    allowed.has(offered?.[slot]) ? [[slot, offered[slot]]] : []
+  )));
+}
+
+function joinRoom(socket, room, character, wardrobe) {
   leave(socket);
   // shu foydalanuvchi boshqa tabda shu xonada bo'lsa, eskisini chiqaramiz
   for (const p of [...room.players.values()]) {
@@ -284,7 +298,8 @@ function joinRoom(socket, room, character) {
     }
   }
   const slot = freeSlot(room);
-  room.players.set(socket.id, { id: socket.id, uid: socket.data.uid, name: users[socket.data.uid]?.name ?? "O'yinchi", character: freeCharacter(room, character), ready: false, slot });
+  const chosen = freeCharacter(room, character);
+  room.players.set(socket.id, { id: socket.id, uid: socket.data.uid, name: users[socket.data.uid]?.name ?? "O'yinchi", character: chosen, equipment: equipmentFor(wardrobe, chosen), ready: false, slot });
   socket.join(room.code);
   socket.data.room = room.code;
 }
@@ -549,13 +564,14 @@ io.on("connection", (socket) => {
       hostId: socket.id,
       game: GAMES.includes(p?.game) ? p.game : GAMES[0],
       difficulty: DIFFICULTIES.includes(p?.difficulty) ? p.difficulty : "medium",
+      bots: true,
       tour: null,
       phase: "lobby",
       players: new Map(),
       createdAt: Date.now(),
     };
     rooms.set(code, room);
-    joinRoom(socket, room, p?.character);
+    joinRoom(socket, room, p?.character, p?.wardrobe);
     room.hostId = socket.id;
     ack(cb, { ok: true, you: socket.id, state: publicState(room) });
     broadcast(room);
@@ -569,7 +585,7 @@ io.on("connection", (socket) => {
     const already = [...room.players.values()].some((x) => x.uid === uid);
     if (room.phase !== "lobby") return ack(cb, { ok: false, error: "STARTED" });
     if (room.players.size >= MAX_PLAYERS && !already) return ack(cb, { ok: false, error: "FULL" });
-    joinRoom(socket, room, p?.character);
+    joinRoom(socket, room, p?.character, p?.wardrobe);
     ack(cb, { ok: true, you: socket.id, state: publicState(room) });
     broadcast(room);
   });
@@ -591,6 +607,7 @@ io.on("connection", (socket) => {
     if ([...room.players.values()].some((x) => x.id !== socket.id && x.character === c)) return;
     const pl = room.players.get(socket.id);
     pl.character = c;
+    pl.equipment = equipmentFor(p?.wardrobe, c);
     pl.ready = false;
     broadcast(room);
   });
@@ -615,6 +632,7 @@ io.on("connection", (socket) => {
     if (!room || room.hostId !== socket.id || room.phase !== "lobby") return;
     if (GAMES.includes(p?.game)) room.game = p.game;
     if (DIFFICULTIES.includes(p?.difficulty)) room.difficulty = p.difficulty;
+    if (typeof p?.bots === "boolean") room.bots = p.bots;
     if (p && "tour" in p) room.tour = cleanTour(p.tour);
     for (const pl of room.players.values()) if (pl.id !== room.hostId) pl.ready = false;
     broadcast(room);
@@ -627,7 +645,7 @@ io.on("connection", (socket) => {
     if (room.tour?.mode === "manual" && room.tour.games.length !== room.tour.size) return ack(cb, { ok: false, error: "TOUR_PICK" });
     room.phase = "playing";
     const seed = randomInt(1, 2 ** 31);
-    room.match = { seed, game: room.game, difficulty: room.difficulty, tour: room.tour };
+    room.match = { seed, game: room.game, difficulty: room.difficulty, bots: room.bots, tour: room.tour };
     io.to(room.code).emit("match:start", { ...room.match, state: publicState(room) });
     broadcast(room);
     ack(cb, { ok: true });

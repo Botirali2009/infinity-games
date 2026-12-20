@@ -1,3 +1,4 @@
+import { attachHat } from "./cosmetics";
 import * as Phaser from "phaser";
 import { sfx } from "./sfx";
 import { registerActor } from "./handicap";
@@ -39,6 +40,8 @@ export class Runner {
   private gloveL: Phaser.GameObjects.Image;
   private gloveR: Phaser.GameObjects.Image;
   private shoeL: Phaser.GameObjects.Image;
+  private hat?: Phaser.GameObjects.Image;
+  private hatY = 0;
   private shoeR: Phaser.GameObjects.Image;
 
   state: AnimationId = "idle";
@@ -84,6 +87,8 @@ export class Runner {
     // orqa qo'l tanadan oldin chiziladi, old qo'l keyin
     this.rig = scene.add.container(x, y, [this.gloveL, this.shoeL, this.shoeR, this.torso, this.gloveR]).setDepth(10);
 
+    this.hat = attachHat(scene, this.rig, k, R * 2);
+    this.hatY = this.hat?.y ?? 0;
     this.label = scene.add
       .text(x, y, tag, { fontFamily: "system-ui, sans-serif", fontSize: "15px", fontStyle: "900", color: "#ffffff", stroke: def.color, strokeThickness: 5 })
       .setOrigin(0.5, 1)
@@ -244,6 +249,7 @@ export class Runner {
 
     const blink = this.state === "hit" && Math.floor(t * 16) % 2 === 0;
     this.torso.setAlpha(blink ? 0.55 : 1);
+    this.hat?.setY(bodyY + this.hatY * sy).setRotation(bodyRot).setAlpha(this.torso.alpha);
 
     this.rig.setPosition(this.body.center.x, this.body.bottom);
     this.rig.scaleX = this.facing;

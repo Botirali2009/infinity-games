@@ -1,209 +1,227 @@
 import * as Phaser from "phaser";
 import { music, sfx } from "../core/sfx";
-import type { MatchConfig } from "../core/match";
-import { SCENE_OF } from "../core/match";
+import { SCENE_OF, type MatchConfig } from "../core/match";
 import { MINI_GAMES, type MiniGameDef, type MiniGameId } from "../config/minigames";
 import { FONT } from "../ui/button";
-import { cardArt, gamePlate } from "../ui/gamePlate";
-import { backButton } from "./PlayersScene";
+import { cardArt } from "../ui/gamePlate";
+import { glassPanel, pillTabs, sceneBackdrop } from "../ui/kit";
+import { topNav } from "../ui/topNav";
+import { menuModalOpen } from "../ui/kit";
 
-const CARD_W = 300;
-const CARD_H = 188;
-const GAP = 26;
-const ROWS = 2;
-const LEFT = 120;
-const TOP = 150;
+const WIDTH = 296;
+const HEIGHT = 180;
+const PITCH_X = 315;
+const PITCH_Y = 199;
+const INSET = 20;
+const TOP = 155;
+const BOTTOM = 720;
+const COLS = 4;
+const tabs = ["Hammasi", "Jang", "Sport", "Poyga", "Arkada"];
+const fight = new Set<MiniGameId>(["tank-battle", "sumo-push", "bomb-tag", "lava-rise", "zombie-chase", "pirate-island"]);
+const sport = new Set<MiniGameId>(["mini-football", "air-hockey", "basketball", "fishing"]);
+const race = new Set<MiniGameId>(["crazy-run", "micro-rally", "speed-tap"]);
+const featured: MiniGameId[] = ["crazy-run", "tank-battle", "mini-football", "sumo-push", "micro-rally", "bounce-arena", "chicken-catch", "color-rush", "basketball", "air-hockey", "bomb-tag", "snow-brawl"];
+const games = [...featured.map((id) => MINI_GAMES.find((game) => game.id === id)!), ...MINI_GAMES.filter((game) => !featured.includes(game.id))];
 
-/**
- * Tez o'yin, 1-qadam: o'yinlar ro'yxati. Kartalar 2 qatorda, barmoq yoki sichqoncha bilan chapga-o'ngga suriladi
- * (g'ildirak, o'q tugmalari va klaviatura ham ishlaydi). O'yin bosilsa — o'yinchilar soni (Players).
- */
 export class MenuScene extends Phaser.Scene {
-  private sel = 0;
-  private cards: { def: MiniGameDef; c: Phaser.GameObjects.Container; selectedFace: Phaser.GameObjects.Graphics; index: number }[] = [];
-  private strip!: Phaser.GameObjects.Container;
-  private scrollX = 0;
-  private vel = 0;
-  private maxScroll = 0;
-  private drag: { x: number; sx: number; moved: boolean; t: number } | null = null;
-  private bar!: Phaser.GameObjects.Rectangle;
-  private barW = 0;
+  private selected = 0;
+  private category = 0;
+  private cards: { game: MiniGameDef; item: Phaser.GameObjects.Container; outline: Phaser.GameObjects.Graphics }[] = [];
+  private grid!: Phaser.GameObjects.Container;
+  private filters?: Phaser.GameObjects.Container;
+  private offset = 0;
+  private velocity = 0;
+  private limit = 0;
+  private drag?: { id: number; y: number; time: number; offset: number; moved: boolean };
+  private swipe = false;
   private last?: Partial<MatchConfig>;
 
-  constructor() {
-    super("Menu");
-  }
+  constructor() { super("Menu"); }
 
-  init(data?: Partial<MatchConfig>) {
-    this.cards = [];
-    this.drag = null;
-    this.vel = 0;
-    if (data) this.last = data;
-    const i = MINI_GAMES.findIndex((g) => g.id === data?.game);
-    this.sel = i >= 0 ? i : 0;
+  init(data?: Partial<MatchConfig> & { category?: number }) {
+    this.last = data;
+    this.category = data?.category ?? 0;
+    this.filters = undefined;
+    this.drag = undefined;
+    this.swipe = false;
+    this.velocity = 0;
   }
 
   create() {
+    const canvas = this.game.canvas;
+    canvas.dataset.partyMenu = "";
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { delete canvas.dataset.partyMenu; });
     music.play("menu");
     backdrop(this);
-    gamePlate(this, 640, 63, 540, 72, 0x233b65, 0x4b73aa).setDepth(4);
-    this.add.text(640, 62, "O'YINNI TANLANG", { fontFamily: FONT, fontSize: "42px", fontStyle: "900", color: "#ffe3a1" }).setOrigin(0.5).setDepth(5);
-    const toTitle = () => this.scene.start("Title", this.last);
-    backButton(this, toTitle);
+    this.add.text(INSET, 114, "O‘YIN TANLANG", { fontFamily: FONT, fontSize: 34, fontStyle: "italic 900", color: "#ffffff" }).setOrigin(0, .5);
 
-    // kartalar: ustun bo'yicha (1-ustun: 1 va 2-o'yin, ...)
-    this.strip = this.add.container(0, 0);
-    MINI_GAMES.forEach((g, i) => {
-      const col = Math.floor(i / ROWS), row = i % ROWS;
-      const x = LEFT + CARD_W / 2 + col * (CARD_W + GAP);
-      const y = TOP + CARD_H / 2 + row * (CARD_H + GAP + 18);
-      this.cards.push(this.card(g, x, y, i));
-    });
-    const cols = Math.ceil(MINI_GAMES.length / ROWS);
-    this.maxScroll = Math.max(0, LEFT * 2 + cols * (CARD_W + GAP) - GAP - 1280);
+    this.grid = this.add.container(0, TOP).setName("GAME_GRID");
+    const clip = this.make.graphics({}, false);
+    clip.fillStyle(0xffffff).fillRect(0, TOP, 1280, BOTTOM - TOP);
+    const mask = clip.createGeometryMask();
+    this.grid.setMask(mask);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.grid.clearMask(true); clip.destroy(); });
 
-    // pastda: surish chizig'i
-    gamePlate(this, 640, 668, 608, 16, 0x172641, 0x46668c).setDepth(5);
-    this.barW = Math.max(60, (600 * 1280) / (1280 + this.maxScroll));
-    this.bar = this.add.rectangle(340, 668, this.barW, 10, 0xffc93c).setOrigin(0, 0.5).setDepth(6);
-
-    // o'q tugmalari: bir ekran suradi
-    for (const side of [-1, 1]) {
-      const c = this.add.container(side < 0 ? 40 : 1240, 375).setDepth(6);
-      const face = gamePlate(this, 0, 0, 56, 56, 0x253e65, 0x729acd);
-      const bg = this.add.rectangle(0, 0, 56, 56);
-      const a = this.add.graphics();
-      a.lineStyle(5, 0xffffff).beginPath().moveTo(-side * 6, -11).lineTo(side * 6, 0).lineTo(-side * 6, 11).strokePath();
-      c.add([face, bg, a]);
-      bg.setInteractive({ useHandCursor: true }).on("pointerup", () => this.scrollTo(this.scrollX + side * (CARD_W + GAP) * 3));
-    }
-
-    // surish: barmoq / sichqoncha, inertsiya bilan
-    this.input.on("pointerdown", (p: Phaser.Input.Pointer) => {
-      if (p.y < 110 || p.y > 640) return;
-      this.drag = { x: p.x, sx: this.scrollX, moved: false, t: p.time };
-      this.vel = 0;
-    });
-    this.input.on("pointermove", (p: Phaser.Input.Pointer) => {
-      if (!this.drag || !p.isDown) return;
-      const dx = p.x - this.drag.x;
-      if (Math.abs(dx) > 10) this.drag.moved = true;
-      if (this.drag.moved) {
-        const prev = this.scrollX;
-        this.setScroll(this.drag.sx - dx, true);
-        const dt = Math.max(1, p.time - this.drag.t);
-        this.vel = Phaser.Math.Linear(this.vel, ((this.scrollX - prev) / dt) * 16, 0.5);
-        this.drag.t = p.time;
+    const fadeKey = "party-game-list-fade";
+    if (!this.textures.exists(fadeKey)) {
+      const fade = this.textures.createCanvas(fadeKey, 2, 100);
+      if (fade) {
+        const context = fade.context;
+        const tint = context.createLinearGradient(0, 0, 0, 100);
+        tint.addColorStop(0, "rgba(20,18,51,0)");
+        tint.addColorStop(1, "#141233");
+        context.fillStyle = tint;
+        context.fillRect(0, 0, 2, 100);
+        fade.refresh();
       }
-    });
-    this.input.on("pointerup", () => {
-      // bosish emas, surish bo'lsa — karta ochilmaydi (pointerup kartadan oldin keladi)
-      this.time.delayedCall(0, () => (this.drag = null));
-    });
-    this.input.on("wheel", (_p: unknown, _o: unknown, dx: number, dy: number) => this.scrollTo(this.scrollX + (Math.abs(dx) > Math.abs(dy) ? dx : dy) * 1.2, 150));
-
-    const kb = this.input.keyboard!;
-    const move = (d: number) => this.select(Phaser.Math.Clamp(this.sel + d, 0, MINI_GAMES.length - 1), true);
-    kb.on("keydown-LEFT", () => move(-ROWS));
-    kb.on("keydown-A", () => move(-ROWS));
-    kb.on("keydown-RIGHT", () => move(ROWS));
-    kb.on("keydown-D", () => move(ROWS));
-    kb.on("keydown-UP", () => move(-1));
-    kb.on("keydown-W", () => move(-1));
-    kb.on("keydown-DOWN", () => move(1));
-    kb.on("keydown-S", () => move(1));
-    kb.on("keydown-ENTER", () => this.open(this.sel));
-    kb.on("keydown-SPACE", () => this.open(this.sel));
-    kb.on("keydown-ESC", toTitle);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
-    this.select(this.sel, true, true);
-  }
-
-  update(_t: number, dms: number) {
-    if (this.drag?.moved || Math.abs(this.vel) < 0.1) return;
-    // qo'yib yuborilgandan keyin sekinlashib to'xtaydi
-    this.setScroll(this.scrollX + this.vel * (dms / 16));
-    this.vel *= Math.pow(0.92, dms / 16);
-  }
-
-  private setScroll(x: number, rubber = false) {
-    const lim = (v: number) => (rubber ? (v < 0 ? v * 0.35 : v > this.maxScroll ? this.maxScroll + (v - this.maxScroll) * 0.35 : v) : Phaser.Math.Clamp(v, 0, this.maxScroll));
-    this.scrollX = lim(x);
-    if (!rubber && (this.scrollX <= 0 || this.scrollX >= this.maxScroll)) this.vel = 0;
-    this.strip.x = -this.scrollX;
-    const k = this.maxScroll ? Phaser.Math.Clamp(this.scrollX / this.maxScroll, 0, 1) : 0;
-    this.bar.x = 340 + k * (600 - this.barW);
-  }
-
-  private scrollTo(x: number, ms = 300) {
-    this.vel = 0;
-    const target = Phaser.Math.Clamp(x, 0, this.maxScroll);
-    this.tweens.addCounter({ from: this.scrollX, to: target, duration: ms, ease: "Cubic.out", onUpdate: (tw) => this.setScroll(tw.getValue() ?? target) });
-  }
-
-  private card(g: MiniGameDef, x: number, y: number, i: number) {
-    const ready = g.status === "ready" && !!SCENE_OF[g.id];
-    const c = this.add.container(x, y);
-    const face = gamePlate(this, 0, 0, CARD_W, CARD_H, 0x202f4c, 0x4d6595);
-    const selectedFace = gamePlate(this, 0, 0, CARD_W, CARD_H, 0x413758, 0xf2b96b).setVisible(false);
-    const img = cardArt(this, 0, -20, `thumb-${g.id}`, CARD_W - 14, CARD_H - 54);
-    const hit = this.add.rectangle(0, 0, CARD_W, CARD_H).setInteractive({ useHandCursor: ready });
-    const title = this.add.text(-CARD_W / 2 + 14, CARD_H / 2 - 23, g.title, { fontFamily: FONT, fontSize: "19px", fontStyle: "900", color: "#ffffff" }).setOrigin(0, 0.5);
-    const players = this.add
-      .text(CARD_W / 2 - 14, CARD_H / 2 - 23, g.players.max > 1 ? `1-${g.players.max}` : "1", { fontFamily: FONT, fontSize: "16px", fontStyle: "900", color: "#ffc93c" })
-      .setOrigin(1, 0.5);
-    const person = personIcon(this, CARD_W / 2 - 14 - players.width - 14, CARD_H / 2 - 23, 0xffc93c);
-    c.add([face, selectedFace, img, title, person, players, hit]);
-    if (!ready) {
-      img.setTint(0x8a8aa0);
-      const chip = gamePlate(this, -CARD_W / 2 + 73, -CARD_H / 2 + 25, 118, 28, 0x293352, 0x6d6eab);
-      const lock = lockIcon(this, -CARD_W / 2 + 33, -CARD_H / 2 + 25);
-      const chipT = this.add.text(-CARD_W / 2 + 83, -CARD_H / 2 + 25, "TEZ ORADA", { fontFamily: FONT, fontSize: "12px", fontStyle: "900", color: "#d8d4ff" }).setOrigin(0.5);
-      c.add([chip, lock, chipT]);
     }
-    hit.on("pointerover", (p: Phaser.Input.Pointer) => !p.isDown && this.select(i));
-    hit.on("pointerup", () => {
-      if (this.drag?.moved) return;
-      this.open(i);
+    if (this.textures.exists(fadeKey)) this.add.image(0, 620, fadeKey).setOrigin(0).setDisplaySize(1280, 100).setDepth(2);
+
+    const toTitle = () => this.scene.start("Title", this.last);
+    topNav(this, "games", {
+      home: toTitle,
+      games: () => {},
+      tour: () => this.scene.start("TourCup"),
+      shop: () => this.scene.start("Shop", this.last),
+      profile: () => this.scene.start("Stats", { ...this.last, tab: "PROFIL" }),
+    }, () => false);
+    this.filter(this.category, this.last?.game);
+
+    const inList = (pointer: Phaser.Input.Pointer) => pointer.y >= TOP && pointer.y < BOTTOM;
+    const down = (pointer: Phaser.Input.Pointer) => {
+      if (!inList(pointer) || this.drag) return;
+      this.velocity = 0;
+      this.swipe = false;
+      this.drag = { id: pointer.id, y: pointer.y, time: pointer.time, offset: this.offset, moved: false };
+    };
+    const move = (pointer: Phaser.Input.Pointer) => {
+      const drag = this.drag;
+      if (!drag || drag.id !== pointer.id || !pointer.isDown) return;
+      const distance = drag.y - pointer.y;
+      if (Math.abs(distance) > 8) this.swipe = drag.moved = true;
+      if (!drag.moved) return;
+      const previous = this.offset;
+      this.scroll(drag.offset + distance);
+      this.velocity = Phaser.Math.Linear(this.velocity, (this.offset - previous) / Math.max(pointer.time - drag.time, 1), .45);
+      drag.time = pointer.time;
+    };
+    const up = (pointer: Phaser.Input.Pointer) => {
+      if (!this.drag || this.drag.id !== pointer.id) return;
+      if (pointer.time - this.drag.time > 90) this.velocity = 0;
+      this.drag = undefined;
+    };
+    const wheel = (pointer: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
+      if (!inList(pointer)) return;
+      this.velocity = 0;
+      this.scroll(this.offset + dy);
+    };
+    this.input.on("pointerdown", down).on("pointermove", move).on("pointerup", up).on("pointerupoutside", up).on("wheel", wheel);
+
+    const keyboard = this.input.keyboard;
+    const bindings: Record<string, () => void> = {
+      LEFT: () => this.select(this.selected - 1, true),
+      RIGHT: () => this.select(this.selected + 1, true),
+      UP: () => this.select(this.selected - COLS, true),
+      DOWN: () => this.select(this.selected + COLS, true),
+      A: () => this.select(this.selected - 1, true),
+      D: () => this.select(this.selected + 1, true),
+      W: () => this.select(this.selected - COLS, true),
+      S: () => this.select(this.selected + COLS, true),
+      ENTER: () => this.open(this.selected),
+      SPACE: () => this.open(this.selected),
+      ESC: toTitle,
+    };
+    const shortcuts = Object.entries(bindings).map(([key, action]) => [key, () => { if (!menuModalOpen(this)) action(); }] as const);
+    for (const [key, action] of shortcuts) keyboard?.on(`keydown-${key}`, action);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      for (const [key, action] of shortcuts) keyboard?.off(`keydown-${key}`, action);
+      this.input.off("pointerdown", down).off("pointermove", move).off("pointerup", up).off("pointerupoutside", up).off("wheel", wheel);
     });
-    this.strip.add(c);
-    return { def: g, c, selectedFace, index: i };
   }
 
-  /** tanlash; ekrandan tashqarida bo'lsa, ko'rinadigan joyga suradi */
-  private select(i: number, reveal = false, instant = false) {
-    this.sel = i;
-    this.cards.forEach((k) => {
-      const on = k.index === i;
-      k.selectedFace.setVisible(on);
-      k.c.setScale(on ? 1.04 : 1);
-    });
-    const k = this.cards[i];
-    if (k) this.strip.bringToTop(k.c);
-    if (!reveal || !k) return;
-    const sx = k.c.x - this.scrollX;
-    const want = sx < CARD_W / 2 + 70 ? k.c.x - CARD_W / 2 - 70 : sx > 1280 - CARD_W / 2 - 70 ? k.c.x + CARD_W / 2 + 70 - 1280 : this.scrollX;
-    if (instant) this.setScroll(want);
-    else if (want !== this.scrollX) this.scrollTo(want, 220);
+  update(_time: number, delta: number) {
+    if (this.drag || Math.abs(this.velocity) < .02) return;
+    const previous = this.offset;
+    this.scroll(previous + this.velocity * delta);
+    this.velocity = this.offset === previous ? 0 : this.velocity * Math.pow(.90, delta / 16);
   }
 
-  private open(i: number) {
-    const k = this.cards[i];
-    if (!k) return;
-    if (k.def.status !== "ready" || !SCENE_OF[k.def.id]) {
-      this.tweens.add({ targets: k.c, x: k.c.x + 8, duration: 50, yoyo: true, repeat: 2 });
-      return;
+  private filter(category: number, selectedGame?: MiniGameId) {
+    this.category = category;
+    this.filters?.destroy();
+    const categoryPanel = glassPanel(this, 1036, 114, 448, 46, 23);
+    const buttons = pillTabs(this, 1036, 114, tabs, category, (index) => this.filter(index), 81);
+    this.filters = this.add.container(0, 0, [categoryPanel, buttons]).setDepth(3);
+    this.grid.removeAll(true);
+    const list = games.filter(({ id }) => {
+      if (category === 0) return true;
+      if (category === 1) return fight.has(id);
+      if (category === 2) return sport.has(id);
+      if (category === 3) return race.has(id);
+      return !fight.has(id) && !sport.has(id) && !race.has(id);
+    });
+    this.cards = list.map((game, index) => this.card(game, index));
+    this.limit = Math.max(0, Math.ceil(list.length / COLS) * PITCH_Y - (BOTTOM - TOP));
+    this.velocity = 0;
+    this.scroll(0);
+    this.select(Math.max(0, list.findIndex(({ id }) => id === selectedGame)), true);
+  }
+
+  private card(game: MiniGameDef, index: number) {
+    const item = this.add.container(INSET + WIDTH / 2 + index % COLS * PITCH_X, HEIGHT / 2 + Math.floor(index / COLS) * PITCH_Y).setName(game.id);
+    const art = cardArt(this, 0, 0, `thumb-${game.id}`, WIDTH, HEIGHT, { radius: 22, shade: true });
+    const outline = this.add.graphics().lineStyle(2, 0xffffff, .85).strokeRoundedRect(-WIDTH / 2, -HEIGHT / 2, WIDTH, HEIGHT, 22);
+    const count = this.add.text(WIDTH / 2 - 14, 66, game.players.max > 1 ? `${game.players.min}–${game.players.max}` : "1", {
+      fontFamily: FONT, fontSize: 14, fontStyle: "700", color: "#ffffff",
+    }).setOrigin(1, .5);
+    const words = game.title.toLowerCase().replace(/(^|\s)\S/g, (letter) => letter.toUpperCase());
+    const label = this.add.text(-WIDTH / 2 + 14, 66, words, {
+      fontFamily: FONT, fontSize: 18, fontStyle: "700", color: "#ffffff",
+    }).setOrigin(0, .5);
+    label.setScale(Math.min(1, (WIDTH - 59 - count.width) / label.width));
+    const ready = game.status === "ready" && !!SCENE_OF[game.id];
+    const hit = this.add.zone(0, 0, WIDTH, HEIGHT).setInteractive({ useHandCursor: ready });
+    if (!ready) art.setAlpha(.55);
+    hit.on("pointerover", (pointer: Phaser.Input.Pointer) => { if (!pointer.isDown && pointer.y >= TOP) this.select(index); });
+    hit.on("pointerup", (pointer: Phaser.Input.Pointer) => {
+      if (!this.swipe && pointer.y >= TOP && pointer.y < BOTTOM) this.open(index);
+    });
+    item.add([art, label, personIcon(this, count.x - count.width - 10, 66, 0xffffff).setScale(.75), count, outline, hit]);
+    if (!ready) item.add(lockIcon(this, 0, 0));
+    this.grid.add(item);
+    return { game, item, outline };
+  }
+
+  private scroll(offset: number) {
+    this.offset = Phaser.Math.Clamp(offset, 0, this.limit);
+    this.grid.y = TOP - this.offset;
+    for (const { item } of this.cards) {
+      const center = this.grid.y + item.y;
+      item.setVisible(center + HEIGHT / 2 >= TOP && center - HEIGHT / 2 < BOTTOM);
     }
+  }
+
+  private select(index: number, reveal = false) {
+    if (!this.cards.length) return;
+    this.selected = Phaser.Math.Clamp(index, 0, this.cards.length - 1);
+    this.cards.forEach(({ outline }, i) => outline.setVisible(i === this.selected));
+    if (!reveal) return;
+    const y = this.cards[this.selected].item.y;
+    this.velocity = 0;
+    this.scroll(Phaser.Math.Clamp(this.offset, y + HEIGHT / 2 - 540, y - HEIGHT / 2));
+  }
+
+  private open(index: number) {
+    const game = this.cards[index]?.game;
+    if (!game || game.status !== "ready" || !SCENE_OF[game.id]) return;
     sfx.click();
-    this.scene.start("Players", { game: k.def.id as MiniGameId, bots: this.last?.bots, humans: this.last?.humans });
+    this.scene.start("Players", { game: game.id, category: this.category });
   }
 }
 
 /** Menyu va sozlash sahifasi uchun umumiy fon. */
 export function backdrop(scene: Phaser.Scene) {
-  const bg = scene.add.image(640, 360, "title");
-  bg.setScale(Math.max(1280 / bg.width, 720 / bg.height)).setAlpha(0.4);
-  scene.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.62).setOrigin(0);
+  sceneBackdrop(scene, "blur");
 }
 
 /** Odam ikonkasi (chizilgan). */

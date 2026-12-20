@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import { CHARACTERS, partsFor } from "../config/characters";
 import { MINI_GAMES } from "../config/minigames";
+import { SHOP_ITEMS } from "../core/shop";
 import { makeIcons } from "../core/icons";
 import { startOnline } from "../online/start";
 import { stream } from "../online/net";
@@ -101,6 +102,15 @@ export class PreloadScene extends Phaser.Scene {
     for (const [dir, names] of Object.entries(NEW)) for (const n of names) this.load.image(`${dir}-${n}`, `/party/${dir}/${n}.png`);
     for (const [k, url] of NEW_BG) this.load.image(k, url);
     for (const c of CHARACTERS) this.load.image(`lobby-${c.id}`, `/party/lobby/${c.id}.png`);
+    for (const id of ["hat_cap", "hat_headphones", "hat_viking", "hat_wizard", "hat_astronaut"]) {
+      this.load.image(`shop-preview-${id}`, `/party/shop/preview/${id}.png`);
+    }
+    for (const item of SHOP_ITEMS) {
+      this.load.image(item.texture, `/party/shop/${item.id}.png`);
+      if (item.inGame) this.load.image(item.inGame, `/party/shop/${item.id}_${item.slot === "car" ? "top" : "hull"}.png`);
+    }
+    for (const id of ["speed-tap", "magnets", "color-claim"]) this.load.image(`new-${id}`, `/party/new-games/${id}.jpg`);
+    for (const id of ["orb", "mine", "magnet", "boost", "freeze", "slow"]) this.load.image(`new-${id}`, `/party/new-games/${id}.png`);
     for (const g of MINI_GAMES) this.load.image(`thumb-${g.id}`, `/party/thumbs/${g.id}.jpg`);
     // Tank Battle xaritalari: rasm va devorlar
     for (const z of ["desert", "city"]) {

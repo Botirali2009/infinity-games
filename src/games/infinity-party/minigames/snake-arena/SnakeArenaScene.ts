@@ -1,3 +1,4 @@
+import { attachHat } from "../../core/cosmetics";
 import * as Phaser from "phaser";
 import { humanTag } from "../../core/names";
 import { botSkill } from "../../core/match";
@@ -76,6 +77,7 @@ export class SnakeArenaScene extends MatchScene {
       const m = TD_RIG[seat.def.id];
       const face = this.add.image(0, 0, `td-${seat.def.id}-body`).setOrigin(m.cx / m.w, m.cy / m.h).setScale((R * 1.7) / m.r);
       const head = this.add.container(s.x, s.y, [face]).setDepth(12);
+      attachHat(this, head, seat.def.id, R * 3.4, 0, 0, true);
       const tag = seat.human ? humanTag(seat.human) : seat.def.name;
       const label = this.add.text(s.x, s.y, tag, { fontFamily: FONT, fontSize: "13px", fontStyle: "900", color: "#ffffff", stroke: seat.def.color, strokeThickness: 5 }).setOrigin(0.5, 1).setDepth(40);
       const sn: Snake = { seat, trail, body: [], heading: s.h, grow: 0, score: 0, out: false, outAt: 0, head, label };

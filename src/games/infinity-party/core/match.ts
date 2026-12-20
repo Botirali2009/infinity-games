@@ -1,16 +1,21 @@
-import { gamePlate } from "../ui/gamePlate";
+import { cardArt, gamePlate } from "../ui/gamePlate";
+import { attachHat, equippedVictory, lobbyPortrait } from "./cosmetics";
 import * as Phaser from "phaser";
 import { music, sfx } from "./sfx";
-import { addCoins, coinsFor } from "./coins";
+import { addCoins, coinsFor, roundCoins } from "./coins";
 import { musicButton, muteButton } from "../ui/mute";
 import { humanTag, playerNames } from "./names";
 import type { CharacterDef, CharacterId } from "../config/characters";
 import { RIG_METRICS } from "../config/rig.generated";
 import { CONTROLS, SLOT_KEYS } from "../config/controls";
-import type { MiniGameId } from "../config/minigames";
+import { getMiniGame, type MiniGameId } from "../config/minigames";
 import { button, FONT } from "../ui/button";
 import type { InputState } from "./Runner";
 import { RichLabel } from "./icons";
+import { matchXp } from "./stats";
+import { ctaButton, ghostButton, glassPanel, iconButton, sceneBackdrop } from "../ui/kit";
+import { placeBadge, tourPlay, tourText } from "../ui/tourUi";
+import { partyVibrate } from "../ui/haptics";
 import { markHostUi, markNoSync, remoteInput } from "../online/session";
 
 /** Har bir mini-o'yinga menyudan keladigan sozlama. */
@@ -90,6 +95,9 @@ export const SCENE_OF: Partial<Record<MiniGameId, string>> = {
   "whack-a-mole": "WhackAMole",
   "rocket-rush": "RocketRush",
   "basketball": "Basketball",
+  "speed-tap": "SpeedTap",
+  "magnets": "Magnets",
+  "color-claim": "ColorClaim",
   "snake-arena": "SnakeArena",
   "lava-rise": "LavaRise",
   "snow-brawl": "SnowBrawl",
@@ -105,7 +113,7 @@ export interface TouchState extends InputState {
 }
 
 /** Telefonda alohida harakat tugmasi kerak bo'lgan o'yinlar (aks holda joystik to'liq tortilsa harakat bo'lardi) */
-export const TOUCH_ACTION_GAMES = new Set<string>(["sumo-push", "pirate-island"]);
+export const TOUCH_ACTION_GAMES = new Set<string>(["sumo-push", "pirate-island", "speed-tap", "magnets"]);
 
 /** Tepadan ko'rinishli o'yinlar uchun kirish: yo'nalish vektori va harakat tugmasi. */
 export interface VecInput {
@@ -471,90 +479,122 @@ export function winnerTitle(rows: ResultRow[], mode: MatchConfig["mode"]) {
   return w.human ? (mode === "duo" ? `${humanTag(w.human)} G'OLIB!` : playerNames.length ? `${humanTag(w.human)} YUTDI` : "G'ALABA!") : `${w.def.name} YUTDI`;
 }
 
-/** Natijalar oynasi: o'rinlar, "Qayta" (Enter) va "Menyu" (Esc). */
-export function showResults(scene: Phaser.Scene, rows: ResultRow[], cfg: Pick<MatchConfig, "game" | "online">, onRetry: () => void, onMenu: () => void) {
+/** Natija oynasi va mavjud raund mukofotlari. */
+export function showResults(scene: Phaser.Scene, rows: ResultRow[], cfg: MatchConfig, onRetry: () => void, onMenu: () => void) {
   music.duck(true);
-  const ov = scene.add.container(0, 0).setScrollFactor(0).setDepth(300);
+  const canvas = scene.game.canvas;
+  canvas.dataset.partyResult = "";
+  const ov = scene.add.container(0, 0).setName("match-result").setDepth(300);
   markHostUi(ov);
-  ov.add(scene.add.rectangle(0, 0, 1280, 720, 0x0b0620, 0.55).setOrigin(0));
-  // P1 (shu qurilma egasi) yutsa — g'alaba ohangi, odam yutqazsa — pastlovchi ohang
-  const p1 = rows.findIndex((r) => r.human === 1);
-  if (p1 >= 0) (rowPlace(rows[p1], p1) === 1 ? sfx.win : sfx.lose)();
+  ov.add([
+    sceneBackdrop(scene, "dark"),
+    scene.add.rectangle(0, 0, 1280, 720, 0, .001).setOrigin(0).setInteractive(),
+    cardArt(scene, 52, 40, `thumb-${cfg.game}`, 64, 42),
+    tourText(scene, 97, 40, getMiniGame(cfg.game).title, 17, "#ffffff", "700", 0),
+  ]);
 
-  // chapda: g'olib(lar) — o'z rangidagi ramkada boshi va WINNER lentasi (jamoada ikkalasi: tepada va pastda)
+  const primary = rows.findIndex((row) => row.human === 1);
+  if (primary >= 0) {
+    const won = rowPlace(rows[primary], primary) === 1;
+    (won ? sfx.win : sfx.lose)();
+    partyVibrate(won ? 50 : 25);
+  }
   const winners = rows.filter((r, i) => rowPlace(r, i) === 1);
   const draw = winners.length === rows.length && rows.length > 1;
-  const spacing = winners.length > 2 ? 145 : 340;
-  winners.forEach((row, index) => {
-    const y = 360 + (index - (winners.length - 1) / 2) * spacing;
-    ov.add(winnerCard(scene, 170, y, row, draw, winners.length > 2 ? .59 : 1));
+  ov.add(tourText(scene, 640, 64, draw ? "DURANG" : "G‘OLIB!", 67, "#ffd23f", "italic 900"));
+  const participants = rows.map((row, i) => {
+    const place = rowPlace(row, i);
+    return {
+      row, place,
+      coins: !cfg.online && row.human ? coinsFor(cfg.game, place, rows.length) : 0,
+      xp: i === primary ? matchXp(place === 1, !!cfg.online) : 0,
+    };
+  });
+  const coins = roundCoins(cfg.game, rows.length, rows.flatMap((r, i) => r.human ? [rowPlace(r, i)] : []), { online: cfg.online, tour: !!cfg.tour });
+  if (coins > 0) addCoins(coins);
+
+  const champions = participants.filter(({ place }) => place === 1);
+  const spaced = champions.length > 1;
+  champions.forEach((entry, i) => {
+    const x = 640 + (i - (champions.length - 1) / 2) * (champions.length > 2 ? 290 : 355);
+    const hero = lobbyPortrait(scene, x, 270, entry.row.def.id, spaced ? 218 : 280);
+    ov.add(hero);
+    if (!draw) {
+      const crown = scene.add.image(x, spaced ? 177 : 151, "shop-hat_crown").setDisplaySize(spaced ? 73 : 94, spaced ? 73 : 94);
+      ov.add(crown);
+    }
+    if (entry.row.human) {
+      const effect = scene.add.container();
+      hero.add(effect);
+      equippedVictory(scene, effect, entry.row.def.id, 81);
+    }
+    ov.add(resultLine(scene, x, 450, champions.length > 2 ? 276 : 305, 58, entry, false));
   });
 
-  // o'rtada: tanga, qayta o'ynash, menyu (ikonkali dumaloq tugmalar)
-  let coins = 0;
-  if (!cfg.online)
-    rows.forEach((r, i) => {
-      if (r.human) coins += coinsFor(cfg.game, rowPlace(r, i), rows.length);
-    });
-  if (coins > 0) {
-    addCoins(coins);
-    const cbg = gamePlate(scene, 640, 250, 300, 84, 0x41405b, 0xd5a761);
-    const ci = scene.add.image(588, 250, "a-coin").setDisplaySize(54, 54);
-    const ct = scene.add.text(626, 250, "+0", { fontFamily: FONT, fontSize: "46px", fontStyle: "900", color: "#ffc93c", stroke: "#1a1033", strokeThickness: 7 }).setOrigin(0, 0.5);
-    ov.add([cbg, ci, ct]);
-    scene.tweens.addCounter({ from: 0, to: coins, duration: 700, delay: 300, onUpdate: (tw) => ct.setText(`+${Math.round(tw.getValue() ?? coins)}`), onComplete: () => sfx.coin() });
-    scene.tweens.add({ targets: ci, angle: 360, duration: 700, delay: 300 });
-  }
-  ov.add(roundButton(scene, 560, 410, 62, 0x5a33a8, "home", onMenu, "Esc"));
-  ov.add(roundButton(scene, 720, 410, 62, 0x22cc4d, "retry", onRetry, "Enter"));
-
-  // o'ngda: qisqa natijalar (o'rin, personaj, tafsilot)
-  ov.add(gamePlate(scene, 1080, 360, 340, 70 + rows.length * 62, 0x233351, 0x5074a2));
-  rows.forEach((r, i) => {
-    const y = 360 - ((rows.length - 1) * 62) / 2 + i * 62;
-    const pl = rowPlace(r, i);
-    ov.add(scene.add.text(930, y, `${pl}`, { fontFamily: FONT, fontSize: "30px", fontStyle: "900", color: pl === 1 ? "#ffc93c" : "#ffffff" }).setOrigin(0, 0.5));
-    ov.add(headIcon(scene, 984, y, r.def.id, 22));
-    ov.add(scene.add.text(1014, y - 11, r.human ? humanTag(r.human) : r.def.name, { fontFamily: FONT, fontSize: "16px", fontStyle: "900", color: r.def.color }).setOrigin(0, 0.5));
-    ov.add(new RichLabel(scene, 1014, y + 12, { size: 15, weight: "800" }).setColor("#d8d4ff").setText(r.detail));
+  const others = participants.filter(({ place }) => place !== 1);
+  others.forEach((entry, i) => {
+    const x = 640 + (i - (others.length - 1) / 2) * 418;
+    ov.add(resultLine(scene, x, 542, 403, 80, entry, true));
   });
-  ov.addAt(scene.add.rectangle(0, 0, 1280, 720, 0, 0.001).setOrigin(0).setInteractive(), 0);
+
+  let leaving = false;
+  const leave = (action: () => void) => () => {
+    if (leaving) return;
+    leaving = true;
+    action();
+  };
+  const again = leave(onRetry);
+  const home = leave(cfg.online ? onMenu : () => scene.scene.start("Title", cfg));
+  ov.add(iconButton(scene, cfg.online ? 520 : 436, 660, (g, color) => {
+    g.lineStyle(2.5, color).beginPath().moveTo(-9, -1).lineTo(0, -9).lineTo(9, -1)
+      .lineTo(9, 8).lineTo(3, 8).lineTo(3, 2).lineTo(-3, 2).lineTo(-3, 8).lineTo(-9, 8).closePath().strokePath();
+  }, home).setName("result-home"));
+  if (!cfg.online) ov.add(ghostButton(scene, 579, 660, 190, 64, "Boshqa o‘yin", leave(onMenu)).setName("result-games"));
+  ov.add(ctaButton(scene, cfg.online ? 680 : 784, 660, 184, 64, "Yana", again, { icon: tourPlay, iconX: -44 }).setName("result-retry"));
   pinToScreen(ov);
   scene.data.set("uiOpen", true);
-  scene.input.keyboard?.once("keydown-ENTER", onRetry);
+  const keyboard = scene.input.keyboard;
+  keyboard?.once("keydown-ENTER", again);
+  ov.once("destroy", () => {
+    keyboard?.off("keydown-ENTER", again);
+    delete canvas.dataset.partyResult;
+  });
+}
+
+function resultLine(
+  scene: Phaser.Scene, x: number, y: number, width: number, height: number,
+  { row, place, coins, xp }: { row: ResultRow; place: number; coins: number; xp: number }, smallPortrait: boolean,
+) {
+  const left = -width / 2;
+  const slot = row.human ? humanTag(row.human) : "";
+  const name = !slot || slot === `P${row.human}` ? row.def.name : slot;
+  const line = scene.add.container(x, y, [
+    glassPanel(scene, 0, 0, width, height, 21),
+    placeBadge(scene, left + 29, 0, place, 19),
+  ]);
+  if (smallPortrait) line.add(lobbyPortrait(scene, left + 86, 0, row.def.id, 53));
+  const nameX = left + (smallPortrait ? 122 : 59);
+  const label = tourText(scene, nameX, smallPortrait && row.detail ? -11 : 0, name, smallPortrait ? 17 : 23, "#ffffff", "italic 900", 0);
+  const available = smallPortrait ? 179 : width - 60 - (coins ? 70 : 12) - (xp ? 60 : 0);
+  label.setScale(Math.min(1, available / label.width));
+  line.add(label);
+  if (smallPortrait && row.detail) line.add(new RichLabel(scene, nameX, 13, { size: 13, weight: "700" }).setColor("#d8d4ff").setText(row.detail));
+  if (xp) line.add(tourText(scene, width / 2 - 16, smallPortrait && coins ? 13 : 0, `+${xp} XP`, 13, "#c6bafd", "700", 1));
+  if (coins) {
+    const edge = width / 2 - (xp && !smallPortrait ? 84 : 16);
+    const reward = tourText(scene, edge, smallPortrait && xp ? -12 : 0, `+${coins}`, 16, "#ffdc62", "800", 1);
+    line.add([scene.add.image(edge - reward.width - 15, reward.y, "a-coin").setDisplaySize(22, 22), reward]);
+  }
+  return line;
 }
 
 /** Personaj boshi (dumaloq tana rasmi) */
 export function headIcon(scene: Phaser.Scene, x: number, y: number, id: CharacterId, r: number) {
   const m = RIG_METRICS[id].body;
-  return scene.add.image(x, y, `${id}-body`).setOrigin(m.cx / m.w, m.cy / m.h).setScale(r / m.r);
-}
-
-/** G'olib kartasi: rangli ramka, boshi va oltin "WINNER" lentasi */
-function winnerCard(scene: Phaser.Scene, x: number, y: number, r: ResultRow, draw: boolean, scale: number) {
-  const c = scene.add.container(x, y);
-  const dark = Phaser.Display.Color.ValueToColor(r.def.tint).darken(35).color;
-  c.add(gamePlate(scene, 0, 0, 220, 220, dark, r.def.tint));
-  // nur
-  const rays = scene.add.graphics();
-  rays.fillStyle(0xffffff, 0.1);
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    rays.fillTriangle(0, 0, Math.cos(a) * 100, Math.sin(a) * 100, Math.cos(a + 0.22) * 100, Math.sin(a + 0.22) * 100);
-  }
-  c.add(rays);
-  scene.tweens.add({ targets: rays, angle: 360, duration: 12000, repeat: -1 });
-  c.add(headIcon(scene, 0, -6, r.def.id, 70));
-  // lenta
-  const rib = scene.add.graphics();
-  rib.fillStyle(0xb8860b).fillTriangle(-128, 72, -112, 92, -112, 72).fillTriangle(128, 72, 112, 92, 112, 72);
-  rib.fillStyle(0xffc93c).fillRect(-118, 52, 236, 40);
-  rib.lineStyle(4, 0x1a1033).strokeRect(-118, 52, 236, 40);
-  c.add(rib);
-  c.add(scene.add.text(0, 72, draw ? "DURANG" : "WINNER", { fontFamily: FONT, fontSize: "30px", fontStyle: "900", color: "#1a1033" }).setOrigin(0.5));
-  c.setScale(0.3).setAlpha(0);
-  scene.tweens.add({ targets: c, scale, alpha: 1, duration: 420, ease: "Back.out", delay: 150 });
-  return c;
+  const face = scene.add.image(0, 0, `${id}-body`).setOrigin(m.cx / m.w, m.cy / m.h).setScale(r / m.r);
+  const head = scene.add.container(x, y, [face]);
+  attachHat(scene, head, id, r * 2);
+  return head;
 }
 
 /** Dumaloq ikonkali tugma: uy (menyu) yoki aylanma o'q (qayta) */

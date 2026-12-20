@@ -7,6 +7,7 @@
  */
 import { useSyncExternalStore } from "react";
 import type { Socket } from "socket.io-client";
+import { getShop, type Equipment } from "../core/shop";
 import type { CharacterId } from "../config/characters";
 import type { MiniGameId } from "../config/minigames";
 
@@ -28,6 +29,7 @@ export interface LobbyPlayer {
   uid: string;
   name: string;
   character: CharacterId;
+  equipment?: Equipment;
   ready: boolean;
   slot: number;
 }
@@ -41,6 +43,7 @@ export interface LobbyState {
   hostId: string;
   game: MiniGameId;
   difficulty: Difficulty;
+  bots?: boolean;
   tour: TourCfg | null;
   phase: "lobby" | "playing";
   maxPlayers: number;
@@ -71,7 +74,7 @@ export interface NetState {
   invites: Invite[];
   emotes: Emote[];
   notices: { id: number; text: string; tone: "info" | "ok" | "bad" }[];
-  match: { seed: number; game: MiniGameId; difficulty: Difficulty; tour: TourCfg | null } | null;
+  match: { seed: number; game: MiniGameId; difficulty: Difficulty; bots?: boolean; tour: TourCfg | null } | null;
 }
 
 const IDLE: NetState = { status: "idle", me: null, friends: [], incoming: [], outgoing: [], room: null, you: null, invites: [], emotes: [], notices: [], match: null };
@@ -216,7 +219,7 @@ function bind(s: Socket) {
     set({ emotes: [...state.emotes.filter((x) => x.id !== p.id), em] });
     setTimeout(() => set({ emotes: state.emotes.filter((x) => x !== em) }), 2600);
   });
-  s.on("match:start", (p: { seed: number; game: MiniGameId; difficulty: Difficulty; tour: TourCfg | null }) => set({ match: { seed: p.seed, game: p.game, difficulty: p.difficulty, tour: p.tour ?? null } }));
+  s.on("match:start", (p: { seed: number; game: MiniGameId; difficulty: Difficulty; bots?: boolean; tour: TourCfg | null }) => set({ match: { seed: p.seed, game: p.game, difficulty: p.difficulty, bots: p.bots, tour: p.tour ?? null } }));
   // o'yin oqimi: tashqi tinglovchilarga uzatiladi (online/sync.ts)
   for (const ev of ["snapshot", "event", "input", "guest", "match:left", "match:swap"] as const) s.on(ev, (p: unknown) => streams[ev].forEach((fn) => fn(p)));
   s.on("match:aborted", () => {
@@ -349,12 +352,12 @@ export const net = {
     if (tellSender) fire("invite:decline", { from: inv.from.uid });
   },
   async create(opts: { game: MiniGameId; difficulty: Difficulty; character: CharacterId }) {
-    const r = await call("room:create", opts);
+    const r = await call("room:create", { ...opts, wardrobe: getShop().equipped });
     if (r.ok) set({ room: r.state as LobbyState, you: String(r.you), match: null });
     return r;
   },
   async join(code: string, character?: CharacterId) {
-    const r = await call("room:join", { code, character });
+    const r = await call("room:join", { code, character, wardrobe: getShop().equipped });
     if (r.ok) set({ room: r.state as LobbyState, you: String(r.you), match: null, invites: state.invites.filter((x) => x.code !== code) });
     return r;
   },
@@ -362,9 +365,10 @@ export const net = {
     fire("room:leave");
     set({ room: null, match: null });
   },
-  character: (character: CharacterId) => fire("player:character", { character }),
+  character: (character: CharacterId) => fire("player:character", { character, wardrobe: getShop().equipped }),
   ready: (ready: boolean) => fire("player:ready", { ready }),
   game: (game: MiniGameId, difficulty?: Difficulty) => fire("host:game", { game, difficulty }),
+  bots: (bots: boolean) => fire("host:game", { bots }),
   tour: (tour: TourCfg | null) => fire("host:game", { tour }),
   start: () => call("host:start"),
   end() {

@@ -1,4 +1,5 @@
 import { CHARACTERS, type CharacterId } from "../config/characters";
+import { roundCoins } from "./coins";
 
 /**
  * Infinity Party statistikasi (Stickman Party'dagidek). Shu qurilmada saqlanadi, internetsiz ham ishlaydi.
@@ -27,6 +28,7 @@ export interface HistoryItem {
   order: [CharacterId, number][];
   /** sizning o'rningiz (1..4), qatnashmagan bo'lsangiz 0 */
   me: number;
+  coins?: number;
   online: boolean;
   tour: boolean;
 }
@@ -237,7 +239,12 @@ function applyMatch(s: PartyStats, ev: Extract<StatEv, { k: "m" }>) {
       });
     }
   }
-  s.history.unshift({ at: ev.at, game, order: rows.map((r) => [r.c, r.h]), me: myIdx >= 0 ? place(myIdx) : 0, online: ev.on, tour: ev.tr });
+  s.history.unshift({
+    at: ev.at, game, order: rows.map((r) => [r.c, r.h]),
+    me: myIdx >= 0 ? place(myIdx) : 0,
+    coins: roundCoins(game, rows.length, rows.flatMap((r, i) => r.h ? [place(i)] : []), { online: ev.on, tour: ev.tr }),
+    online: ev.on, tour: ev.tr,
+  });
   s.history.length = Math.min(s.history.length, HISTORY);
 }
 
@@ -295,7 +302,9 @@ export const localChar = (): CharacterId => {
 export const setLocalChar = (c: CharacterId) => write("ig_char", c);
 
 /** Tajriba: g'alaba 40, boshqa o'rin 15, turnir kubogi 100, har onlayn o'yin +5. */
-export const xpOf = (s: PartyStats) => s.myWins * 40 + (s.myMatches - s.myWins) * 15 + s.tours.myChamps * 100 + s.online.matches * 5;
+const ONLINE_XP = 5;
+export const matchXp = (won: boolean, online = false) => (won ? 40 : 15) + (online ? ONLINE_XP : 0);
+export const xpOf = (s: PartyStats) => s.myWins * matchXp(true) + (s.myMatches - s.myWins) * matchXp(false) + s.tours.myChamps * 100 + s.online.matches * ONLINE_XP;
 
 /** Daraja: L-darajaga yetish uchun 50·L·(L−1) XP (100, 300, 600, 1000...). */
 export function levelOf(xp: number) {
