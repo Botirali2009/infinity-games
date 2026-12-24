@@ -34,6 +34,7 @@ export default function PartyStage() {
   const stage = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<Phase>("loading");
+  const [showGameLoader, setShowGameLoader] = useState(false);
   usePlayTimer("infinity-party", phase === "ready");
   const [attempt, setAttempt] = useState(0);
   const [isFs, setIsFs] = useState(false);
@@ -56,21 +57,47 @@ export default function PartyStage() {
   }, []);
 
   useEffect(() => {
+    const parent = host.current;
+    if (!parent) return;
     let destroy: (() => void) | undefined;
     let cancelled = false;
+    let timeout: number;
+    const fail = () => {
+      if (cancelled) return;
+      cancelled = true;
+      window.clearTimeout(timeout);
+      destroy?.();
+      setPhase("error");
+    };
+    const watch = () => {
+      window.clearTimeout(timeout);
+      timeout = window.setTimeout(fail, 45_000);
+    };
+    const onProgress = () => {
+      if (cancelled) return;
+      setShowGameLoader(true);
+      watch();
+    };
     setPhase("loading");
+    setShowGameLoader(false);
+    parent.addEventListener("party:load", onProgress);
+    watch();
     import("@/games/infinity-party/core/createGame")
       .then(({ mount }) => {
-        if (cancelled || !host.current) return;
+        if (cancelled) return;
         const mode = new URLSearchParams(window.location.search).get("mode");
-        destroy = mount(host.current, mode === "local" ? mode : undefined, () => {
-          if (!cancelled) setPhase("ready");
+        destroy = mount(parent, mode === "local" ? mode : undefined, () => {
+          if (cancelled) return;
+          window.clearTimeout(timeout);
+          setPhase("ready");
         });
       })
-      .catch(() => !cancelled && setPhase("error"));
+      .catch(fail);
     return () => {
+      window.clearTimeout(timeout);
+      parent.removeEventListener("party:load", onProgress);
+      if (!cancelled) destroy?.();
       cancelled = true;
-      destroy?.();
     };
   }, [attempt]);
 
@@ -143,7 +170,7 @@ export default function PartyStage() {
       </div>
       <div className={`stage-w party-stage${onTitle ? " party-stage-title" : ""}`} ref={stage} tabIndex={-1}>
         <div ref={host} className="party-host" />
-        {phase !== "ready" && (
+        {(phase === "error" || (phase === "loading" && !showGameLoader)) && (
           <div className={phase === "loading" ? "party-load" : "slot"}>
             {phase === "loading" ? (
               <>
@@ -154,7 +181,7 @@ export default function PartyStage() {
             ) : (
               <>
                 <h2 style={{ color: "var(--bad)" }}>Ishga tushmadi</h2>
-                <p>O&apos;yin dvigatelini yuklab bo&apos;lmadi.</p>
+                <p>Yuklash tugamadi. Qayta urinib ko‘ring.</p>
                 <button className="btn sm" onClick={() => setAttempt((a) => a + 1)}>Qayta urinish</button>
               </>
             )}

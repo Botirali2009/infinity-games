@@ -70,7 +70,10 @@ export class PreloadScene extends Phaser.Scene {
     // onlayn mehmon: yuklanish foizini xona egasiga yuborib turadi
     const guest = onlineSession.get()?.role === "guest";
     let sent = -1;
+    const report = () => this.game.canvas.dispatchEvent(new Event("party:load", { bubbles: true }));
+    report();
     this.load.on("progress", (p: number) => {
+      report();
       // sayt sahifasidagi birinchi bosqich (dvigatel) ~30% gacha to'ldirgan: chiziq orqaga qaytmasin
       bar.setValue(0.3 + p * 0.7);
       pct.setText(`YUKLANMOQDA ${Math.round(30 + p * 70)}%`);
